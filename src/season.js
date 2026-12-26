@@ -46,6 +46,10 @@ export const festOn = (now = Date.now()) => festsOn(now)[0] || null;
 /** เทศกาลที่กำลังฉลองได้ ปิดไว้หรือเลือกธีมค้างไว้ = ไม่ชวน */
 export const lives = (now = Date.now()) => (cfg.mode === 'off' ? [] : festsOn(now));
 export const live = (now = Date.now()) => lives(now)[0] || null;
+/** เทศกาลที่ถึงวันจริงแล้ว: ฉลองได้ ห้องจึงแต่ง เดตและกรอบรูปของเทศกาลจึงเปิด ก่อนหน้านั้นมีแค่ป้ายนับวัน */
+export const opens = (now = Date.now()) => lives(now).filter(f => f.open);
+/** วันเล็ก ๆ ที่ถึงวันจริงแล้ว (ไม่นับช่วงก่อนวัน) */
+export const daysHere = (now = Date.now()) => daysOn(now).filter(d => d.off >= 0);
 /** วันเกิด 'MM-DD' ผ่านมากี่วันแล้ว (0 = วันนี้) กับปีของวันเกิดรอบนั้น  29 ก.พ. ในปีที่ไม่มี นับเป็น 1 มี.ค. */
 export function bdayLate(md, now = Date.now()) {
     const m = /^(\d\d)-(\d\d)$/.exec(md || ''); if (!m) return null; const d = new Date(now), day0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -98,9 +102,9 @@ export const themeName = (key) => { const t = themeOf(key); return t ? `${(FESTS
 const pinned = () => (Array.isArray(cfg.have) && cfg.have.includes(cfg.mode) ? themeOf(cfg.mode) : null);
 export const modeNow = () => (cfg.mode === 'off' ? 'off' : pinned() ? cfg.mode : 'auto');
 /** ห้องแต่งเป็นเทศกาลอะไรอยู่: ธีมที่เลือกค้างไว้ เทศกาลใหญ่ที่ถึงแล้ว หรือวันเล็ก ๆ ของช่วงนี้ */
-export const look = (now = Date.now()) => { const p = pinned(); return p ? p.id : cfg.mode === 'off' ? '' : live(now)?.id || daysOn(now)[0]?.id || ''; };
+export const look = (now = Date.now()) => { const p = pinned(); return p ? p.id : cfg.mode === 'off' ? '' : opens(now)[0]?.id || daysHere(now)[0]?.id || ''; };
 /** ธีมที่เห็นอยู่เป็นของปีไหน (ค.ศ.) */
-export const lookYear = (now = Date.now()) => { const p = pinned(); if (p) return p.year; if (cfg.mode === 'off') return new Date(now).getFullYear(); const f = live(now), d = f ? null : daysOn(now)[0]; return +(f ? f.key.split(':').pop() : d ? d.key.split(':')[1] : new Date(now).getFullYear()); };
+export const lookYear = (now = Date.now()) => { const p = pinned(); if (p) return p.year; if (cfg.mode === 'off') return new Date(now).getFullYear(); const f = opens(now)[0], d = f ? null : daysHere(now)[0]; return +(f ? f.key.split(':').pop() : d ? d.key.split(':')[1] : new Date(now).getFullYear()); };
 /** ปีที่กำลังจะฉลอง (พ.ศ.) */
 export const newYear = (now = Date.now()) => { const d = new Date(now); return d.getFullYear() + (d.getMonth() > 5 ? 1 : 0) + 543; };
 

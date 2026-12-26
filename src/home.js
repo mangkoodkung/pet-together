@@ -235,7 +235,7 @@ Object.assign(PLACES, {
 export const rainyDay = (now = Date.now()) => { const d = new Date(now), n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); return S.weather(now) === 'rain' || Math.abs(Math.sin(n * 78.233) * 12543.21) % 1 < .22; };
 export const RANKS = { gold: { label: 'ริบบิ้นทอง ชนะเลิศ', en: 'first prize, a gold ribbon' }, silver: { label: 'ริบบิ้นเงิน รองชนะเลิศ', en: 'second prize, a silver ribbon' }, joy: { label: 'ริบบิ้นขวัญใจกรรมการ', en: "the judges' favourite ribbon" } };
 /** ที่นี้ไปได้ตอนนี้ไหม */
-export const placeOpen = (k, now = Date.now()) => { const P0 = Object.hasOwn(PLACES, k) ? PLACES[k] : null, f = P0?.fest; return !!P0 && (!P0.rain || rainyDay(now)) && (!f || S.lives(now).some(x => f.includes(x.id))); }; // ธีมที่เลือกค้างไว้เป็นแค่หน้าตาห้อง ไม่เปิดที่เที่ยวของเทศกาล
+export const placeOpen = (k, now = Date.now()) => { const P0 = Object.hasOwn(PLACES, k) ? PLACES[k] : null, f = P0?.fest; return !!P0 && (!P0.rain || rainyDay(now)) && (!f || S.opens(now).some(x => f.includes(x.id))); }; // ธีมที่เลือกค้างไว้เป็นแค่หน้าตาห้อง ไม่เปิดที่เที่ยวของเทศกาล
 export const DATE_ENERGY = 12;
 export const cantDate = (pet, k, free = false) => (PLACES[k]?.cozy ? (pet.asleep ? `${pet.name}หลับอยู่ รอตื่นก่อนนะ` : '') : pet.asleep ? `${pet.name}หลับอยู่ รอตื่นก่อนนะ` : pet.sick ? `${pet.name}ไม่สบาย พักก่อนดีกว่า` : pet.stats.energy < 15 ? `${pet.name}หมดแรงแล้ว ให้นอนก่อนนะ` : !free && PLACES[k].price > pet.coins ? 'เหรียญไม่พอ คุยในแชทเพื่อเก็บเหรียญเพิ่ม' : '');
 /** by = 'char' เมื่อตัวละครเป็นคนชวน เขาเลี้ยงเอง */
@@ -302,7 +302,7 @@ export function homeLines(home, pets, who, now = Date.now(), today = false) {
     const seen = [...new Set([framed(home), ...home.photos.filter(p => now - p.t < 7 * DAY).slice(-2)])].filter(Boolean);
     if (seen.length && !today) out.push(`Polaroids of theirs, ${seen.length > 1 ? 'the first one ' : ''}on the fridge door: ${seen.map(p => photoEn(p)).join('; ')}.`);
     if (partyOn(home, now)) out.push('They are celebrating a special day at home today.'); else if (c.length) out.push(`Worth remembering today: ${c.map(x => x.en).join('; ')}.`);
-    if (fest) out.push(fest.off < 0 ? `Coming up in ${-fest.off} day(s): ${S.FESTS[fest.id].en}. Their home is already decorated for it, but the day itself has not come yet.` : `It is ${S.FESTS[fest.id].en}, and their home is decorated for it.`); else if (sky && !today) out.push(`Today ${S.weatherEn[sky]}.`);
+    if (fest) out.push(!fest.open ? `Coming up in ${-fest.off} day(s): ${S.FESTS[fest.id].en}. The day itself has not come yet, and the home is not decorated for it yet.` : `It is ${S.FESTS[fest.id].en}, and their home is decorated for it.`); else if (sky && !today) out.push(`Today ${S.weatherEn[sky]}.`);
     if (home.date && PLACES[home.date.place]) out.push(`Right now they are out on a date: ${PLACES[home.date.place].en}.`);
     else if (!today && home.dates.length && now - home.dates.at(-1).t < 3 * DAY) out.push(`Their latest date was ${PLACES[home.dates.at(-1).place]?.en || 'an outing'}, ${daysSince(home.dates.at(-1).t, now) || 'less than 1'} day(s) ago.`);
     const things = [...new Set(itemsIn(home, pets[0]).map(i => DECOR[i.k]?.en))].filter(Boolean).slice(0, 7); if (things.length && !today) out.push(`They decorated the place together with ${andEn(things)}.`);
@@ -315,7 +315,7 @@ export function collectThemes(home, now = Date.now()) {
     if (!home.themes || typeof home.themes !== 'object' || Array.isArray(home.themes)) home.themes = {};
     const t = home.themes, n = Object.keys(t).length, add = (k) => { if (S.themeOf(k) && !(t[k] > 0)) t[k] = now; };
     for (const k of home.done) { const m = /^fest:([a-z]+):(?:d:)?(\d{4})$/.exec(k); if (m && Object.hasOwn(S.FESTS, m[1])) add(`${m[1]}@${m[2]}`); }
-    for (const d of S.daysOn(now)) add(`${d.id}@${d.key.split(':')[1]}`);
+    for (const d of S.daysHere(now)) add(`${d.id}@${d.key.split(':')[1]}`);
     return Object.keys(t).length !== n;
 }
 /** ธีมที่เก็บไว้แล้ว ใหม่สุดก่อน */
