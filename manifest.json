@@ -6,7 +6,7 @@
     "js": "index.js",
     "css": "fonts.css",
     "author": "mangkoodkung",
-    "version": "2.10.5",
+    "version": "2.10.6",
     "homePage": "https://github.com/mangkoodkung/pet-together",
     "auto_update": false,
     "minimum_client_version": "1.13.2",
