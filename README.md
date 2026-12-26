@@ -8,7 +8,7 @@
 2. วางลิงก์ `https://github.com/mangkoodkung/pet-together` แล้วกด Install
 3. รีเฟรชหน้า แล้วพิมพ์ `/pet` ในช่องแชท หรือเลือก "เลี้ยงน้องด้วยกัน" จากเมนูไม้กายสิทธิ์
 
-อัปเดต: Extensions > Manage extensions กดอัปเดต แล้วรีเฟรชหน้า ทดสอบกับ SillyTavern 1.20.1
+อัปเดต: เมื่อมีรุ่นใหม่บน GitHub การ์ดจะเด้งกลางจอให้กด **อัปเดตเลย** หรือกดเองที่ Extensions > Manage extensions แล้วรีเฟรชหน้า ทดสอบกับ SillyTavern 1.20.1
 
 ## ทำอะไรได้บ้าง
 

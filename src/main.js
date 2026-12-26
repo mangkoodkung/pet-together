@@ -445,8 +445,9 @@ const RUNNING = new URLSearchParams(V).get('v') || '', DRAFT = 'pet_together_dra
 /** asked = ผู้เล่นกดดูเอง ถ้าเป็นรุ่นล่าสุดอยู่แล้วก็เล่าว่ารุ่นนี้มีอะไรใหม่ */
 async function checkUpdate(asked = false) {
     if (!RUNNING || document.hidden || (!asked && checkUpdate.told)) return;
-    const m = await fetch(`${BASE}manifest.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null); if (asked === true && !m?.version) { toastr.warning('ตรวจหารุ่นใหม่ไม่ได้ ลองอีกครั้งนะ'); return; } if (asked === true && m?.version === RUNNING) { ui.announce({ version: RUNNING, news: Array.isArray(m.news) ? m.news.map(String) : [] }); return; }
-    if (!m?.version || m.version === RUNNING || !/^\d+(\.\d+)*$/.test(m.version)) return;
+    const m = await fetch(`${BASE}manifest.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null); if (asked === true && !m?.version) { toastr.warning('ตรวจหารุ่นใหม่ไม่ได้ ลองอีกครั้งนะ'); return; } if (asked === true && m?.version === RUNNING) { if (await checkRemote(true)) return; ui.announce({ version: RUNNING, news: Array.isArray(m.news) ? m.news.map(String) : [] }); return; }
+    if (m?.version === RUNNING) { checkRemote().catch(() => {}); return; } // ไฟล์ในเครื่องเป็นรุ่นเดียวกับที่รันอยู่ ลองดูต้นทางบน GitHub
+    if (!m?.version || !/^\d+(\.\d+)*$/.test(m.version)) return;
     if (asked !== true) if (document.querySelector('dialog[open]') || $('#mes_stop').is(':visible')) return; // กำลังตอบหรือมีกล่องอื่นอยู่ รอบหน้าค่อยบอก
     checkUpdate.told = m.version;
     ui.announce({ version: m.version, news: Array.isArray(m.news) ? m.news.map(String) : [], async onGo() {
@@ -455,6 +456,42 @@ async function checkUpdate(asked = false) {
         await Promise.race([store.flush(), new Promise(r => setTimeout(r, 2500))]); location.reload();
     } });
 }
+// ---------- รุ่นใหม่บนต้นทาง (GitHub) สำหรับเครื่องที่ติดตั้งจากลิงก์ ----------
+/** ชื่อโฟลเดอร์ของส่วนเสริมนี้บนเซิร์ฟเวอร์ SillyTavern */
+const FOLDER = decodeURIComponent(new URL(BASE).pathname.replace(/\/$/, '').split('/').pop() || '');
+const post = (url, body) => fetch(url, { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify(body) });
+/** ถาม SillyTavern ว่าโฟลเดอร์นี้ตามหลังต้นทางอยู่ไหม (เซิร์ฟเวอร์เป็นคนเช็กกับ GitHub เอง) ติดตั้งแบบคัดลอกโฟลเดอร์จะได้ว่าไม่ตามหลัง */
+async function behind() {
+    for (const global of [false, true]) {
+        const r = await post('/api/extensions/version', { extensionName: FOLDER, global }).catch(() => null);
+        if (r?.ok) { const d = await r.json().catch(() => null); return d ? { global, late: d.isUpToDate === false, remote: String(d.remoteUrl || '') } : null; }
+        if (!r || r.status !== 404) return null;
+    }
+    return null;
+}
+/** ข่าวของรุ่นใหม่จากต้นทาง อ่านได้ก็แสดง อ่านไม่ได้ก็ยังอัปเดตได้ */
+async function remoteManifest(remote) {
+    const m = /github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(remote); if (!m) return null;
+    try { const r = await fetch(`https://raw.githubusercontent.com/${m[1]}/${m[2]}/HEAD/manifest.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) }); if (!r.ok) return null; const j = await r.json(); return /^\d+(\.\d+)*$/.test(String(j.version)) ? j : null; } catch { return null; }
+}
+const REMOTE_AT = 'pet_together_remote_check';
+/** มีรุ่นใหม่บนต้นทางไหม ถ้ามีเด้งการ์ดให้กดอัปเดตได้เลย  ไม่ได้กดถามเองจะเช็กไม่เกิน 6 ชั่วโมงครั้งต่อเครื่อง */
+async function checkRemote(asked = false) {
+    if (!FOLDER || document.hidden || (!asked && checkRemote.told)) return false;
+    if (!asked) { try { if (Date.now() - Number(localStorage.getItem(REMOTE_AT) || 0) < 6 * 3600e3) return false; localStorage.setItem(REMOTE_AT, String(Date.now())); } catch { /* จดเวลาไม่ได้ก็เช็กไป */ } }
+    const b = await behind(); if (!b?.late) return false;
+    const m = await remoteManifest(b.remote); if (m && !newer(String(m.version), RUNNING)) return false; // ต้นทางเปลี่ยนแค่เอกสาร ไม่ใช่รุ่นใหม่
+    if (!asked && (document.querySelector('dialog[open]') || $('#mes_stop').is(':visible'))) return false;
+    checkRemote.told = true;
+    ui.announce({ version: m ? String(m.version) : '', news: Array.isArray(m?.news) ? m.news.map(String) : [], remote: true, async onGo() {
+        try { const t = document.getElementById('send_textarea')?.value; if (t) sessionStorage.setItem(DRAFT, t); } catch { /* บางเบราว์เซอร์ปิดไว้ */ }
+        const r = await post('/api/extensions/update', { extensionName: FOLDER, global: b.global }).catch(() => null);
+        if (!r?.ok) throw new Error('อัปเดตไม่สำเร็จ ลองกดอัปเดตที่ Extensions > Manage extensions');
+        await Promise.race([store.flush(), new Promise(r2 => setTimeout(r2, 2500))]); location.reload();
+    } });
+    return true;
+}
+
 /** เครื่องนี้เห็นรุ่นไหนล่าสุด จำแยกเป็นรายเครื่อง เพราะแต่ละเครื่องได้รุ่นใหม่ไม่พร้อมกัน */
 const SEEN = 'pet_together_seen_version';
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
@@ -507,7 +544,7 @@ function addMenus() {
         else if ((m = v.match(/^(บ้าน|โน้ต|ตู้เย็น|note|รูป|ถ่ายรูป|photo|อัลบั้ม|album|เดต|เดท|date|แต่งบ้าน|decor|วันสำคัญ|ครบรอบ|days|สรุปปี|สรุปเดือน|สรุป|recap|ไดอารี่แฟน|journal|สมุดน้อง|สมุด|book|เพื่อน|ครอบครัว|friends|สมุดน้อง|สุขภาพ|หมอ|petbook|อยากทำ|เป้าหมาย|goals|แม่เหล็ก|magnets)/i))) ui.openHome({ สมุดน้อง: 'petbook', สุขภาพ: 'petbook', หมอ: 'petbook', petbook: 'petbook', อยากทำ: 'goals', เป้าหมาย: 'goals', goals: 'goals', แม่เหล็ก: 'magnets', magnets: 'magnets', โน้ต: 'notes', ตู้เย็น: 'notes', note: 'notes', รูป: 'camera', ถ่ายรูป: 'camera', photo: 'camera', อัลบั้ม: 'album', album: 'album', เดต: 'dates', เดท: 'dates', date: 'dates', แต่งบ้าน: 'decor', decor: 'decor', วันสำคัญ: 'days', ครบรอบ: 'days', days: 'days', สมุด: 'book', book: 'book', สรุปปี: 'recap', recap: 'recap', สรุปเดือน: 'recapm', สรุป: 'recap', ไดอารี่แฟน: 'journal', journal: 'journal', เพื่อน: 'friends', ครอบครัว: 'friends', friends: 'friends' }[m[1].toLowerCase()] || '');
         else if ((m = v.match(/^(ร้าน|ซื้อ|shop|ศูนย์|shelter|ข้างทาง|เก็บ|stray|ของขวัญ|gift)/i))) ui.adoptFrom({ ร้าน: 'shop', ซื้อ: 'shop', shop: 'shop', ศูนย์: 'shelter', shelter: 'shelter', ข้างทาง: 'stray', เก็บ: 'stray', stray: 'stray' }[m[1].toLowerCase()] || 'gift');
         else if ((m = v.match(/^(?:สลับ|เลือก|switch)\s*(.*)$/i))) { const l = petsHere(), t = l.find(p => m[1] && p.name.includes(m[1].trim())) || (m[1] ? null : l[1]); if (t) { app.activate(t.id); ui.switched(); ui.command('status'); } else toastr.info(l.length > 1 ? `มี ${l.map(p => p.name).join(', ')}` : 'บ้านนี้มีน้องตัวเดียว'); }
-        else if (/^(?:อัปเดต|อัพเดต|อัพเดท|update|มีอะไรใหม่)/i.test(v)) checkUpdate(true);
+        else if (/^(?:อัปเดต|อัปเดท|อัพเดต|อัพเดท|update|มีอะไรใหม่)/i.test(v)) checkUpdate(true);
         else if (/^(?:สารบัญ|โทเคน|index|tokens?)/i.test(v)) ui.index();
         else if (/^(?:จำ|เก็บความทรงจำ|remember)/i.test(v)) ui.recall();
         else if (/^(?:ดู|สถานะ|เป็นไง|status)/i.test(v)) ui.command('status');
@@ -556,7 +593,7 @@ jQuery(async () => {
     eventSource.on(T.CHAT_COMPLETION_PROMPT_READY, attachPhotos);
     globalThis.petTogetherUpdates = true; // ตัวโหลดไม่ต้องแจ้งซ้ำ
     document.addEventListener('visibilitychange', () => setTimeout(() => { checkUpdate(); greetNew(); }, 1200)); setInterval(() => checkUpdate(), 5 * 60e3); restoreDraft();
-    loaded.then(() => setTimeout(greetNew, 2500));
+    loaded.then(() => { setTimeout(greetNew, 2500); setTimeout(() => checkUpdate(), 8000); });
     setInterval(() => { app.tick(); updateInjection(); ui.refresh(); }, 60e3);
     // หลายเครื่องพร้อมกัน: ดึงของล่าสุดเมื่อกลับมาที่แท็บ และเป็นระยะระหว่างเปิดอยู่
     setInterval(() => { if (!document.hidden) store.sync(); }, 20e3);

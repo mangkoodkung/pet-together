@@ -1081,11 +1081,12 @@ export function createUI(app) {
         /** อีกเครื่องแก้ข้อมูลมา: วาดใหม่ แต่ไม่ขัดตอนกำลังพิมพ์หรือเล่นเกม */
         remote() { const a = shadow.activeElement; if (win.querySelector('.game') || (open && a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('.talk'))) refresh(); else render(true); },
         /** มีรุ่นใหม่: น้องเด้งมาบอกกลางจอ */
-        announce({ version, news = [], onGo = null }) {
-            const box = $('.news'), pet = app.pet() || app.allPets()[0]?.pet || null, name = pet ? pet.name : '';
-            box.innerHTML = `<div class="card"><span class="who2">${sticker(pet)}</span><h2>${name ? `${nm(name)}คาบของใหม่มาให้` : onGo ? 'มีของใหม่มาแล้ว' : 'ของใหม่ในรุ่นนี้'}</h2><p class="ver">เลี้ยงน้องด้วยกัน รุ่น ${esc(version)}</p>${news.length ? `<ul>${news.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${onGo ? '<button class="btn berry wide" data-news="go">โหลดรุ่นใหม่เลย</button><button class="btn plain wide" data-news="later">ไว้ทีหลัง</button><p class="muted">หน้าเว็บจะโหลดใหม่หนึ่งครั้ง ข้อความที่พิมพ์ค้างไว้จะใส่คืนให้</p>' : '<button class="btn berry wide" data-news="later">น่ารัก ขอบใจนะ</button>'}</div>`;
+        /** remote = รุ่นใหม่อยู่บนต้นทาง (GitHub) ต้องดาวน์โหลดก่อน */
+        announce({ version, news = [], onGo = null, remote = false }) {
+            const box = $('.news'), pet = app.pet() || app.allPets()[0]?.pet || null, name = pet ? pet.name : '', go = remote ? 'อัปเดตเลย' : 'โหลดรุ่นใหม่เลย';
+            box.innerHTML = `<div class="card"><span class="who2">${sticker(pet)}</span><h2>${name ? `${nm(name)}คาบของใหม่มาให้` : onGo ? 'มีของใหม่มาแล้ว' : 'ของใหม่ในรุ่นนี้'}</h2><p class="ver">${version ? `เลี้ยงน้องด้วยกัน รุ่น ${esc(version)}` : 'เลี้ยงน้องด้วยกัน มีรุ่นใหม่'}</p>${news.length ? `<ul>${news.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${onGo ? `<button class="btn berry wide" data-news="go">${go}</button><button class="btn plain wide" data-news="later">ไว้ทีหลัง</button><p class="muted">${remote ? 'จะดาวน์โหลดรุ่นใหม่จาก GitHub แล้วโหลดหน้าเว็บใหม่หนึ่งครั้ง' : 'หน้าเว็บจะโหลดใหม่หนึ่งครั้ง'} ข้อความที่พิมพ์ค้างไว้จะใส่คืนให้</p>` : '<button class="btn berry wide" data-news="ok">น่ารัก ขอบใจนะ</button>'}</div>`;
             trim(box.querySelector('.who2 svg')); show(box, true, true); box.querySelector('[data-news]').focus({ preventScroll: true });
-            box.onclick = (e) => { const b = e.target.closest('[data-news]'); if (!b && e.target !== box) return; if (b?.dataset.news === 'go') { b.disabled = true; b.textContent = 'กำลังโหลด…'; onGo(); } else show(box, false); };
+            box.onclick = (e) => { const b = e.target.closest('[data-news]'); if (!b && e.target !== box) return; if (b?.dataset.news === 'go') { b.disabled = true; b.textContent = remote ? 'กำลังอัปเดต…' : 'กำลังโหลด…'; Promise.resolve().then(onGo).catch((er) => { b.disabled = false; b.textContent = go; toastr.error(er?.message || 'อัปเดตไม่สำเร็จ'); }); } else show(box, false); };
             box.onkeydown = (e) => { if (e.key === 'Escape') show(box, false); };
         },
         trouble(text) { flash(text); }, say: () => { if (open) renderSay(); },
