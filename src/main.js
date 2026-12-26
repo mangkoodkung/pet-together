@@ -593,7 +593,7 @@ jQuery(async () => {
     eventSource.on(T.CHAT_COMPLETION_PROMPT_READY, attachPhotos);
     globalThis.petTogetherUpdates = true; // ตัวโหลดไม่ต้องแจ้งซ้ำ
     document.addEventListener('visibilitychange', () => setTimeout(() => { checkUpdate(); greetNew(); }, 1200)); setInterval(() => checkUpdate(), 5 * 60e3); restoreDraft();
-    loaded.then(() => { setTimeout(greetNew, 2500); setTimeout(() => checkUpdate(), 8000); });
+    loaded.then(() => { setTimeout(greetNew, 2500); setTimeout(() => checkUpdate(), 8000); setInterval(() => checkUpdate(), 20 * 60e3); }); // เปิดหน้าค้างไว้ก็ยังเช็กให้เป็นระยะ
     setInterval(() => { app.tick(); updateInjection(); ui.refresh(); }, 60e3);
     // หลายเครื่องพร้อมกัน: ดึงของล่าสุดเมื่อกลับมาที่แท็บ และเป็นระยะระหว่างเปิดอยู่
     setInterval(() => { if (!document.hidden) store.sync(); }, 20e3);
