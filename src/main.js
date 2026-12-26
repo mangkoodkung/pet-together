@@ -475,10 +475,10 @@ async function remoteManifest(remote) {
     try { const r = await fetch(`https://raw.githubusercontent.com/${m[1]}/${m[2]}/HEAD/manifest.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) }); if (!r.ok) return null; const j = await r.json(); return /^\d+(\.\d+)*$/.test(String(j.version)) ? j : null; } catch { return null; }
 }
 const REMOTE_AT = 'pet_together_remote_check';
-/** มีรุ่นใหม่บนต้นทางไหม ถ้ามีเด้งการ์ดให้กดอัปเดตได้เลย  ไม่ได้กดถามเองจะเช็กไม่เกิน 6 ชั่วโมงครั้งต่อเครื่อง */
+/** มีรุ่นใหม่บนต้นทางไหม ถ้ามีเด้งการ์ดให้กดอัปเดตได้เลย  ไม่ได้กดถามเองจะเช็กไม่เกินชั่วโมงละครั้งต่อเครื่อง */
 async function checkRemote(asked = false) {
     if (!FOLDER || document.hidden || (!asked && checkRemote.told)) return false;
-    if (!asked) { try { if (Date.now() - Number(localStorage.getItem(REMOTE_AT) || 0) < 6 * 3600e3) return false; localStorage.setItem(REMOTE_AT, String(Date.now())); } catch { /* จดเวลาไม่ได้ก็เช็กไป */ } }
+    if (!asked) { try { if (Date.now() - Number(localStorage.getItem(REMOTE_AT) || 0) < 3600e3) return false; localStorage.setItem(REMOTE_AT, String(Date.now())); } catch { /* จดเวลาไม่ได้ก็เช็กไป */ } }
     const b = await behind(); if (!b?.late) return false;
     const m = await remoteManifest(b.remote); if (m && !newer(String(m.version), RUNNING)) return false; // ต้นทางเปลี่ยนแค่เอกสาร ไม่ใช่รุ่นใหม่
     if (!asked && (document.querySelector('dialog[open]') || $('#mes_stop').is(':visible'))) return false;
