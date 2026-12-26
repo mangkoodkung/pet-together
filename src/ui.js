@@ -370,7 +370,7 @@ export function createUI(app) {
         return petSVG({ species: pet.species, color: pet.color, stage: 2, wear: pet.wear, tint: pet.tint, mood }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '');
     }
     /** ตัดที่ว่างรอบตัวออก */
-    function trim(svg) { const b = svg?.classList.contains('pet-svg') && svg.getBBox(); if (b?.width) svg.setAttribute('viewBox', `${b.x - 3} ${b.y - 3} ${b.width + 6} ${b.height + 6}`); }
+    function trim(svg) { let b = null; try { b = svg?.classList.contains('pet-svg') && svg.getBBox(); } catch { /* Firefox วัดรูปที่ยังไม่แสดงไม่ได้ ปล่อยขอบเดิมไว้ */ } if (b?.width) svg.setAttribute('viewBox', `${b.x - 3} ${b.y - 3} ${b.width + 6} ${b.height + 6}`); }
 
     // ปุ่มในแถบพิมพ์ของ SillyTavern เป็นส่วนหนึ่งของแถบ ไม่ใช่ปุ่มลอย
     const sendBtn = document.createElement('div'); sendBtn.id = 'pet_together_send'; sendBtn.className = 'interactable'; sendBtn.tabIndex = 0; sendBtn.style.order = '9'; sendBtn.setAttribute('role', 'button');
@@ -1085,8 +1085,19 @@ export function createUI(app) {
         announce({ version, news = [], onGo = null, remote = false }) {
             const box = $('.news'), pet = app.pet() || app.allPets()[0]?.pet || null, name = pet ? pet.name : '', go = remote ? 'อัปเดตเลย' : 'โหลดรุ่นใหม่เลย';
             box.innerHTML = `<div class="card"><span class="who2">${sticker(pet)}</span><h2>${name ? `${nm(name)}คาบของใหม่มาให้` : onGo ? 'มีของใหม่มาแล้ว' : 'ของใหม่ในรุ่นนี้'}</h2><p class="ver">${version ? `เลี้ยงน้องด้วยกัน รุ่น ${esc(version)}` : 'เลี้ยงน้องด้วยกัน มีรุ่นใหม่'}</p>${news.length ? `<ul>${news.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${onGo ? `<button class="btn berry wide" data-news="go">${go}</button><button class="btn plain wide" data-news="later">ไว้ทีหลัง</button><p class="muted">${remote ? 'จะดาวน์โหลดรุ่นใหม่จาก GitHub แล้วโหลดหน้าเว็บใหม่หนึ่งครั้ง' : 'หน้าเว็บจะโหลดใหม่หนึ่งครั้ง'} ข้อความที่พิมพ์ค้างไว้จะใส่คืนให้</p>` : '<button class="btn berry wide" data-news="ok">น่ารัก ขอบใจนะ</button>'}</div>`;
-            trim(box.querySelector('.who2 svg')); show(box, true, true); box.querySelector('[data-news]').focus({ preventScroll: true });
-            box.onclick = (e) => { const b = e.target.closest('[data-news]'); if (!b && e.target !== box) return; if (b?.dataset.news === 'go') { b.disabled = true; b.textContent = remote ? 'กำลังอัปเดต…' : 'กำลังโหลด…'; Promise.resolve().then(onGo).catch((er) => { b.disabled = false; b.textContent = go; toastr.error(er?.message || 'อัปเดตไม่สำเร็จ'); }); } else show(box, false); };
+            // แสดงก่อน แล้วค่อยตัดขอบรูป: บางเบราว์เซอร์ (Firefox) วัดรูปที่ยังไม่แสดงแล้วล้ม ซึ่งเคยทำให้การ์ดไม่ขึ้นเลย
+            const go2 = () => Promise.resolve().then(onGo);
+            const plain = (why) => { // ทางสำรอง: การ์ดขึ้นไม่ได้บนเครื่องนี้ ใช้แถบแจ้งของ SillyTavern แทน
+                if (why) console.warn('[Pet Together] การ์ดแจ้งรุ่นใหม่ขึ้นไม่ได้ ใช้แถบแจ้งแทน', why);
+                try { show(box, false); } catch { /* ปิดไม่ได้ก็ไม่เป็นไร */ }
+                toastr.info(`${news[0] ? `${news[0]} ` : ''}${onGo ? `แตะที่นี่เพื่อ${remote ? 'อัปเดต' : 'โหลดรุ่นใหม่'}` : ''}`, `เลี้ยงน้องด้วยกัน${version ? ` รุ่น ${version}` : ' มีรุ่นใหม่'}`, { timeOut: onGo ? 0 : 9000, extendedTimeOut: onGo ? 0 : 3000, escapeHtml: true, closeButton: true, onclick: onGo ? () => go2().catch((er) => toastr.error(er?.message || 'อัปเดตไม่สำเร็จ')) : undefined });
+            };
+            try { show(box, true, true); } catch (e) { plain(e); return; }
+            try { trim(box.querySelector('.who2 svg')); } catch { /* ไม่ตัดขอบก็ยังดูได้ */ }
+            try { box.querySelector('[data-news]').focus({ preventScroll: true }); } catch { /* ไม่โฟกัสก็กดได้ */ }
+            box.onclick = (e) => { const b = e.target.closest('[data-news]'); if (!b && e.target !== box) return; if (b?.dataset.news === 'go') { b.disabled = true; b.textContent = remote ? 'กำลังอัปเดต…' : 'กำลังโหลด…'; go2().catch((er) => { b.disabled = false; b.textContent = go; toastr.error(er?.message || 'อัปเดตไม่สำเร็จ'); }); } else show(box, false); };
+            // ตรวจว่าการ์ดอยู่ในจอจริง ถ้าไม่เห็นหรือหลุดจอ ใช้แถบแจ้งแทน
+            setTimeout(() => { const c = box.querySelector('.card'), r = c?.getBoundingClientRect(), vis = c && getComputedStyle(box).display !== 'none' && r.width > 40 && r.height > 40 && r.right > 20 && r.left < innerWidth - 20 && r.bottom > 20 && r.top < innerHeight - 20; if (!box.hidden && !vis) plain(r ? `rect ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} in ${innerWidth}x${innerHeight}` : 'no card'); }, 700);
             box.onkeydown = (e) => { if (e.key === 'Escape') show(box, false); };
         },
         trouble(text) { flash(text); }, say: () => { if (open) renderSay(); },
