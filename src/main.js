@@ -451,8 +451,29 @@ async function checkUpdate(asked = false) {
     checkUpdate.told = m.version;
     ui.announce({ version: m.version, news: Array.isArray(m.news) ? m.news.map(String) : [], async onGo() {
         try { const t = document.getElementById('send_textarea')?.value; if (t) sessionStorage.setItem(DRAFT, t); } catch { /* บางเบราว์เซอร์ปิดไว้ */ }
+        try { localStorage.setItem(SEEN, m.version); } catch { /* เห็นข่าวของรุ่นนี้จากการ์ดนี้แล้ว โหลดใหม่ไม่ต้องเล่าซ้ำ */ }
         await Promise.race([store.flush(), new Promise(r => setTimeout(r, 2500))]); location.reload();
     } });
+}
+/** เครื่องนี้เห็นรุ่นไหนล่าสุด จำแยกเป็นรายเครื่อง เพราะแต่ละเครื่องได้รุ่นใหม่ไม่พร้อมกัน */
+const SEEN = 'pet_together_seen_version';
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+/**
+ * การ์ดอัปเดตกลางจอขึ้นเฉพาะตอนหน้าเปิดค้างอยู่กับรุ่นเก่า แต่มือถือมักโหลดหน้าใหม่เองแล้วได้รุ่นใหม่ไปเงียบ ๆ
+ * จึงเล่าว่ารุ่นนี้มีอะไรใหม่หนึ่งครั้งต่อเครื่อง ตอนที่เครื่องนั้นเปิดมาเจอรุ่นใหม่ครั้งแรก
+ */
+async function greetNew() {
+    if (!RUNNING || greetNew.done) return;
+    if (document.hidden || document.querySelector('dialog[open]') || $('#mes_stop').is(':visible')) { clearTimeout(greetNew.t); greetNew.t = setTimeout(greetNew, 15e3); return; } // ยังไม่ว่าง เดี๋ยวลองใหม่
+    let seen = null; try { seen = localStorage.getItem(SEEN); } catch { greetNew.done = true; return; }
+    greetNew.done = true;
+    // ยังไม่เคยจด: คนที่เลี้ยงน้องอยู่แล้วถือว่าเพิ่งอัปเดตมา คนติดตั้งใหม่ไม่ต้องเล่า
+    const fresh = seen ? newer(RUNNING, seen) : app.allPets().length > 0;
+    try { localStorage.setItem(SEEN, RUNNING); } catch { /* จดไม่ได้ก็ไม่เป็นไร */ }
+    if (!fresh) return;
+    const m = await fetch(`${BASE}manifest.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+    if (m?.version !== RUNNING) return; // มีรุ่นใหม่กว่านี้อีก การ์ดอัปเดตจะบอกเอง
+    ui.announce({ version: RUNNING, news: Array.isArray(m.news) ? m.news.map(String) : [] });
 }
 function restoreDraft() {
     try { const t = sessionStorage.getItem(DRAFT); if (!t) return; sessionStorage.removeItem(DRAFT); const box = document.getElementById('send_textarea'); if (box && !box.value) { box.value = t; box.dispatchEvent(new Event('input', { bubbles: true })); } } catch { /* ไม่มีอะไรให้คืน */ }
@@ -534,7 +555,8 @@ jQuery(async () => {
     });
     eventSource.on(T.CHAT_COMPLETION_PROMPT_READY, attachPhotos);
     globalThis.petTogetherUpdates = true; // ตัวโหลดไม่ต้องแจ้งซ้ำ
-    document.addEventListener('visibilitychange', () => setTimeout(() => checkUpdate(), 1200)); setInterval(() => checkUpdate(), 5 * 60e3); restoreDraft();
+    document.addEventListener('visibilitychange', () => setTimeout(() => { checkUpdate(); greetNew(); }, 1200)); setInterval(() => checkUpdate(), 5 * 60e3); restoreDraft();
+    loaded.then(() => setTimeout(greetNew, 2500));
     setInterval(() => { app.tick(); updateInjection(); ui.refresh(); }, 60e3);
     // หลายเครื่องพร้อมกัน: ดึงของล่าสุดเมื่อกลับมาที่แท็บ และเป็นระยะระหว่างเปิดอยู่
     setInterval(() => { if (!document.hidden) store.sync(); }, 20e3);
