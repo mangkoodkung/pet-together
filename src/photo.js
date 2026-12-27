@@ -3,6 +3,7 @@
 const V = new URL(import.meta.url).search;
 const { ROOMS } = await import(`./rooms.js${V}`);
 const { stageOf } = await import(`./game.js${V}`);
+const { PACKS, isPack } = await import(`./pet-art.js${V}`);
 
 export const SLOTS = { normal: 'ปกติ', happy: 'ดีใจ', sad: 'เศร้า', sleep: 'หลับ' };
 
@@ -35,6 +36,7 @@ const AGE = { cat: ['kitten', 'young cat', 'adult cat'], dog: ['puppy', 'young d
 /** คำบรรยายตั้งต้น ผู้เล่นแก้ได้ */
 export function defaultLook(p, stage = stageOf(p)) {
     if (p.image) return '';
+    if (isPack(p)) return `${['baby', 'young', 'adult'][stage] || 'adult'} ${PACKS[p.pack].en}`;
     const base = `${LOOKS[p.species]?.[p.color] || ''} ${AGE[p.species]?.[stage] || 'pet'}`.trim();
     if (p.species === 'dragon') return `${base} with detailed scales and small wings`;
     if (p.species === 'slime') return `${base}, glossy translucent jelly body, two cute eyes`;

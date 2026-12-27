@@ -16,7 +16,7 @@ const Season = await import(`./season.js${V}`);
 const { detect, detectReply, actorOf, mentions } = await import(`./detect.js${V}`);
 const { convert } = await import(`./polaroid.js${V}`);
 const { autoNick, renameIn } = await import(`./names.js${V}`);
-const { SPECIES } = await import(`./pet-art.js${V}`);
+const { SPECIES, favOf } = await import(`./pet-art.js${V}`);
 
 const KEY = 'pet_together';
 const COINS_PER_MESSAGE = 6;
@@ -396,7 +396,7 @@ function careFromChat(text, id) {
     app.tick();
     const by = actorOf(text, [w.nick, w.char, w.char.split(' ')[0]]), facts = [], told = []; let grown = null, shown = [];
     for (const { pet, acts } of hits) {
-        const fav = pet.image ? '' : SPECIES[pet.species].fav, before = { ...pet.stats }, refused = []; let done = 0;
+        const fav = favOf(pet), before = { ...pet.stats }, refused = []; let done = 0;
         record(pet, msgKey(id), () => {
             for (const a of acts) {
                 if (a.act === 'feed' && (G.FOODS[a.item]?.price || 0) > pet.coins) a.item = 'any'; // เหรียญไม่พอก็ยังเล่าต่อได้

@@ -21,7 +21,7 @@ export function cleanPet(raw) {
     const p = obj(raw), now = Date.now(), name = str(p.name, 24).trim(); if (!name) return null;
     const image = url(p.image), species = has(SPECIES, p.species) ? p.species : 'cat';
     const out = G.createPet({ name, species, color: Math.round(num(p.color, 0, SPECIES[species].colors.length - 1)), image, trait: has(G.TRAITS, p.trait) ? p.trait : undefined }, now);
-    if (!image && has(PACKS, p.pack)) { out.pack = p.pack; out.species = PACKS[p.pack].base; out.color = 0; } // น้องชุดสติกเกอร์
+    if (!image && typeof p.pack === 'string' && has(PACKS, p.pack)) { out.pack = p.pack; out.species = PACKS[p.pack].base; out.color = 0; } // น้องชุดสติกเกอร์
     const time = (x) => num(x, 0, now, now);
     Object.assign(out, { adoptedAt: time(p.adoptedAt), lastCare: time(p.lastCare), lastTick: now, lastGift: str(p.lastGift, 12), xp: num(p.xp, 0, 1e6, 0), coins: Math.round(num(p.coins, 0, 1e6, 0)), bondUser: num(p.bondUser, 0, 100, 5), bondChar: num(p.bondChar, 0, 100, 5), asleep: !!p.asleep });
     for (const k of Object.keys(out.stats)) out.stats[k] = num(obj(p.stats)[k], 0, 100, 60);
@@ -69,7 +69,7 @@ export function cleanHome(raw) {
     out.themes = Object.fromEntries(Object.entries(obj(h.themes)).filter(([k, v]) => S.themeOf(k) && v > 0).slice(-120).map(([k, v]) => [k, num(v, 0, Date.now(), 0)]));
     out.magnets = (Array.isArray(h.magnets) ? h.magnets : []).filter(k => typeof k === 'string' && (has(H.PLACES, k.slice(2)) && k.startsWith('d:') || has(S.FESTS, k.slice(2)) && k.startsWith('f:'))).slice(0, 40);
     const wl = obj(h.wall); if (has(WALLS, wl.c) || has(PAPERS, wl.p) || has(FLOORS, wl.f)) out.wall = { ...(has(WALLS, wl.c) ? { c: wl.c } : {}), ...(has(PAPERS, wl.p) ? { p: wl.p } : {}), ...(has(FLOORS, wl.f) ? { f: wl.f } : {}) };
-    const n = obj(h.nest), kid = obj(n.kid); if (n.id && has(SPECIES, kid.species) && str(n.an, 24) && str(n.bn, 24)) out.nest = { id: sid(n.id), t: time(n.t), due: num(n.due, 0, now + 2 * 86400e3, now), a: str(n.a, 280), b: str(n.b, 280), an: str(n.an, 24), bn: str(n.bn, 24), kid: { species: kid.species, color: Math.round(num(kid.color, 0, SPECIES[kid.species].colors.length - 1)), trait: has(G.TRAITS, kid.trait) ? kid.trait : 'clingy', ...(kid.blank ? { blank: true } : {}) } };
+    const n = obj(h.nest), kid = obj(n.kid); if (n.id && has(SPECIES, kid.species) && str(n.an, 24) && str(n.bn, 24)) out.nest = { id: sid(n.id), t: time(n.t), due: num(n.due, 0, now + 2 * 86400e3, now), a: str(n.a, 280), b: str(n.b, 280), an: str(n.an, 24), bn: str(n.bn, 24), kid: { species: kid.species, color: Math.round(num(kid.color, 0, SPECIES[kid.species].colors.length - 1)), trait: has(G.TRAITS, kid.trait) ? kid.trait : 'clingy', ...(has(PACKS, kid.pack) && PACKS[kid.pack].base === kid.species ? { pack: kid.pack } : {}), ...(kid.blank ? { blank: true } : {}) } };
     for (const [k, v] of Object.entries(obj(h.bdays)).slice(0, 12)) if (/^(them|[^"<>]{3,280})$/.test(k) && k !== 'me' && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) out.bdays[k] = v;
     out.journal = list(h.journal, 100).map(j => ({ id: sid(j.id), t: time(j.t), who: str(j.who, 60), text: str(j.text, 1200) })).filter(j => j.text);
     for (const [k, v] of Object.entries(obj(h.firsts))) if (has(FIRSTS, k) && obj(v).t) out.firsts[k] = { t: time(v.t), text: str(v.text, 200), ...(url(v.url) ? { url: url(v.url) } : {}), ...(has(H.PLACES, v.place) ? { place: v.place } : {}) };

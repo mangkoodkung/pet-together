@@ -1,7 +1,7 @@
 // อ่านข้อความในแชทว่าผู้เล่นกำลังดูแลน้องอยู่หรือไม่ ใช้กฎล้วน ๆ ไม่เรียกโมเดล
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { SPECIES } = await import(`./pet-art.js${V}`);
+const { SPECIES, PACKS, isPack } = await import(`./pet-art.js${V}`);
 
 const RULES = [
     ['wake', /ปลุก|\bw(?:ake|oke|aking)s?\b/gi, 30],
@@ -24,7 +24,9 @@ const wordRe = (w) => new RegExp(latin(w) ? `\\b${reEsc(w)}\\b` : reEsc(w), 'gi'
 /** ตำแหน่งที่พูดถึงน้อง: ชื่อเต็ม ชื่อที่ตัด ๆ ออก หรือชนิดของน้อง */
 export function mentions(text, pet, { alias = true } = {}) {
     const base = pet.name.trim(), bare = base.replace(/[ๆฯ\s.!~]+$/u, '');
-    const words = new Set([base, bare, ...(pet.image || !alias ? [] : [SPECIES[pet.species]?.label, ...(ALIAS[pet.species] || [])])].filter(w => w && w.length > 1));
+    // คำเรียกตามชนิด: ชุดสติกเกอร์ใช้ชื่อและคำของตัวเอง บวกคำของสายพันธุ์เมื่อกลุ่มตรงกับสายพันธุ์นั้น (แมว หมา)
+    const k = isPack(pet) ? PACKS[pet.pack] : null, kind = pet.image || !alias ? [] : k ? [k.label, ...(k.alias || []), ...(k.group === k.base ? [SPECIES[k.base]?.label, ...(ALIAS[k.base] || [])] : [])] : [SPECIES[pet.species]?.label, ...(ALIAS[pet.species] || [])];
+    const words = new Set([base, bare, ...kind].filter(w => w && w.length > 1));
     const at = [];
     for (const w of words) for (const m of text.matchAll(wordRe(w))) at.push([m.index, m.index + m[0].length]);
     return at;

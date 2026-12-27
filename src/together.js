@@ -3,7 +3,7 @@
 const V = new URL(import.meta.url).search;
 const G = await import(`./game.js${V}`);
 const H = await import(`./home.js${V}`);
-const { SPECIES, WEAR } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, isPack, pickPack } = await import(`./pet-art.js${V}`);
 const HOUR = 3600e3, DAY = 86400e3;
 const pickOf = (a, r) => a[Math.floor(r() * a.length)];
 const fill = (s, v) => s.replace(/\{(\w)\}/g, (m, k) => v[k] ?? m);
@@ -122,14 +122,14 @@ export function cantNest(home, pets, max, now = Date.now()) {
 }
 export function startNest(home, pets, aId, bId, max, who, now = Date.now(), r = Math.random) {
     const p = !cantNest(home, pets, max, now) && pairs(home, pets).find(x => x.a.id === aId && x.id === bId); if (!p) return null;
-    const drawn = [p.a, p.b].filter(x => !x.image), like = drawn.length ? pickOf(drawn, r) : null, kid = like ? { species: like.species, color: r() < .75 ? like.color : Math.floor(r() * SPECIES[like.species].colors.length), trait: pickOf([p.a.trait, p.b.trait, pickOf(Object.keys(G.TRAITS), r)], r) } : { blank: true, species: 'cat', color: 0, trait: p.a.trait };
+    const drawn = [p.a, p.b].filter(x => !x.image), like = drawn.length ? pickOf(drawn, r) : null, kid = like ? { species: like.species, pack: isPack(like) ? like.pack : pickPack(like.species, r), color: r() < .75 ? like.color : Math.floor(r() * SPECIES[like.species].colors.length), trait: pickOf([p.a.trait, p.b.trait, pickOf(Object.keys(G.TRAITS), r)], r) } : { blank: true, species: 'cat', pack: pickPack('cat', r), color: 0, trait: p.a.trait };
     home.nestAt = now; home.nest = { id: H.uid(), t: now, due: now + HATCH, a: aId, b: bId, an: p.a.name, bn: p.name, kid };
     G.log(p.a, 'event', `${p.a.name}กับ${p.name}ช่วยกันทำรัง`, '', now);
     return { th: G.space(`${p.a.name}กับ${p.name}ช่วยกันทำรังในตะกร้าผ้า ${who.user}กับ${who.nick}กำลังจะได้เลี้ยงลูกของมัน`), en: `${p.a.name} and ${p.name} have made a nest in the laundry basket; ${who.user} and ${who.char} will soon be raising their baby` };
 }
 export const born = (home, now = Date.now()) => !!home?.nest && now >= home.nest.due;
 /** ลูกที่เกิดแล้ว ใช้เป็นตัวที่รอรับในหน้ารับน้อง */
-export const kidOf = (n) => ({ way: 'born', nid: n.id, species: n.kid.species, color: n.kid.color, trait: n.kid.trait, blank: !!n.kid.blank, name: '', image: '', xp: 0, parents: [n.a, n.b], pn: [n.an, n.bn], mood: 'sleep' });
+export const kidOf = (n) => ({ way: 'born', nid: n.id, species: n.kid.species, pack: n.kid.pack || '', color: n.kid.color, trait: n.kid.trait, blank: !!n.kid.blank, name: '', image: '', xp: 0, parents: [n.a, n.b], pn: [n.an, n.bn], mood: 'sleep' });
 export function giveAway(home, pets, who, now = Date.now()) {
     const n = home.nest; if (!n) return null; const f = n.b.startsWith('friend:') && FRIENDS[n.b.slice(7)], p = pets.find(x => x.id === n.a) || pets[0]; home.nest = null;
     const th = `ลูกของ${n.an}กับ${n.bn}ไปอยู่กับ${f ? f.owner : 'เพื่อนบ้าน'} แวะไปหาได้เสมอ`; if (p) G.log(p, 'event', th, '', now);

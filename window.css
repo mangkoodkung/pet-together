@@ -192,6 +192,7 @@ input[type=range] { width: 100%; accent-color: var(--acc); margin: 4px 0; }
 .two { display: flex; gap: 8px; align-items: center; }
 
 .species { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.grp { font-size: 12.5px; font-weight: 700; color: var(--ink-2); margin: 8px 2px 4px; } .grp:first-child { margin-top: 0; }
 .species button { background: var(--card); border-radius: 12px; padding: 5px 2px 4px; font-size: 13px; line-height: 1.35; }
 .species button .ic { display: block; height: 50px; margin-bottom: 1px; } .species button .ic svg, .species button .ic img { height: 100%; width: 100%; object-fit: contain; }
 .species.slots button .ic { height: 62px; background: var(--panel-2); border-radius: 8px; margin: 1px 4px 2px; overflow: hidden; display: grid; place-items: center; }

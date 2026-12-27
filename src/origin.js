@@ -2,7 +2,7 @@
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
 const G = await import(`./game.js${V}`);
-const { SPECIES, WEAR, kindEn: artEn, kindTh: artTh } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, kindEn: artEn, kindTh: artTh, pickPack, kinds, PACKS } = await import(`./pet-art.js${V}`);
 
 export const PRICE = 60, WALKS = 5;
 export const WAYS = {
@@ -42,13 +42,15 @@ export function seeded(text) {
     let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619);
     return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-const animal = (r) => { const species = at(Object.keys(SPECIES), r); return { species, color: Math.floor(r() * SPECIES[species].colors.length), trait: at(Object.keys(G.TRAITS), r), name: '', image: '' }; };
+/** หน้าตาของสายพันธุ์นั้น: ชุดสติกเกอร์ถ้ามี ไม่งั้นแบบวาดพร้อมสี */
+const looks = (kind, r) => { const pack = pickPack(kind, r), species = pack ? PACKS[pack].base : kind; return { species, pack, color: pack ? 0 : Math.floor(r() * SPECIES[species].colors.length) }; };
+const animal = (r) => ({ ...looks(at(kinds(), r), r), trait: at(Object.keys(G.TRAITS), r), name: '', image: '' });
 export const today = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
 export function shelterToday(key, day = today()) {
-    const r = seeded(`${key}|${day}`), pool = [...SHELTER], names = [...NAMES], kinds = Object.keys(SPECIES);
+    const r = seeded(`${key}|${day}`), pool = [...SHELTER], names = [...NAMES], left = kinds();
     const take = (a) => a.splice(Math.floor(r() * a.length), 1)[0];
-    return [0, 1, 2].map(i => { const a = animal(r); a.species = take(kinds); a.color = Math.floor(r() * SPECIES[a.species].colors.length); return { ...a, way: 'shelter', sid: `${day}#${i}`, name: take(names), xp: [0, 80, 80, 300][Math.floor(r() * 4)], story: take(pool), mood: r() < .5 ? 'sad' : 'normal' }; });
+    return [0, 1, 2].map(i => { const a = animal(r); Object.assign(a, looks(take(left), r)); return { ...a, way: 'shelter', sid: `${day}#${i}`, name: take(names), xp: [0, 80, 80, 300][Math.floor(r() * 4)], story: take(pool), mood: r() < .5 ? 'sad' : 'normal' }; });
 }
 export const stray = (r = Math.random) => ({ ...animal(r), way: 'stray', xp: r() < .6 ? 0 : 80, story: at(STREET, r), sick: r() < .2, mood: 'sad', dirty: true });
 /** from = 'char' | คีย์ใน GIVERS | ชื่อที่พิมพ์เอง */

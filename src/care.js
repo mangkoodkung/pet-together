@@ -3,6 +3,7 @@
 const V = new URL(import.meta.url).search;
 const G = await import(`./game.js${V}`);
 const S = await import(`./season.js${V}`);
+const { PACKS, isPack } = await import(`./pet-art.js${V}`);
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -54,7 +55,7 @@ const SIZE = { cat: [[14, .5], [22, 2.4], [26, 4.4]], dog: [[18, 1.2], [36, 7], 
 const hash = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 /** ขนาดตอนนี้ คิดจากวัยและความคืบหน้าในวัยนั้น ตัวเดียวกันได้ค่าเดิมเสมอ */
 export function sizeOf(pet, now = Date.now()) {
-    const T = SIZE[pet.image ? 'cat' : pet.species] || SIZE.cat, st = G.stageOf(pet), nx = G.STAGES[st + 1], f = nx ? G.clamp((pet.xp - G.STAGES[st].xp) / (nx.xp - G.STAGES[st].xp), 0, 1) : Math.min(1, (now - pet.adoptedAt) / (200 * DAY));
+    const T = (!pet.image && isPack(pet) && PACKS[pet.pack].size) || SIZE[pet.image ? 'cat' : pet.species] || SIZE.cat, st = G.stageOf(pet), nx = G.STAGES[st + 1], f = nx ? G.clamp((pet.xp - G.STAGES[st].xp) / (nx.xp - G.STAGES[st].xp), 0, 1) : Math.min(1, (now - pet.adoptedAt) / (200 * DAY));
     const a = T[st], b = T[st + 1] || [a[0] * 1.06, a[1] * 1.1], own = .95 + (hash(pet.id || pet.name) % 100) / 1000, cm = (a[0] + (b[0] - a[0]) * f) * own, kg = (a[1] + (b[1] - a[1]) * f) * own * (.94 + pet.stats.food / 800);
     return { cm: Math.round(cm * 10) / 10, kg: Math.round(kg * 100) / 100 };
 }
