@@ -693,6 +693,7 @@ export function createUI(app) {
     }
 
     function settingsHTML(pet) {
+        const mode = app.chatMode(), nick = app.who()?.nick || '', chatRow = () => (mode === 'shared' && set().scope === 'char' ? `<div class="data"><b>น้องของแชทนี้</b><p class="muted">แชทนี้ใช้น้องร่วมกับทุกแชทของ${esc(nick)}</p><button class="btn plain wide" data-do="chat-fresh">ให้แชทนี้เริ่มใหม่ ไม่พาน้องมา</button></div>` : mode === 'fresh' ? `<div class="data"><b>น้องของแชทนี้</b><p class="muted">แชทนี้เริ่มใหม่ ยังไม่มีน้อง</p>${app.sharedPets().length ? `<button class="btn plain wide" data-do="chat-shared">กลับไปใช้น้องตัวเดิมของ${esc(nick)}</button>` : ''}</div>` : mode === 'own' ? `<div class="data"><b>น้องของแชทนี้</b><p class="muted">แชทนี้มีน้องของตัวเอง ไม่ได้ใช้ร่วมกับแชทอื่น</p></div>` : '');
         const s = set(), sw = (k, t, d) => `<label class="switch"><span>${t}<small>${d}</small></span><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}></label>`;
         const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
         const pf = AI.profiles();
@@ -713,6 +714,8 @@ export function createUI(app) {
             ${sw('invites', 'ให้แฟนเป็นฝ่ายชวนบ้าง', 'ชวนไปเดต ถ่ายรูป หรือวางของขวัญไว้ให้ ราววันละครั้ง ไม่ใช้โทเคน')}
             ${sw('events', 'เหตุการณ์สุ่ม', 'น้องคาบของมาให้ เพื่อนแวะมาเล่น หรือป่วยบ้างเป็นบางวัน ไม่ใช้โทเคน')}
             <label class="f">แยกน้องตาม<select class="field" data-set="scope">${opt('char', 'ตัวละคร (ทุกแชทใช้น้องตัวเดียวกัน)', s.scope)}${opt('chat', 'แชท (แต่ละแชทมีน้องของตัวเอง)', s.scope)}</select></label>
+            ${s.scope === 'char' ? sw('askNew', 'ถามตอนเริ่มแชทใหม่', 'เริ่มแชทใหม่กับตัวละครที่มีน้องอยู่แล้ว จะถามว่าพาน้องมาด้วยหรือเริ่มใหม่ ไม่ใช้โทเคน') : ''}
+            ${chatRow()}
             <hr><div class="data"><b>รุ่นของส่วนเสริม</b><p class="muted">กำลังใช้รุ่น ${esc(app.version?.() || '')} ถ้ามีรุ่นใหม่ กดแล้วจะมีปุ่มอัปเดตให้ หรือรีเฟรชหน้านี้ก็ได้รุ่นใหม่เหมือนกัน</p><button class="btn plain wide" data-do="whatsnew">ตรวจหารุ่นใหม่</button></div>
             <hr><div class="data"><b>ข้อมูลน้อง</b><p class="muted">บันทึกในไฟล์ของตัวเอง ใช้หลายเครื่องพร้อมกันได้ สำรองให้วันละครั้ง เก็บ 7 วันล่าสุด</p>
             ${parcel ? `<div class="ev"><p>ไฟล์นี้มี ${parcel.pets.length} ตัว: ${esc(parcel.pets.map(p => p.name).join(', '))}${parcel.at ? ` ของวันที่ ${new Date(parcel.at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''} ตัวที่มีอยู่แล้วจะถูกแทนที่</p><div class="two"><button class="btn berry" data-do="import-go">นำเข้า</button><button class="btn plain" data-do="import-no">ยกเลิก</button></div></div>`
@@ -730,9 +733,9 @@ export function createUI(app) {
         if (way === 'born' && !draft) { const n = app.house()?.nest; if (T.born(app.house())) draft = T.kidOf(n); else { way = ''; adding = false; return app.pet() ? careHTML(app.pet(), who) : ''; } }
         const d = draft, wrap2 = (title, html) => `<div class="adopt">${back(title)}${html}</div>`;
         if (!way) {
-            const mv = adding ? [] : app.movable();
+            const mv = adding ? [] : app.movable(), old = !adding && app.chatMode() === 'fresh' ? app.sharedPets() : [];
             const note = { shop: home ? `${O.PRICE} เหรียญ` : 'ตัวแรกฟรี', shelter: 'ฟรี', stray: 'ฟรี', gift: 'ฟรี' };
-            return `<div class="adopt">${adding ? back('รับน้องอีกตัว') : ''}${mv.map(p => `<button class="btn plain wide" data-move="${esc(p.id)}">พา${nm(p.name)}มาเป็นของแชทนี้</button>`).join('')}
+            return `<div class="adopt">${adding ? back('รับน้องอีกตัว') : ''}${mv.map(p => `<button class="btn plain wide" data-move="${esc(p.id)}">พา${nm(p.name)}มาเป็นของแชทนี้</button>`).join('')}${old.length ? `<button class="btn plain wide" data-do="chat-shared">ไม่เริ่มใหม่แล้ว พา${old.length === 1 ? nm(old[0].name) : `น้องทั้ง ${old.length} ตัว`}มาด้วย</button>` : ''}
                 ${offer ? `<div class="ev" style="margin:0"><p>${esc(O.headline(offer, who))}</p><button class="btn berry" data-do="see-offer">ไปดู</button></div>` : ''}
                 <div class="ways">${Object.entries(O.WAYS).filter(([, w]) => !w.hidden).map(([k, w]) => `<button data-way="${k}"><span class="pic">${waySVG(k, 'day', true)}<i>${note[k]}</i></span><span class="cap"><b>${w.label}</b><small>${w.hint}</small></span></button>`).join('')}</div></div>`;
         }
@@ -851,6 +854,8 @@ export function createUI(app) {
         game,
         style() { guide = 'style'; render(); },
         whatsnew() { app.checkUpdate(true); },
+        'chat-fresh'() { app.startFresh(); tab = 'care'; render(true); },
+        'chat-shared'() { app.useShared(); tab = 'care'; render(true); },
         'dock-fit'() { set().dock = 0; app.save(); render(true); place(); },
         grow() { big = true; render(); },
         'tell-now'() { tellInChat(''); },
@@ -1038,7 +1043,8 @@ export function createUI(app) {
         } else refresh();
     }
 
-    return {
+    let waiting = null; // การ์ดแจ้งรุ่นใหม่ที่รอให้ตอบคำถามเรื่องพาน้องมาก่อน
+    const api = {
         toggle, refresh, isOpen: () => open,
         /** ผลจากการดูแลน้องที่พิมพ์ในแชท */
         fromChat(acts, text, grew) {
@@ -1082,7 +1088,26 @@ export function createUI(app) {
         remote() { const a = shadow.activeElement; if (win.querySelector('.game') || (open && a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('.talk'))) refresh(); else render(true); },
         /** มีรุ่นใหม่: น้องเด้งมาบอกกลางจอ */
         /** remote = รุ่นใหม่อยู่บนต้นทาง (GitHub) ต้องดาวน์โหลดก่อน */
+        /** ถามตอนเริ่มแชทใหม่: พาน้องมาด้วย หรือเริ่มใหม่ คืน false ถ้ามีการ์ดอื่นเปิดอยู่ */
+        askNewChat({ pets, nick, onBring, onFresh }) {
+            const box = $('.news'); if (!box.hidden) return false;
+            const one = pets.length === 1, pet = pets[0], who2 = one ? nm(pet.name) : `น้องทั้ง ${pets.length} ตัว`;
+            box.dataset.kind = 'ask';
+            box.innerHTML = `<div class="card"><span class="who2">${sticker(pet)}</span><h2>แชทใหม่กับ${esc(nick)}<br>พา${who2}มาด้วยไหม</h2><ul><li><b>พามาด้วย</b> เลี้ยงต่อจากเดิม บ้าน เหรียญ และความทรงจำตามมาครบ</li><li><b>เริ่มใหม่</b> แชทนี้ยังไม่มีน้อง รับตัวใหม่ได้ ${one ? nm(pet.name) : 'น้อง ๆ'}ยังอยู่กับแชทเดิม</li></ul><button class="btn berry wide" data-news="bring">พา${who2}มาด้วย</button><button class="btn plain wide" data-news="fresh">เริ่มใหม่ในแชทนี้</button><p class="muted">ถามครั้งเดียวต่อแชท เปลี่ยนใจได้ที่แท็บตั้งค่า</p></div>`;
+            const done = (fn) => { delete box.dataset.kind; show(box, false); try { fn?.(); } catch (e) { console.error('[Pet Together]', e); } const w = waiting; waiting = null; if (w) api.announce(w); };
+            try { show(box, true, true); } catch { delete box.dataset.kind; return false; }
+            try { trim(box.querySelector('.who2 svg')); } catch { /* ไม่ตัดขอบก็ยังดูได้ */ }
+            try { box.querySelector('[data-news]').focus({ preventScroll: true }); } catch { /* ไม่โฟกัสก็กดได้ */ }
+            box.onclick = (e) => { const b = e.target.closest('[data-news]'); if (!b && e.target !== box) return; done(b?.dataset.news === 'fresh' ? onFresh : onBring); }; // แตะนอกการ์ด = พามาด้วย เหมือนที่เป็นอยู่
+            box.onkeydown = (e) => { if (e.key === 'Escape') done(onBring); };
+            return true;
+        },
+        /** ปิดคำถามที่ค้างอยู่โดยไม่ถือว่าตอบ (เปลี่ยนแชทไปแล้ว) */
+        unask() { const box = $('.news'); if (box.dataset.kind !== 'ask') return; delete box.dataset.kind; show(box, false); const w = waiting; waiting = null; if (w) api.announce(w); },
+        /** เปิดหน้าต่างที่หน้ารับน้อง */
+        openAdopt() { tab = 'care'; toggle(true); render(true); },
         announce({ version, news = [], onGo = null, remote = false }) {
+            if ($('.news').dataset.kind === 'ask' && !$('.news').hidden) { waiting = { version, news, onGo, remote }; return; } // กำลังถามเรื่องพาน้องมาอยู่ รอให้ตอบก่อน
             const box = $('.news'), pet = app.pet() || app.allPets()[0]?.pet || null, name = pet ? pet.name : '', go = remote ? 'อัปเดตเลย' : 'โหลดรุ่นใหม่เลย';
             box.innerHTML = `<div class="card"><span class="who2">${sticker(pet)}</span><h2>${name ? `${nm(name)}คาบของใหม่มาให้` : onGo ? 'มีของใหม่มาแล้ว' : 'ของใหม่ในรุ่นนี้'}</h2><p class="ver">${version ? `เลี้ยงน้องด้วยกัน รุ่น ${esc(version)}` : 'เลี้ยงน้องด้วยกัน มีรุ่นใหม่'}</p>${news.length ? `<ul>${news.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${onGo ? `<button class="btn berry wide" data-news="go">${go}</button><button class="btn plain wide" data-news="later">ไว้ทีหลัง</button><p class="muted">${remote ? 'จะดาวน์โหลดรุ่นใหม่จาก GitHub แล้วโหลดหน้าเว็บใหม่หนึ่งครั้ง' : 'หน้าเว็บจะโหลดใหม่หนึ่งครั้ง'} ข้อความที่พิมพ์ค้างไว้จะใส่คืนให้</p>` : '<button class="btn berry wide" data-news="ok">น่ารัก ขอบใจนะ</button>'}</div>`;
             // แสดงก่อน แล้วค่อยตัดขอบรูป: บางเบราว์เซอร์ (Firefox) วัดรูปที่ยังไม่แสดงแล้วล้ม ซึ่งเคยทำให้การ์ดไม่ขึ้นเลย
@@ -1102,4 +1127,5 @@ export function createUI(app) {
         },
         trouble(text) { flash(text); }, say: () => { if (open) renderSay(); },
     };
+    return api;
 }

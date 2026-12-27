@@ -25,7 +25,7 @@ const ctx = () => SillyTavern.getContext();
 
 const DEFAULTS = {
     reply: 'chat', together: true, lang: 'auto', profile: '', maxTokens: 1000, context: 6, note: '',
-    send: 'mid', season: 'auto', invites: true, bday: '', depth: 4, helper: true, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
+    send: 'mid', season: 'auto', invites: true, askNew: true, bday: '', depth: 4, helper: true, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
     skin: 'felt', mine: {}, form: { wide: 'float', narrow: 'sheet' }, side: 'right', dock: 0, sheet: 70, mini_size: 64, mini_look: '',
     win: null, bar: null, win_n: null, bar_n: null, mini: null, partner: {}, pets: {},
 };
@@ -104,8 +104,8 @@ function who(full = false) {
 /** เจ้าของน้องของแชทที่เปิดอยู่: ผูกกับแชทนี้โดยเฉพาะมาก่อน แล้วค่อยเป็นของทุกแชทของตัวละคร */
 function ownerKey() {
     if (!who()) return '';
-    const c = ctx(), own = c.chatMetadata?.[KEY]?.id && `chat:${c.chatMetadata[KEY].id}`;
-    if (own && Object.values(data.pets).some(p => p.owner === own)) return own;
+    const c = ctx(), m = c.chatMetadata?.[KEY], own = m?.id && `chat:${m.id}`;
+    if (own && (m.solo === true || Object.values(data.pets).some(p => p.owner === own))) return own; // solo: แชทนี้เลือกเริ่มใหม่ ยังไม่มีน้องก็เป็นบ้านของตัวเอง
     return settings.scope === 'chat' ? '' : sharedKey();
 }
 const petsOf = (owner) => (owner ? Object.values(data.pets).filter(p => p.owner === owner).sort((a, b) => a.adoptedAt - b.adoptedAt) : []);
@@ -124,9 +124,17 @@ function sharedKey() {
 }
 const chatName = () => String(ctx().getCurrentChatId?.() || '');
 /** สร้างหรือใช้รหัสของแชทนี้ เก็บไว้ในไฟล์แชท */
+/** จดลงไฟล์แชทนี้ เช่น ถามเรื่องพาน้องมาแล้ว หรือแชทนี้เลือกเริ่มใหม่ */
+function markChat(o) { const c = ctx(); if (!c.chatMetadata) return; c.chatMetadata[KEY] = { ...c.chatMetadata[KEY], ...o }; c.saveMetadata(); }
+/** แชทที่เพิ่งเริ่ม กับตัวละครที่มีน้องอยู่แล้ว และยังไม่เคยถามว่าจะพาน้องมาด้วยไหม */
+function newChatPets() {
+    if (settings.askNew === false || settings.scope !== 'char' || !who()) return [];
+    const c = ctx(), m = c.chatMetadata?.[KEY]; if (!c.chatMetadata || m?.asked || m?.solo || (c.chat?.length || 0) > 1) return [];
+    return ownerKey() === sharedKey() ? petsOf(sharedKey()) : [];
+}
 function chatKey() {
     const c = ctx();
-    if (!c.chatMetadata[KEY]?.id) { c.chatMetadata[KEY] = { id: c.uuidv4() }; c.saveMetadata(); }
+    if (!c.chatMetadata[KEY]?.id) { c.chatMetadata[KEY] = { ...c.chatMetadata[KEY], id: c.uuidv4() }; c.saveMetadata(); }
     return `chat:${c.chatMetadata[KEY].id}`;
 }
 
@@ -200,7 +208,7 @@ const app = {
     adopt(pet) {
         const c = ctx(), w = who(), had = petsHere().length;
         pet.with = { char: w.char, avatar: c.groupId ? '' : c.characters[c.characterId].avatar, group: c.groupId || '' };
-        if (settings.scope === 'chat' || ownerKey().startsWith('chat:')) { pet.with.chat = chatName(); pet.owner = chatKey(); } else pet.owner = sharedKey();
+        if (settings.scope === 'chat' || ownerKey().startsWith('chat:')) { pet.with.chat = chatName(); pet.owner = chatKey(); } else { pet.owner = sharedKey(); if (!c.chatMetadata?.[KEY]?.asked) markChat({ asked: true }); }
         pet.id = `${pet.owner}#${c.uuidv4().slice(0, 8)}`;
         if (had) pet.coins = 0; // เหรียญตั้งต้นได้เฉพาะตัวแรกของบ้าน
         data.pets[pet.id] = pet; activate(pet.id); app.changed();
@@ -240,6 +248,14 @@ const app = {
         G.log(pet, 'event', `${pet.name}ย้ายมาอยู่กับ${w.nick}`); activate(id); app.changed();
     },
     movable: () => (settings.scope === 'chat' && who() ? petsOf(sharedKey()) : []),
+    /** แชทนี้ใช้น้องแบบไหน: shared ใช้ร่วมกับทุกแชทของตัวละคร, fresh เลือกเริ่มใหม่และยังไม่มีน้อง, own มีน้องของแชทนี้เอง */
+    chatMode() { if (!who()) return ''; const o = ownerKey(); if (!o.startsWith('chat:')) return petsOf(o).length ? 'shared' : ''; return petsOf(o).length ? 'own' : ctx().chatMetadata?.[KEY]?.solo ? 'fresh' : ''; },
+    /** น้องของตัวละครนี้ที่ใช้ร่วมทุกแชท */
+    sharedPets: () => (who() ? petsOf(sharedKey()) : []),
+    /** ให้แชทนี้เริ่มใหม่: ไม่ใช้น้องที่ผูกกับตัวละคร รับตัวใหม่เป็นของแชทนี้เอง */
+    startFresh() { if (!who()) return; markChat({ id: ctx().chatMetadata?.[KEY]?.id || ctx().uuidv4(), solo: true, asked: true }); app.tick(); updateInjection(); ui.switched(); },
+    /** กลับไปใช้น้องตัวเดิมของตัวละคร ทำได้เมื่อแชทนี้ยังไม่มีน้องของตัวเอง */
+    useShared() { if (!who() || app.chatMode() !== 'fresh') return; markChat({ solo: false, asked: true }); app.tick(); updateInjection(); ui.switched(); },
     movePet(id) {
         const pet = data.pets[id]; if (!pet) return;
         const from = data.homes[pet.owner];
@@ -475,10 +491,10 @@ async function remoteManifest(remote) {
     try { const r = await fetch(`https://raw.githubusercontent.com/${m[1]}/${m[2]}/HEAD/manifest.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) }); if (!r.ok) return null; const j = await r.json(); return /^\d+(\.\d+)*$/.test(String(j.version)) ? j : null; } catch { return null; }
 }
 const REMOTE_AT = 'pet_together_remote_check';
-/** มีรุ่นใหม่บนต้นทางไหม ถ้ามีเด้งการ์ดให้กดอัปเดตได้เลย  ไม่ได้กดถามเองจะเช็กไม่เกินชั่วโมงละครั้งต่อเครื่อง */
+/** มีรุ่นใหม่บนต้นทางไหม ถ้ามีเด้งการ์ดให้กดอัปเดตได้เลย  ไม่ได้กดถามเองจะเช็กตอนเปิดหน้า และระหว่างเปิดค้างราวทุก 2 นาที */
 async function checkRemote(asked = false) {
     if (!FOLDER || document.hidden || (!asked && checkRemote.told)) return false;
-    if (!asked) { try { if (Date.now() - Number(localStorage.getItem(REMOTE_AT) || 0) < 3600e3) return false; localStorage.setItem(REMOTE_AT, String(Date.now())); } catch { /* จดเวลาไม่ได้ก็เช็กไป */ } }
+    if (!asked) { const first = !checkRemote.ran; checkRemote.ran = true; try { if (!first && Date.now() - Number(localStorage.getItem(REMOTE_AT) || 0) < 100e3) return false; localStorage.setItem(REMOTE_AT, String(Date.now())); } catch { /* จดเวลาไม่ได้ก็เช็กไป */ } } // เปิดหน้าใหม่เช็กทุกครั้ง ระหว่างเปิดค้างเช็กราวทุก 2 นาที
     const b = await behind(); if (!b?.late) return false;
     const m = await remoteManifest(b.remote); if (m && !newer(String(m.version), RUNNING)) return false; // ต้นทางเปลี่ยนแค่เอกสาร ไม่ใช่รุ่นใหม่
     if (!asked && (document.querySelector('dialog[open]') || $('#mes_stop').is(':visible'))) return false;
@@ -564,7 +580,18 @@ jQuery(async () => {
         const hs = app.house(); if (hs && (H.freezeRecaps(hs, petsHere()) | H.collectThemes(hs))) store.save(); Season.cfg.have = hs ? H.themesOf(hs) : []; // เดือนหรือปีที่จบไปแล้ว ล็อกตัวเลขไว้
         const o = ownerKey(); // แชทถูกเปลี่ยนชื่อ
         if (o.startsWith('chat:')) for (const p of petsOf(o)) if (p.with && p.with.chat !== chatName()) { p.with.chat = chatName(); store.save(); }
-        ui.switched();
+        ui.switched(); askNew();
+    };
+    /** เริ่มแชทใหม่กับตัวละครที่มีน้องอยู่แล้ว: ถามว่าจะพาน้องมาด้วยหรือเริ่มใหม่ ถามครั้งเดียวต่อแชท */
+    let askT = 0;
+    const askNew = (n = 0) => {
+        clearTimeout(askT); ui.unask(); if (!newChatPets().length) return;
+        askT = setTimeout(() => {
+            const pets = newChatPets(), id = chatName(), w = who(); if (!pets.length || !w || document.hidden) return;
+            const mine = () => chatName() === id && newChatPets().length;
+            const shown = ui.askNewChat({ pets, nick: w.nick, onBring: () => { if (mine()) markChat({ asked: true }); }, onFresh: () => { if (mine()) { app.startFresh(); ui.openAdopt(); } } });
+            if (!shown && n < 20) askT = setTimeout(() => askNew(n + 1), 3000); // มีการ์ดอื่นเปิดอยู่ รอให้ปิดก่อน
+        }, 900);
     };
     eventSource.on(T.CHAT_CHANGED, () => { switched(); store.sync(); });
     eventSource.on(T.GROUP_UPDATED, () => ui.refresh());
@@ -592,8 +619,8 @@ jQuery(async () => {
     });
     eventSource.on(T.CHAT_COMPLETION_PROMPT_READY, attachPhotos);
     globalThis.petTogetherUpdates = true; // ตัวโหลดไม่ต้องแจ้งซ้ำ
-    document.addEventListener('visibilitychange', () => setTimeout(() => { checkUpdate(); greetNew(); }, 1200)); setInterval(() => checkUpdate(), 5 * 60e3); restoreDraft();
-    loaded.then(() => { setTimeout(greetNew, 2500); setTimeout(() => checkUpdate(), 8000); setInterval(() => checkUpdate(), 20 * 60e3); }); // เปิดหน้าค้างไว้ก็ยังเช็กให้เป็นระยะ
+    document.addEventListener('visibilitychange', () => setTimeout(() => { checkUpdate(); greetNew(); }, 1200)); setInterval(() => checkUpdate(), 2 * 60e3); restoreDraft(); // เปิดหน้าค้างไว้ก็เช็กรุ่นใหม่ทุก 2 นาที (เฉพาะตอนแท็บนี้เปิดอยู่ตรงหน้า)
+    loaded.then(() => { setTimeout(greetNew, 2500); setTimeout(() => checkUpdate(), 8000); });
     setInterval(() => { app.tick(); updateInjection(); ui.refresh(); }, 60e3);
     // หลายเครื่องพร้อมกัน: ดึงของล่าสุดเมื่อกลับมาที่แท็บ และเป็นระยะระหว่างเปิดอยู่
     setInterval(() => { if (!document.hidden) store.sync(); }, 20e3);

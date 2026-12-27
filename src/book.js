@@ -1,7 +1,7 @@
 // สมุดความทรงจำ: เรียงรูป เดต โน้ต และเรื่องที่ปักหมุด เป็นหน้าสมุดภาพ วาดในเบราว์เซอร์
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { cover, sticker, wrapText, shape, solid } = await import(`./polaroid.js${V}`);
+const { cover, sticker, wrapText, shape, solid, steady } = await import(`./polaroid.js${V}`);
 const { dateSVG } = await import(`./home-art.js${V}`);
 const { PLACES } = await import(`./home.js${V}`);
 const { FIRSTS } = await import(`./together.js${V}`);
@@ -43,7 +43,7 @@ async function measure(urls) {
     await Promise.all(Array.from({ length: 6 }, async () => { for (let u; (u = left.pop());) await new Promise(ok => { const im = new Image(); im.onload = () => { sizes.set(u, [im.width, im.height]); ok(); }; im.onerror = () => { sizes.set(u, null); ok(); }; im.src = u; }); }));
 }
 
-const pen = document.createElement('canvas').getContext('2d');
+const pen = steady(document.createElement('canvas').getContext('2d'));
 const HEAD = 38, LINE = 48, SIZE = 32;
 const linesOf = (text, w, max) => { pen.font = font(SIZE, 500); return wrapText(pen, text.replace(/\s+/g, ' '), w, max); };
 /** กล่องข้อความหนึ่งเรื่อง รู้ความสูงล่วงหน้า */
@@ -115,7 +115,7 @@ function words(c, b, x, y, C) {
 }
 /** o = { cover, load, petSrc(id, stage) } */
 export async function drawPage(canvas, page, no, total, o) {
-    const C = COVERS[o.cover] || COVERS.navy, c = canvas.getContext('2d'); canvas.width = W; canvas.height = HT; paper(c, C);
+    const C = COVERS[o.cover] || COVERS.navy, c = steady(canvas.getContext('2d')); canvas.width = W; canvas.height = HT; paper(c, C);
     for (const r of page.rows) {
         const L = PAD, R = W - PAD;
         if (r.k === 'month') { c.textAlign = 'left'; c.textBaseline = 'top'; c.font = font(40, 700); c.fillStyle = INK; c.fillText(r.text, L, r.y); const w = c.measureText(r.text).width; c.strokeStyle = C.pop; c.lineWidth = 4; c.lineCap = 'round'; c.setLineDash([12, 11]); c.beginPath(); c.moveTo(L, r.y + 60); c.lineTo(L + w, r.y + 60); c.stroke(); c.setLineDash([]); }
@@ -144,7 +144,7 @@ export async function drawPage(canvas, page, no, total, o) {
     return canvas;
 }
 export async function drawCover(canvas, o) {
-    const C = COVERS[o.cover] || COVERS.navy, c = canvas.getContext('2d'); canvas.width = W; canvas.height = HT;
+    const C = COVERS[o.cover] || COVERS.navy, c = steady(canvas.getContext('2d')); canvas.width = W; canvas.height = HT;
     c.fillStyle = C.bg; c.fillRect(0, 0, W, HT); c.fillStyle = C.deep; c.fillRect(0, 0, 74, HT);
     for (let i = 0; i < 1500; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.06)'; c.fillRect((i * 197.3) % W, (i * 331.7) % HT, 3 + i % 7, 1.6); }
     const badge = typeof o.badge === 'string' && Object.hasOwn(BADGES, o.badge) && o.badge !== 'mix' ? o.badge : ''; // ลายปก
@@ -166,7 +166,7 @@ export async function drawCover(canvas, o) {
 }
 /** หน้าสุดท้าย */
 export async function drawEnd(canvas, o) {
-    const C = COVERS[o.cover] || COVERS.navy, c = canvas.getContext('2d'); canvas.width = W; canvas.height = HT; paper(c, C); c.textAlign = 'center'; c.textBaseline = 'top';
+    const C = COVERS[o.cover] || COVERS.navy, c = steady(canvas.getContext('2d')); canvas.width = W; canvas.height = HT; paper(c, C); c.textAlign = 'center'; c.textBaseline = 'top';
     c.fillStyle = SUB; c.font = font(34, 700); c.fillText('อยู่ด้วยกันมาแล้ว', W / 2, 190); c.fillStyle = C.bg; c.font = font(150, 700); c.fillText(o.days.toLocaleString('th-TH'), W / 2, 226); c.fillStyle = SUB; c.font = font(34, 700); c.fillText('วัน', W / 2, 400);
     c.fillStyle = INK; c.font = font(34, 500); let y = 490; for (const l of o.lines) { c.fillText(l, W / 2, y); y += 56; }
     const im = await o.load(o.pets[0]); if (im) sticker(c, im, W / 2, 1022, 290, 262, 7); shape(c, 'heart', W / 2 - 190, 860, 3, C.pop, -.25); shape(c, 'heart', W / 2 + 194, 830, 2.2, '#F2C14E', .25);
@@ -177,7 +177,7 @@ export async function drawEnd(canvas, o) {
 /** การ์ดสรุปปี  o = { cover, load, pets, year, names, tiles: [[เลข, คำ]], best: [{ t, text }], letter, who } */
 export async function drawRecap(canvas, o) {
     await document.fonts?.load(font(30, 700), 'กA').catch(() => {}); await document.fonts?.load(font(30, 500), 'กA').catch(() => {});
-    const C = COVERS[o.cover] || COVERS.navy, tall = document.createElement('canvas'), c = tall.getContext('2d'), MAX = 2000; tall.width = W; tall.height = MAX; paper(c, C, MAX); c.textBaseline = 'top'; c.textAlign = 'left'; let end = 0;
+    const C = COVERS[o.cover] || COVERS.navy, tall = document.createElement('canvas'), c = steady(tall.getContext('2d')), MAX = 2000; tall.width = W; tall.height = MAX; paper(c, C, MAX); c.textBaseline = 'top'; c.textAlign = 'left'; let end = 0;
     c.fillStyle = C.bg; let ts = 64; c.font = font(ts, 700); while (ts > 40 && c.measureText(o.title).width > 540) c.font = font(ts -= 4, 700); c.fillText(o.title, PAD, 62 + (64 - ts) / 2); c.fillStyle = SUB; c.font = font(27, 700); c.fillText(wrapText(c, o.names, 560, 1)[0], PAD, 150);
     const im = (await Promise.all(o.pets.slice(0, 2).map(o.load))).filter(x => x?.width); if (im[1]) sticker(c, im[1], W - PAD - 190, 196, 96, 120, 4); if (im[0]) sticker(c, im[0], W - PAD - 78, 204, 150, 164, 6);
     // ตัวเลขของปี
@@ -194,7 +194,7 @@ export async function drawRecap(canvas, o) {
         c.fillStyle = C.bg; c.font = font(25, 700); c.fillText(`จาก${o.who}`, PAD + 30, y + 24); c.fillStyle = INK; c.font = font(27, 500); let ty = y + 66; for (const l of lines) { c.fillText(l, PAD + 30, ty); ty += 40; }
     } else if (!best.length) { c.fillStyle = SUB; c.font = font(28, 500); c.fillText('ปักหมุดเรื่องในไดอารี่ไว้ แล้วเรื่องเด่นจะมาอยู่ตรงนี้', PAD, y); }
     const H2 = Math.min(MAX, Math.max(HT, end + 84)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = font(22, 700); c.fillStyle = SUB; c.fillText('Pet Together', W / 2, H2 - 44); shape(c, 'paw', W / 2 - 90, H2 - 46, 1, C.pop); shape(c, 'paw', W / 2 + 90, H2 - 46, 1, C.pop);
-    canvas.width = W; canvas.height = H2; canvas.getContext('2d').drawImage(tall, 0, 0); return canvas;
+    canvas.width = W; canvas.height = H2; steady(canvas.getContext('2d')).drawImage(tall, 0, 0); return canvas;
 }
 const linesOf2 = (c, text, w, max) => wrapText(c, text.replace(/\s+/g, ' '), w, max);
 
@@ -204,7 +204,7 @@ export const CARDS = { love: ['รักนะ', '#F9CFDC', '#C8466B', '#6B1F38'
 /** o = { kind, msg, photo (ที่อยู่รูป), from, to, load } */
 export async function drawCard(canvas, o) {
     await document.fonts?.load(font(30, 700), 'กA').catch(() => {}); await document.fonts?.load(font(30, 500), 'กA').catch(() => {});
-    const [title, bg, pop, ink, art] = Object.hasOwn(CARDS, o.kind) ? CARDS[o.kind] : CARDS.love, c = canvas.getContext('2d'), im = o.photo ? await o.load(o.photo) : null; canvas.width = W; canvas.height = HT;
+    const [title, bg, pop, ink, art] = Object.hasOwn(CARDS, o.kind) ? CARDS[o.kind] : CARDS.love, c = steady(canvas.getContext('2d')), im = o.photo ? await o.load(o.photo) : null; canvas.width = W; canvas.height = HT;
     c.fillStyle = bg; c.fillRect(0, 0, W, HT); const cols = [pop, '#FFFFFF', '#F2C14E', pop];
     for (let i = 0; i < 46; i++) { const x = (i * 197.3) % W, y = (i * 331.7 + (i % 5) * 60) % HT; if (x > 70 && x < W - 70 && y > 70 && y < HT - 70) continue; shape(c, art, x, y, 1.3 + i % 3 * .7, cols[i % 4], i, art === 'burst' ? '' : '#fff'); } c.globalAlpha = 1;
     c.strokeStyle = pop; c.lineWidth = 4; c.lineCap = 'round'; c.setLineDash([16, 14]); c.beginPath(); c.roundRect(46, 46, W - 92, HT - 92, 30); c.stroke(); c.setLineDash([]);

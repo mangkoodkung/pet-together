@@ -1,5 +1,23 @@
 // ตู้สตูดิโอ: วาดเรา ตัวละคร และน้องลงภาพเดียวกันในเบราว์เซอร์ ไม่ส่งรูปออกไปไหน
 /** ช่องหนึ่งถ่ายอะไรได้บ้าง */
+/**
+ * จัดข้อความกลางหรือชิดขวาด้วยการวัดความกว้างเอง แทนการพึ่ง textAlign ของเบราว์เซอร์
+ * Safari บน iPhone วางข้อความไทยที่สั่ง textAlign = 'center' เยื้องไปเริ่มที่จุดกึ่งกลาง
+ */
+export function steady(c) {
+    if (!c || c.__steady) return c; c.__steady = true;
+    for (const k of ['fillText', 'strokeText']) {
+        const draw = c[k].bind(c);
+        c[k] = (t, x, y, max) => {
+            const a = c.textAlign, has = max != null;
+            if (a !== 'center' && a !== 'right' && a !== 'end') return has ? draw(t, x, y, max) : draw(t, x, y);
+            let w = c.measureText(t).width; if (has && w > max) w = max;
+            const at = x - (a === 'center' ? w / 2 : w); c.textAlign = 'left';
+            try { if (has) draw(t, at, y, max); else draw(t, at, y); } finally { c.textAlign = a; }
+        };
+    }
+    return c;
+}
 export const SUBJECTS = { pair: 'เราสามคน', them: 'แฟน', me: 'เรา', pet: 'น้อง', close: 'หน้าน้องใกล้ ๆ', scene: 'น้องในบ้าน', own: 'รูปของเรา' };
 export const LAYOUTS = {
     one: { label: '1 ช่อง', cols: 1, rows: 1, w: 648, h: 648, pad: 36, cells: ['pair'] },
@@ -87,7 +105,7 @@ function clip(c, x, y, w, h, draw) { c.save(); c.beginPath(); c.rect(x, y, w, h)
 /** ตัวน้องพร้อมขอบขาวแบบสติกเกอร์ ฐานอยู่ที่ cx, base */
 export function sticker(c, im, cx, base, w, h, edge = 7) {
     const s = Math.min(w / im.width, h / im.height), iw = Math.round(im.width * s), ih = Math.round(im.height * s), pad = edge + 2;
-    const t = document.createElement('canvas'); t.width = iw + pad * 2; t.height = ih + pad * 2; const k = t.getContext('2d');
+    const t = document.createElement('canvas'); t.width = iw + pad * 2; t.height = ih + pad * 2; const k = steady(t.getContext('2d'));
     if (edge) { for (let a = 0; a < 20; a++) k.drawImage(im, pad + Math.cos(a / 10 * Math.PI) * edge, pad + Math.sin(a / 10 * Math.PI) * edge, iw, ih); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#fff'; k.fillRect(0, 0, t.width, t.height); k.globalCompositeOperation = 'source-over'; }
     k.drawImage(im, pad, pad, iw, ih);
     c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 12; c.shadowOffsetY = 5; c.drawImage(t, cx - t.width / 2, base - ih - pad); c.restore();
@@ -131,7 +149,7 @@ export function applyTone(c, tone, x, y, w, h) {
     if (tone === 'sepia') { mix('color', '#8A6238', .62); mix('soft-light', '#FFE0B0', .35); }
     if (tone === 'film') {
         mix('saturation', '#808080', .28); mix('soft-light', '#FFD9A0', .45); mix('screen', '#4A3550', .42);
-        if (!grain) { grain = document.createElement('canvas'); grain.width = grain.height = 160; const g = grain.getContext('2d'), d = g.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
+        if (!grain) { grain = document.createElement('canvas'); grain.width = grain.height = 160; const g = steady(grain.getContext('2d')), d = g.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
         c.globalCompositeOperation = 'overlay'; c.globalAlpha = .2; c.fillStyle = c.createPattern(grain, 'repeat'); c.fillRect(x, y, w, h);
     }
     c.restore();
@@ -220,7 +238,7 @@ export async function shoot(canvas, o) {
     const L = LAYOUTS[o.layout], F = L.chrome === 'film' ? FILM : FRAMES[o.frame] || FRAMES.white, box = cellsOf(o.layout), many = (a) => Promise.all((a || []).map(load)).then(l => l.filter(x => x?.width));
     const [them, me, svg, photo, decor, own, happy, normal, sleep, over, sims] = await Promise.all([face(o.people[0]), face(o.people[1]), load(o.room.svg), load(o.room.photo), load(o.room.decor), Promise.all(o.own.map(load)), many(o.pets.happy), many(o.pets.normal), many(o.pets.sleep), load(o.overlay), Promise.all((o.stickers || []).map(s => load(s.url))), document.fonts?.load(`700 40px ${FONT}`, 'กA').catch(() => {})]);
     const moods = [happy, normal, happy, sleep], a = { them: { ...o.people[0], im: them }, me: { ...o.people[1], im: me }, own, withPet: o.withPet, room: { svg, photo, decor, y: (o.room.y ?? 80) / 100 }, pets: (i, m) => (m === 'happy' || L.cells.length === 1 ? happy : moods[i % 4]) };
-    const inner = L.cols * L.w + (L.cols - 1) * GAP, W = L.pad * 2 + inner + (L.right || 0), mid = L.pad + inner / 2, edge = L.pad + inner, top = L.pad + L.rows * L.h + (L.rows - 1) * GAP, c = canvas.getContext('2d');
+    const inner = L.cols * L.w + (L.cols - 1) * GAP, W = L.pad * 2 + inner + (L.right || 0), mid = L.pad + inner / 2, edge = L.pad + inner, top = L.pad + L.rows * L.h + (L.rows - 1) * GAP, c = steady(canvas.getContext('2d'));
     // วัดข้อความก่อน แล้วค่อยกำหนดความสูงของกระดาษ
     const size = Math.round(Math.min(44, (inner + L.pad * 2) * .062)), font = (n, w = 700) => `${w} ${Math.round(n)}px ${FONT}`; c.font = font(size);
     const lines = o.cap ? wrapText(c, o.cap, inner, 2) : [], nm = o.names || [], foot = o.date || o.brand;
@@ -258,7 +276,7 @@ export const toBlob = (canvas, type = 'image/png', q = .94) => new Promise((ok, 
 /** แปลงรูปที่เก็บไว้เป็นชนิดที่เปิดได้ทุกที่ */
 export async function convert(url, type = 'image/png', max = 4096) {
     const im = await load(url); if (!im) throw new Error('หาไฟล์รูปนี้ไม่เจอแล้ว'); const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-    const x = c.getContext('2d'); if (type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(im, 0, 0, c.width, c.height); return c;
+    const x = steady(c.getContext('2d')); if (type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(im, 0, 0, c.width, c.height); return c;
 }
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
 /** รวมไฟล์เป็น zip แบบไม่บีบ (รูปบีบมาอยู่แล้ว) files = [{ name, blob }] */
