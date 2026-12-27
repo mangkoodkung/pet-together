@@ -1,7 +1,7 @@
 // หน้าต่างลอยและทุกอย่างที่ผู้เล่นมองเห็น
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { SPECIES, WEAR, petSVG, wearIcon, TINTS, PACKS, isPack, kindTh, RETIRED, pickPack, favOf, GROUPS, packsOf } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, petSVG, wearIcon, TINTS, PACKS, isPack, kindTh, RETIRED, pickPack, favOf, GROUPS, packsOf, FANTASY, isFantasy } = await import(`./pet-art.js${V}`);
 const { ROOMS, roomSVG, waySVG, daypart } = await import(`./rooms.js${V}`);
 const { ICON, ITEM, HEART, STAR } = await import(`./icons.js${V}`);
 const G = await import(`./game.js${V}`);
@@ -162,7 +162,7 @@ export function createUI(app) {
         const pv = pet && preview(pet);
         const mood = pv ? pv.slot : Date.now() < moodUntil && !pet?.asleep ? moodNow : pet ? G.status(pet).mood : p.mood || 'normal';
         const dirty = pet ? !pv && pet.stats.clean < 30 : !!p.dirty, stage = pv ? pv.stage : G.stageOf(p);
-        const k = JSON.stringify([p.species, p.color, P.isPhoto(p) && P.photoOf(p, mood, stage), stage, p.wear, p.tint, mood, dirty]);
+        const k = JSON.stringify([p.species, p.color, p.pack, P.isPhoto(p) && P.photoOf(p, mood, stage), stage, p.wear, p.tint, mood, dirty]);
         if (k !== artKey) { artKey = k; petEl.innerHTML = petArt(p, { mood, dirty, stage }); petEl.classList.toggle('real', P.isPhoto(p)); }
         petEl.style.setProperty('--size', (p.petSize || 100) / 100);
         petEl.setAttribute('aria-label', pet ? `ลูบหัว${pet.name}` : 'ตัวอย่างน้อง'); petEl.disabled = !pet;
@@ -174,7 +174,7 @@ export function createUI(app) {
     }
     /** แถวน้องตัวอื่นในบ้านเดียวกัน กดเพื่อสลับ */
     function drawMates(pet) {
-        const box = $('.mates'), list = pet && tab === 'care' ? app.pets() : [], k = JSON.stringify([list.map(p => [p.id, p.species, p.color, P.isPhoto(p) && P.photoOf(p), G.needsCare(p), p.name]), pet?.id]);
+        const box = $('.mates'), list = pet && tab === 'care' ? app.pets() : [], k = JSON.stringify([list.map(p => [p.id, p.species, p.color, p.pack, P.isPhoto(p) && P.photoOf(p), G.needsCare(p), p.name]), pet?.id]);
         if (box.dataset.k === k) return; box.dataset.k = k;
         box.innerHTML = list.slice(1).map(p => `<button data-mate="${esc(p.id)}" title="สลับไปหา${nm(p.name)}" aria-label="สลับไปหา${nm(p.name)}">${petArt(p, { stage: 2, photoStage: G.stageOf(p) })}${G.needsCare(p) ? '<span class="dot"></span>' : ''}</button>`).join('') + (list.length && list.length < app.MAX_PETS ? `<button class="plus" data-do="add" title="รับน้องอีกตัว" aria-label="รับน้องอีกตัว">${ICON.plus}</button>` : '');
     }
@@ -382,7 +382,7 @@ export function createUI(app) {
         if (!on) { sendBtn.remove(); return; }
         if (sendBtn.parentElement !== bar) bar.append(sendBtn); // order 9 = ต่อจากไม้กายสิทธิ์ ก่อน Quick Persona (10)
         const label = pet ? `${pet.name}: ${G.status(pet).th}` : 'เลี้ยงน้องด้วยกัน'; if (sendBtn.title !== label) { sendBtn.title = label; sendBtn.setAttribute('aria-label', label); }
-        const photo = pet && P.isPhoto(pet), k = pet ? JSON.stringify([pet.species, pet.color, photo && P.photoOf(pet, G.status(pet).mood), pet.wear, pet.tint, G.stageOf(pet), G.status(pet).mood, care]) : 'none';
+        const photo = pet && P.isPhoto(pet), k = pet ? JSON.stringify([pet.species, pet.color, pet.pack, photo && P.photoOf(pet, G.status(pet).mood), pet.wear, pet.tint, G.stageOf(pet), G.status(pet).mood, care]) : 'none';
         if (k === chipKey) return; chipKey = k;
         chipBox.innerHTML = `<style>:host{position:relative!important;opacity:1!important}span{position:relative;display:block;width:92%;height:92%}svg,img{width:100%;height:100%;object-fit:contain;display:block}.paw{width:62%;height:62%;opacity:.75}.b{position:absolute;right:-1px;top:-1px;width:9px;height:9px;border-radius:50%;background:#e0405f;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(10,12,18,.7)}</style><span class="${pet ? '' : 'paw'}">${pet ? photo ? `<img src="${esc(P.photoOf(pet, G.status(pet).mood))}" alt="">` : petSVG({ species: pet.species, color: pet.color, stage: 2, wear: pet.wear, mood: G.status(pet).mood }) : ICON.paw}${care ? '<i class="b"></i>' : ''}</span>`;
         // ตัดที่ว่างรอบตัวออก ให้เห็นชัดในปุ่มเล็ก
@@ -441,7 +441,7 @@ export function createUI(app) {
         chip(pet, care); mini.classList.toggle('call', !!care);
         if (!mini.hidden) {
             const look = MINI_LOOKS[set().mini_look] ? set().mini_look : 'sticker', want = pet ? wants(pet) : '';
-            const k = JSON.stringify(pet ? [look, pet.species, pet.color, P.isPhoto(pet) && P.photoOf(pet, G.status(pet).mood), pet.wear, G.status(pet).mood, pet.asleep, want] : [look]);
+            const k = JSON.stringify(pet ? [look, pet.species, pet.color, pet.pack, P.isPhoto(pet) && P.photoOf(pet, G.status(pet).mood), pet.wear, G.status(pet).mood, pet.asleep, want] : [look]);
             if (mini.dataset.k !== k) {
                 mini.dataset.k = k; mini.dataset.look = look;
                 mini.innerHTML = `${look === 'bed' ? BED[0] : ''}<span class="me">${sticker(pet)}</span>${look === 'bed' ? BED[1] : ''}${pet?.asleep ? '<span class="zz1">z</span><span class="zz1 b">z</span>' : ''}${want ? `<span class="want">${want}</span>` : ''}`;
@@ -716,6 +716,7 @@ export function createUI(app) {
             <label class="f">แยกน้องตาม<select class="field" data-set="scope">${opt('char', 'ตัวละคร (ทุกแชทใช้น้องตัวเดียวกัน)', s.scope)}${opt('chat', 'แชท (แต่ละแชทมีน้องของตัวเอง)', s.scope)}</select></label>
             ${s.scope === 'char' ? sw('askNew', 'ถามตอนเริ่มแชทใหม่', 'เริ่มแชทใหม่กับตัวละครที่มีน้องอยู่แล้ว จะถามว่าพาน้องมาด้วยหรือเริ่มใหม่ ไม่ใช้โทเคน') : ''}
             ${chatRow()}
+            <label class="switch"><span>สัตว์แฟนตาซีในบ้านนี้<small>เปิดเมื่อโลกของตัวละครนี้มีเวทมนตร์ ปิดไว้ มังกรกับสไลม์จะไม่โผล่ในร้าน ศูนย์พักพิง ข้างทาง และของขวัญ ตัวที่เลี้ยงอยู่ไม่หายไปไหน</small></span><input type="checkbox" data-fantasy ${app.fantasy() ? 'checked' : ''}></label>
             <hr><div class="data"><b>รุ่นของส่วนเสริม</b><p class="muted">กำลังใช้รุ่น ${esc(app.version?.() || '')} ถ้ามีรุ่นใหม่ กดแล้วจะมีปุ่มอัปเดตให้ หรือรีเฟรชหน้านี้ก็ได้รุ่นใหม่เหมือนกัน</p><button class="btn plain wide" data-do="whatsnew">ตรวจหารุ่นใหม่</button></div>
             <hr><div class="data"><b>ข้อมูลน้อง</b><p class="muted">บันทึกในไฟล์ของตัวเอง ใช้หลายเครื่องพร้อมกันได้ สำรองให้วันละครั้ง เก็บ 7 วันล่าสุด</p>
             ${parcel ? `<div class="ev"><p>ไฟล์นี้มี ${parcel.pets.length} ตัว: ${esc(parcel.pets.map(p => p.name).join(', '))}${parcel.at ? ` ของวันที่ ${new Date(parcel.at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''} ตัวที่มีอยู่แล้วจะถูกแทนที่</p><div class="two"><button class="btn berry" data-do="import-go">นำเข้า</button><button class="btn plain" data-do="import-no">ยกเลิก</button></div></div>`
@@ -734,19 +735,21 @@ export function createUI(app) {
         const d = draft, wrap2 = (title, html) => `<div class="adopt">${back(title)}${html}</div>`;
         if (!way) {
             const mv = adding ? [] : app.movable(), old = !adding && app.chatMode() === 'fresh' ? app.sharedPets() : [];
-            const note = { shop: home ? `${O.PRICE} เหรียญ` : 'ตัวแรกฟรี', shelter: 'ฟรี', stray: 'ฟรี', gift: 'ฟรี' };
+            const note = { shop: home ? `เริ่ม ${O.PRICE_FROM} เหรียญ` : 'ตัวแรกฟรี', shelter: 'ฟรี', stray: 'ฟรี', gift: 'ฟรี' };
             return `<div class="adopt">${adding ? back('รับน้องอีกตัว') : ''}${mv.map(p => `<button class="btn plain wide" data-move="${esc(p.id)}">พา${nm(p.name)}มาเป็นของแชทนี้</button>`).join('')}${old.length ? `<button class="btn plain wide" data-do="chat-shared">ไม่เริ่มใหม่แล้ว พา${old.length === 1 ? nm(old[0].name) : `น้องทั้ง ${old.length} ตัว`}มาด้วย</button>` : ''}
                 ${offer ? `<div class="ev" style="margin:0"><p>${esc(O.headline(offer, who))}</p><button class="btn berry" data-do="see-offer">ไปดู</button></div>` : ''}
                 <div class="ways">${Object.entries(O.WAYS).filter(([, w]) => !w.hidden).map(([k, w]) => `<button data-way="${k}"><span class="pic">${waySVG(k, 'day', true)}<i>${note[k]}</i></span><span class="cap"><b>${w.label}</b><small>${w.hint}</small></span></button>`).join('')}</div></div>`;
         }
-        const W = O.WAYS[way], cost = way === 'shop' && home ? O.PRICE : 0, short = cost > (app.pet()?.coins || 0);
+        const W = O.WAYS[way], cost = way === 'shop' && home ? O.priceOf(draft) : 0, priced = way === 'shop' && home > 0, tag = (x) => (priced ? `<i class="pr">${O.priceOf(x)}</i>` : ''), short = cost > (app.pet()?.coins || 0);
         const naming = () => `<div class="two"><input class="field" data-draft maxlength="24" placeholder="ชื่อน้อง" aria-label="ชื่อน้อง" value="${esc(d.name)}"><button class="btn" data-do="suggest" ${d.naming ? 'disabled' : ''}>${d.naming ? 'กำลังคิด…' : 'ให้ช่วยตั้ง'}</button></div>`;
         const go = () => `<button class="btn berry wide" data-do="adopt" title="เลี้ยงกับ${nm(who.nick)}" ${short ? 'disabled' : ''}>${W.go}${cost ? ` ${cost} เหรียญ` : ''}</button>${short ? `<p class="muted">มี ${app.pet().coins} เหรียญ ต้องใช้ ${cost} คุยในแชทเพื่อเก็บเพิ่ม หรือดูที่ศูนย์พักพิง รับได้ฟรี</p>` : ''}`;
         const kind = () => `<input class="field" data-kind maxlength="80" placeholder="เป็นตัวอะไร เช่น แมวเปอร์เซียสีขาว" aria-label="เป็นตัวอะไร" value="${esc(d.desc || '')}">`;
         // ตัวเลือกน้อง: ชุดสติกเกอร์จัดกลุ่มตามสายพันธุ์ ตามด้วยน้องแบบวาดที่ยังให้เลือก และรูปของฉัน
-        const packBtn = (id) => { const k = PACKS[id], g = GROUPS[k.group] || ''; return `<button data-pack="${id}" aria-pressed="${!d.image && d.pack === id}"><span class="ic">${petSVG({ species: k.base, pack: id, stage: 2 }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '')}</span>${esc(k.group === k.base && k.label.startsWith(g) && k.label.length > g.length ? k.label.slice(g.length) : k.label)}</button>`; };
-        const groups = Object.keys(GROUPS).map(g => [g, packsOf(g)]).filter(([, l]) => l.length);
-        const picker4 = () => `${groups.map(([g, l]) => `<div class="grp">${GROUPS[g]}</div><div class="species">${l.map(packBtn).join('')}</div>`).join('')}${groups.length ? '<div class="grp">ตัวอื่น ๆ</div>' : ''}<div class="species">${Object.entries(SPECIES).filter(([id]) => !RETIRED.includes(id)).map(([id, s]) => `<button data-sp="${id}" aria-pressed="${!d.image && !d.pack && d.species === id}"><span class="ic">${petSVG({ species: id, color: 0, stage: 2 })}</span>${s.label}</button>`).join('')}<button data-do="upload" aria-pressed="${!!d.image}"><span class="ic ${d.image ? '' : 'paw'}">${d.image ? `<img src="${esc(d.image)}" alt="">` : ICON.paw}</span>${d.cutting ? 'กำลังตัด…' : 'รูปของฉัน'}</button></div>
+        const packBtn = (id) => { const k = PACKS[id], g = GROUPS[k.group] || ''; return `<button data-pack="${id}" aria-pressed="${!d.image && d.pack === id}"><span class="ic">${petSVG({ species: k.base, pack: id, stage: 2 }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '')}</span>${esc(k.group === k.base && k.label.startsWith(g) && k.label.length > g.length ? k.label.slice(g.length) : k.label)}${tag({ pack: id })}</button>`; };
+        const fan = app.fantasy(), groups = Object.keys(GROUPS).filter(g => fan || !FANTASY.includes(g)).map(g => [g, packsOf(g)]).filter(([, l]) => l.length);
+        const fanSw = `<label class="switch fan"><span>สัตว์แฟนตาซี<small>มังกร สไลม์ สำหรับโลกที่มีเวทมนตร์</small></span><input type="checkbox" data-fantasy ${fan ? 'checked' : ''}></label>`;
+        const picker4 = () => `${groups.map(([g, l]) => `<div class="grp">${GROUPS[g]}</div><div class="species">${l.map(packBtn).join('')}</div>`).join('')}${groups.length ? '<div class="grp">ตัวอื่น ๆ</div>' : ''}<div class="species">${Object.entries(SPECIES).filter(([id]) => !RETIRED.includes(id) && (fan || !FANTASY.includes(id))).map(([id, s]) => `<button data-sp="${id}" aria-pressed="${!d.image && !d.pack && d.species === id}"><span class="ic">${petSVG({ species: id, color: 0, stage: 2 })}</span>${s.label}${tag({ species: id })}</button>`).join('')}<button data-do="upload" aria-pressed="${!!d.image}"><span class="ic ${d.image ? '' : 'paw'}">${d.image ? `<img src="${esc(d.image)}" alt="">` : ICON.paw}</span>${d.cutting ? 'กำลังตัด…' : 'รูปของฉัน'}</button></div>
+            ${fanSw}
             ${d.image ? kind() : d.pack ? '' : `<div class="swatches" style="margin:2px 0">${SPECIES[d.species].colors.map((c, i) => `<button data-color="${i}" style="--c:${c.base};--d:${c.dark}" aria-label="สีที่ ${i + 1}" aria-pressed="${d.color === i}"></button>`).join('')}</div>`}
             <select class="field" data-trait aria-label="นิสัย">${[['', 'นิสัย: ให้รู้เองตอนอยู่ด้วยกัน'], ...Object.entries(G.TRAITS).map(([k, t]) => [k, `นิสัย: ${t.label}`])].map(([k, l]) => `<option value="${k}" ${(d.trait || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
         /** ตัวที่พบหรือถูกยกให้: เห็นว่าเป็นใคร มาในสภาพไหน แล้วตั้งชื่อ */
@@ -758,7 +761,7 @@ export function createUI(app) {
         if (way === 'shelter') {
             if (d) return wrap2(W.label, met([tr, 'ยังไม่ค่อยไว้ใจคน'], d.story.th));
             const taken = app.home().taken || [];
-            return wrap2(W.label, `<p class="muted">สามตัวนี้รอบ้านอยู่ พรุ่งนี้จะมีตัวใหม่เข้ามา</p><div class="list">${O.shelterToday(app.home().key).map((a, i) => { const gone = taken.includes(a.sid); return `<button class="row cage" data-cage="${i}" ${gone ? 'disabled' : ''}><span class="ic">${petSVG({ species: a.species, color: a.color, pack: a.pack, stage: 2, mood: a.mood })}</span><span><b>${a.name}</b><small>${kindTh(a)} ${G.STAGES[G.stageOf(a)].label} ${G.TRAITS[a.trait].label}</small><small>${gone ? 'ได้บ้านแล้ว' : a.story.th}</small></span></button>`; }).join('')}</div>`);
+            return wrap2(W.label, `<p class="muted">สามตัวนี้รอบ้านอยู่ พรุ่งนี้จะมีตัวใหม่เข้ามา</p><div class="list">${O.shelterToday(app.home().key, undefined, app.fantasy()).map((a, i) => { const gone = taken.includes(a.sid); return `<button class="row cage" data-cage="${i}" ${gone ? 'disabled' : ''}><span class="ic">${petSVG({ species: a.species, color: a.color, pack: a.pack, stage: 2, mood: a.mood })}</span><span><b>${a.name}</b><small>${kindTh(a)} ${G.STAGES[G.stageOf(a)].label} ${G.TRAITS[a.trait].label}</small><small>${gone ? 'ได้บ้านแล้ว' : a.story.th}</small></span></button>`; }).join('')}</div>`);
         }
         if (way === 'stray') {
             if (d) return wrap2('เจอแล้ว', met([tr, 'หิว', 'มอมแมม', ...(d.sick ? ['ตัวรุม ๆ'] : [])], O.headline(d, who)));
@@ -790,12 +793,12 @@ export function createUI(app) {
             body.innerHTML = `<div class="lobby"><span class="faces">${listed.slice(0, 4).map(a => `<i>${petArt(a.pet, { stage: 2, photoStage: G.stageOf(a.pet), mood: G.status(a.pet).mood })}</i>`).join('') || `<i class="paw">${ICON.paw}</i>`}</span><span><b>เปิดแชทกับตัวละครก่อน</b><small>${listed.length ? `มีน้องรออยู่ ${listed.length} ตัว` : 'แล้วรับน้องมาเลี้ยงด้วยกัน'}</small></span>${listed.length ? '<button class="btn" data-do="grow">ดูน้อง</button>' : ''}</div>`;
         } else if (!who) {
             const cards = allHTML(false);
-            body.innerHTML = `<div class="empty"><div class="big">${ICON.paw}</div><b>เปิดแชทกับตัวละครก่อน</b><p class="muted">น้องแต่ละตัวมีคุณกับตัวละครนั้นเป็นคนเลี้ยง</p></div>${listed.length || app.trash().length ? cards : ''}`;
+            body.innerHTML = `<div class="empty"><div class="big">${ICON.paw}</div><b>เปิดแชทกับตัวละครก่อน</b><p class="muted">น้องแต่ละตัวมีคุณกับตัวละครนั้นเป็นคนเลี้ยง</p>${verRow()}</div>${listed.length || app.trash().length ? cards : ''}`;
         } else if (guide === 'style') body.innerHTML = styleHTML();
         else if (guide === 'all') body.innerHTML = allHTML(true);
         else if (!pet) {
             if (way === 'shop') draft ||= blank('shop');
-            body.innerHTML = guide ? guideHTML(null) : adoptHTML(who);
+            body.innerHTML = guide ? guideHTML(null) : adoptHTML(who) + (way || adding ? '' : verRow());
         } else if (guide) body.innerHTML = guideHTML(pet);
         else body.innerHTML = { care: careHTML, diary: diaryHTML, shop: shopHTML, look: lookHTML, settings: settingsHTML, home: home.html }[tab](pet, who);
         if (app.error) { nav.hidden = true; body.innerHTML = `<div class="empty"><b>โหลดข้อมูลน้องไม่สำเร็จ</b><p class="muted">${esc(app.error)} ข้อมูลเดิมไม่ถูกแตะต้อง</p><button class="btn berry" data-do="retryload">ลองอีกครั้ง</button>${/เสียหาย/.test(app.error) ? ' <button class="btn plain" data-do="rescue">กู้จากสำรองล่าสุด</button>' : ''}</div>`; }
@@ -809,6 +812,8 @@ export function createUI(app) {
         const now = body.querySelector('.talk input');
         if (now) { now.dataset.pet = pet.name; now.value = typed; if (hadFocus) now.focus({ preventScroll: true }); }
     }
+    /** แถวรุ่นกับปุ่มตรวจหารุ่นใหม่ สำหรับหน้าที่ยังไม่มีแท็บตั้งค่า (ยังไม่เปิดแชท หรือยังไม่มีน้อง) */
+    const verRow = () => `<div class="ver"><span class="muted">รุ่น ${esc(app.version?.() || '')}</span><button class="btn plain" data-do="whatsnew">ตรวจหารุ่นใหม่</button></div>`;
     function render(keep) { if (open) { renderBody(keep); renderSay(); } refresh(); }
 
     // ---------- เหตุการณ์ ----------
@@ -829,7 +834,7 @@ export function createUI(app) {
             walking = true; missed = ''; render(true);
             setTimeout(() => {
                 walking = false; if (app.home() !== h) { render(true); return; }
-                h.walks++; if (first || Math.random() > .35) h.offer = { ...O.stray(), t: Date.now() }; else missed = O.MISSES[Math.floor(Math.random() * O.MISSES.length)];
+                h.walks++; if (first || Math.random() > .35) h.offer = { ...O.stray(Math.random, app.fantasy()), t: Date.now() }; else missed = O.MISSES[Math.floor(Math.random() * O.MISSES.length)];
                 app.save(); render();
             }, 1100);
         },
@@ -839,8 +844,8 @@ export function createUI(app) {
         meet() { const h = app.house(); if (!T.born(h)) return; if (app.pets().length >= app.MAX_PETS) { flash(`บ้านนี้มีน้องครบ ${app.MAX_PETS} ตัวแล้ว ให้ลูกไปอยู่กับคนใกล้ ๆ ก่อนนะ`); } adding = true; way = 'born'; draft = T.kidOf(h.nest); notice = ''; picker = guide = ''; render(); },
         'give-kid'() { const pet = app.pet(), r = T.giveAway(app.house(), app.pets(), app.who()); draft = null; way = ''; adding = false; if (r) { share(pet, r); render(); flash(r.th); } else render(); },
         'see-offer'() { const o = app.offer(); if (!o) return; adding = !!app.pet(); way = o.way; draft = null; notice = ''; picker = guide = ''; render(); },
-        'open-gift'() { const o = body.querySelector('[data-from]'); if (o?.value.trim()) from = o.value.trim(); draft = O.gift(from); render(); feel('happy', 1500, 'hop'); puff(STAR, 10, 22); },
-        'pick-gift'() { const o = body.querySelector('[data-from]'); if (o?.value.trim()) from = o.value.trim(); draft = { ...blank('gift'), from, wear: O.gift(from).wear }; render(); },
+        'open-gift'() { const o = body.querySelector('[data-from]'); if (o?.value.trim()) from = o.value.trim(); draft = O.gift(from, Math.random, app.fantasy()); render(); feel('happy', 1500, 'hop'); puff(STAR, 10, 22); },
+        'pick-gift'() { const o = body.querySelector('[data-from]'); if (o?.value.trim()) from = o.value.trim(); draft = { ...blank('gift'), from, wear: O.gift(from, Math.random, app.fantasy()).wear }; render(); },
         retry() { const j = failed?.job; if (!j) return; failed = null; jobs.unshift(j); renderSay(); flush(); },
         reroll,
         swap() { app.nextPartner(); render(); },
@@ -907,7 +912,7 @@ export function createUI(app) {
             if (!name) { flash('ตั้งชื่อน้องก่อนนะ'); body.querySelector('[data-draft]').focus(); return; }
             const who = app.who();
             if (draft.image) { const d = draft; d.saving = true; try { d.image = await app.saveImage(d.image, 'pet-normal'); } catch (e) { d.saving = false; flash(e.message); return; } if (draft !== d) return; }
-            const cost = way === 'shop' && app.pets().length ? O.PRICE : 0; if (cost > (app.pet()?.coins || 0)) { flash('เหรียญไม่พอ คุยในแชทเพื่อเก็บเหรียญเพิ่ม'); return; }
+            const cost = way === 'shop' && app.pets().length ? O.priceOf(draft) : 0; if (cost > (app.pet()?.coins || 0)) { flash('เหรียญไม่พอ คุยในแชทเพื่อเก็บเหรียญเพิ่ม'); return; }
             if (cost) app.pet().coins -= cost;
             const { pet, chat, now } = O.build(draft, name, who); G.dailyGift(pet);
             if (!draft.image && isPack(draft)) pet.pack = draft.pack; // น้องชุดสติกเกอร์
@@ -935,7 +940,7 @@ export function createUI(app) {
         if (d.look) { set().mini_look = d.look; app.save(); refresh(); render(true); return; }
         if (d.launch) { set().launch = d.launch; app.save(); mini.dataset.k = ''; paint(); refresh(); place(); render(true); return; }
         if (d.way) { way = d.way; draft = null; missed = ''; notice = ''; render(); return; }
-        if (d.cage) { draft = { ...O.shelterToday(app.home().key)[d.cage] }; render(); return; }
+        if (d.cage) { draft = { ...O.shelterToday(app.home().key, undefined, app.fantasy())[d.cage] }; render(); return; }
         if (d.giver) { from = d.giver; render(true); return; }
         if (d.sideSet) { set().side = d.sideSet; app.save(); render(true); place(); return; }
         if (d.gfx) { set().gfx = ['auto', 'full', 'lite'].includes(d.gfx) ? d.gfx : 'auto'; app.save(); paint(); render(true); return; }
@@ -999,6 +1004,7 @@ export function createUI(app) {
     });
     shadow.addEventListener('change', async (e) => {
         const t = e.target, k = t.dataset.set; if (t.dataset.hset) { home.toggle(t); return; }
+        if ('fantasy' in t.dataset) { app.setFantasy(t.checked); if (!t.checked && draft && isFantasy(draft)) { draft.pack = pickPack('cat'); draft.species = 'cat'; draft.color = 0; } render(true); return; }
         if (t.dataset.hface || t.dataset.hin) { home.done(t); return; }
         if (t.dataset.mine) { (set().mine ||= {})[t.dataset.mine] = t.type === 'checkbox' ? t.checked : t.value; app.save(); paint(); if (t.type !== 'color') render(true); else { const th = body.querySelector('[data-skin=mine] .thumb'); if (th) th.style.cssText = K.styleOf(K.skinOf('mine', set().mine)); } return; }
         if ('nick' in t.dataset) { app.setNick(t.value.trim()); render(true); return; }

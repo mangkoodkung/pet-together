@@ -16,7 +16,7 @@ const Season = await import(`./season.js${V}`);
 const { detect, detectReply, actorOf, mentions } = await import(`./detect.js${V}`);
 const { convert } = await import(`./polaroid.js${V}`);
 const { autoNick, renameIn } = await import(`./names.js${V}`);
-const { SPECIES, favOf } = await import(`./pet-art.js${V}`);
+const { SPECIES, favOf, isFantasy } = await import(`./pet-art.js${V}`);
 
 const KEY = 'pet_together';
 const COINS_PER_MESSAGE = 6;
@@ -196,13 +196,16 @@ const app = {
         if (h.offer && Date.now() - h.offer.t > 24 * 3600e3) delete h.offer;
         h.key = k; return h;
     },
+    /** บ้านนี้มีสัตว์แฟนตาซีได้ไหม: ตามสวิตช์ของบ้าน ถ้ายังไม่เคยตั้ง ดูว่าเลี้ยงตัวแฟนตาซีอยู่หรือเปล่า */
+    fantasy() { const v = app.home().fantasy; return typeof v === 'boolean' ? v : petsHere().some(isFantasy); },
+    setFantasy(v) { app.home().fantasy = !!v; app.save(); },
     offer: () => (who() && petsHere().length < app.MAX_PETS ? app.home().offer || null : null),
     dropOffer() { delete app.home().offer; app.save(); },
     /** กลับมาบ้าน: ถ้าหายไปนาน ตัวละครทิ้งโน้ตไว้ให้ */
     arrive() { const h = app.house(); if (!h) return false; const r = H.arrive(h); if (r.saved || r.left) store.save(); return r.left; },
     maybeOffer() {
         if (!settings.events || !who()) return;
-        const h = app.home(), o = O.surprise(h, petsHere(), app.MAX_PETS); if (!o) return;
+        const h = app.home(), o = O.surprise(h, petsHere(), app.MAX_PETS, Date.now(), Math.random, app.fantasy()); if (!o) return;
         h.offer = o; h.last = Date.now(); app.save(); ui.offered(o);
     },
     adopt(pet) {

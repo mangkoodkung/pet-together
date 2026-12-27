@@ -2,8 +2,8 @@
 
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { PACKS, isPack, packPose, RETIRED, packsOf, pickPack, GROUPS, kinds } = await import(`./packs.js${V}`);
-export { PACKS, isPack, RETIRED, packsOf, pickPack, GROUPS, kinds };
+const { PACKS, isPack, packPose, RETIRED, packsOf, pickPack, GROUPS, kinds, FANTASY, isFantasy } = await import(`./packs.js${V}`);
+export { PACKS, isPack, RETIRED, packsOf, pickPack, GROUPS, kinds, FANTASY, isFantasy };
 /** ของโปรดของน้อง (ชุดสติกเกอร์กำหนดเองได้ ไม่งั้นใช้ของสายพันธุ์) */
 export const favOf = (p) => (!p || p.image ? '' : (isPack(p) && PACKS[p.pack].fav) || SPECIES[p.species]?.fav || '');
 /** คำเรียกน้องเป็นภาษาอังกฤษสำหรับส่งให้โมเดล */

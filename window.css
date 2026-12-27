@@ -109,7 +109,7 @@ svg { display: block; width: 100%; height: 100%; }
 [data-view=care] .body { flex: 0 1 auto; }
 [data-view=panel] .scene { flex: 0 0 150px; } [data-view=look] .scene { flex: 0 0 200px; }
 [data-view=adopt] .scene { flex: 0 0 158px; } [data-view=adopt] .body { flex: 1 1 auto; } [data-form=sheet] [data-view=adopt] .scene { flex-basis: 118px; } [data-view=adopt] .say { min-height: 0; padding-bottom: 8px; }
-[data-view=adopt] .body { flex: 1 0 auto; border-radius: 0 0 15px 15px; }
+[data-view=adopt] .body { flex: 1 1 auto; border-radius: 0 0 15px 15px; }
 .win[data-view=none] { height: auto; } [data-view=none] .body { border-radius: 15px; max-height: 60vh; }
 .nav { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--panel-2); border-radius: 0 0 15px 15px; overflow: hidden; }
 .nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 50px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
@@ -412,3 +412,6 @@ label.f { display: grid; gap: 4px; font-weight: 700; margin-bottom: 9px; } label
 .mix { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 8px 0 10px; } .mix label.f { margin: 0; } .mix input[type=color] { width: 100%; height: 38px; padding: 3px; border: 0; border-radius: 9px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; } .mix .switch { grid-column: 1 / -1; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } .fx { display: none; } }
+.ver .muted { margin: 0; } .ver { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 4px; font-size: .86em; } .ver .btn { padding: 5px 12px; font-size: 1em; }
+.species .pr { display: block; font-style: normal; font-size: 11px; line-height: 1.3; color: var(--ink-2); } .species .pr::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 3px; border-radius: 50%; background: #E5A93B; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.switch.fan { justify-content: space-between; padding: 8px 10px; border-radius: 12px; background: var(--card); } .switch.fan small { display: block; font-size: 12px; color: var(--ink-2); }

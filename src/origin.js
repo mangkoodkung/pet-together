@@ -5,6 +5,10 @@ const G = await import(`./game.js${V}`);
 const { SPECIES, WEAR, kindEn: artEn, kindTh: artTh, pickPack, kinds, PACKS } = await import(`./pet-art.js${V}`);
 
 export const PRICE = 60, WALKS = 5;
+/** ราคาในร้านสัตว์เลี้ยง: ตัวหายากแพงกว่า ชุดสติกเกอร์กำหนดเองใน packs.js (price) */
+const DRAWN_PRICE = { cat: 60, dog: 60, bunny: 50, fox: 200, dragon: 500, slime: 300 };
+export const priceOf = (d) => (!d || d.image ? PRICE : d.pack && PACKS[d.pack] ? PACKS[d.pack].price ?? PRICE : DRAWN_PRICE[d.species] ?? PRICE);
+export const PRICE_FROM = Math.min(PRICE, ...Object.values(PACKS).map(k => k.price ?? PRICE), ...Object.values(DRAWN_PRICE));
 export const WAYS = {
     shop: { label: 'ร้านสัตว์เลี้ยง', hint: 'เลือกพันธุ์ สี และนิสัยได้เอง', go: 'รับกลับบ้าน' },
     shelter: { label: 'ศูนย์พักพิง', hint: 'วันนี้มี 3 ตัวรอบ้านอยู่ แต่ละตัวมีเรื่องของมัน', go: 'รับไปอยู่ด้วยกัน' },
@@ -44,17 +48,18 @@ export function seeded(text) {
 }
 /** หน้าตาของสายพันธุ์นั้น: ชุดสติกเกอร์ถ้ามี ไม่งั้นแบบวาดพร้อมสี */
 const looks = (kind, r) => { const pack = pickPack(kind, r), species = pack ? PACKS[pack].base : kind; return { species, pack, color: pack ? 0 : Math.floor(r() * SPECIES[species].colors.length) }; };
-const animal = (r) => ({ ...looks(at(kinds(), r), r), trait: at(Object.keys(G.TRAITS), r), name: '', image: '' });
+const animal = (r, fantasy = true) => ({ ...looks(at(kinds(fantasy), r), r), trait: at(Object.keys(G.TRAITS), r), name: '', image: '' });
 export const today = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-export function shelterToday(key, day = today()) {
-    const r = seeded(`${key}|${day}`), pool = [...SHELTER], names = [...NAMES], left = kinds();
+/** fantasy = บ้านนี้มีสัตว์แฟนตาซีได้ไหม (ปิดแล้วมังกรกับสไลม์ไม่โผล่) */
+export function shelterToday(key, day = today(), fantasy = true) {
+    const r = seeded(`${key}|${day}`), pool = [...SHELTER], names = [...NAMES], left = kinds(fantasy);
     const take = (a) => a.splice(Math.floor(r() * a.length), 1)[0];
-    return [0, 1, 2].map(i => { const a = animal(r); Object.assign(a, looks(take(left), r)); return { ...a, way: 'shelter', sid: `${day}#${i}`, name: take(names), xp: [0, 80, 80, 300][Math.floor(r() * 4)], story: take(pool), mood: r() < .5 ? 'sad' : 'normal' }; });
+    return [0, 1, 2].map(i => { const a = animal(r, fantasy); Object.assign(a, looks(take(left), r)); return { ...a, way: 'shelter', sid: `${day}#${i}`, name: take(names), xp: [0, 80, 80, 300][Math.floor(r() * 4)], story: take(pool), mood: r() < .5 ? 'sad' : 'normal' }; });
 }
-export const stray = (r = Math.random) => ({ ...animal(r), way: 'stray', xp: r() < .6 ? 0 : 80, story: at(STREET, r), sick: r() < .2, mood: 'sad', dirty: true });
+export const stray = (r = Math.random, fantasy = true) => ({ ...animal(r, fantasy), way: 'stray', xp: r() < .6 ? 0 : 80, story: at(STREET, r), sick: r() < .2, mood: 'sad', dirty: true });
 /** from = 'char' | คีย์ใน GIVERS | ชื่อที่พิมพ์เอง */
-export const gift = (from, r = Math.random) => ({ ...animal(r), way: 'gift', from, xp: 0, wear: at(['bell', 'scarf', 'bow', 'flowers'], r) });
+export const gift = (from, r = Math.random, fantasy = true) => ({ ...animal(r, fantasy), way: 'gift', from, xp: 0, wear: at(['bell', 'scarf', 'bow', 'flowers'], r) });
 
 const kindTh = (d) => (d.image ? d.desc?.trim() || 'สัตว์เลี้ยง' : artTh(d));
 const kindEn = (d) => { const s = G.STAGES.reduce((n, x, i) => ((d.xp || 0) >= x.xp ? i : n), 0), k = d.image ? d.desc?.trim() || 'pet' : artEn(d).replace(/^baby /, ''); return `${['baby', 'young', 'fully grown'][s]} ${k}`; };
@@ -96,8 +101,8 @@ export function build(d, name, who, now = Date.now()) {
 }
 
 /** นาน ๆ ทีมีน้องโผล่มาเองระหว่างคุย เฉพาะบ้านที่มีน้องอยู่แล้วและยังไม่เต็ม */
-export function surprise(home, pets, max, now = Date.now(), r = Math.random) {
+export function surprise(home, pets, max, now = Date.now(), r = Math.random, fantasy = true) {
     if (!pets.length || pets.length >= max || home.offer) return null;
     if (now - (home.last || 0) < 48 * 3600e3 || now - Math.max(...pets.map(p => p.adoptedAt)) < 24 * 3600e3 || r() > .06) return null;
-    return { ...(r() < .65 ? stray(r) : gift(at(Object.keys(GIVERS), r), r)), t: now, auto: true };
+    return { ...(r() < .65 ? stray(r, fantasy) : gift(at(Object.keys(GIVERS), r), r, fantasy)), t: now, auto: true };
 }

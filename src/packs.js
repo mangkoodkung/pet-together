@@ -17,7 +17,7 @@ const ROOT = new URL('../packs/', import.meta.url).href;
  */
 export const PACKS = {
     tabby: {
-        label: 'แมวส้ม', base: 'cat', group: 'cat', en: 'fluffy orange tabby cat',
+        label: 'แมวส้ม', base: 'cat', group: 'cat', en: 'fluffy orange tabby cat', price: 60,
         stages: {
             0: {
                 normal: { w: 481, h: 547, e: [261, 211], ed: 71, s: 3.4, r: 0, top: [262, 100], neck: [262, 318], body: [262, 385], sb: 3.5 },
@@ -41,7 +41,7 @@ export const PACKS = {
     },
     // --- สร้างจากเครื่องมือ ---
     calico: {
-        label: 'แมวสามสี', base: 'cat', group: 'cat', en: 'fluffy calico cat with white, orange and black patches',
+        label: 'แมวสามสี', base: 'cat', group: 'cat', en: 'fluffy calico cat with white, orange and black patches', price: 80,
         stages: {
             0: {
                 normal: { w: 489, h: 556, e: [275, 216.5], ed: 70, s: 3.33, r: 0, top: [275, 82.5], neck: [275, 329.9], body: [275, 396.6], sb: 3.5 },
@@ -64,7 +64,7 @@ export const PACKS = {
         },
     },
     tuxedo: {
-        label: 'แมวทักซิโด้', base: 'cat', group: 'cat', en: 'fluffy black and white tuxedo cat',
+        label: 'แมวทักซิโด้', base: 'cat', group: 'cat', en: 'fluffy black and white tuxedo cat', price: 60,
         stages: {
             0: {
                 normal: { w: 486, h: 551, e: [270, 216.5], ed: 70, s: 3.33, r: 0, top: [270, 77.7], neck: [270, 329.9], body: [270, 396], sb: 3.5 },
@@ -87,7 +87,7 @@ export const PACKS = {
         },
     },
     siamese: {
-        label: 'แมววิเชียรมาศ', base: 'cat', group: 'cat', en: 'cream Siamese cat with a dark brown face and blue eyes',
+        label: 'แมววิเชียรมาศ', base: 'cat', group: 'cat', en: 'cream Siamese cat with a dark brown face and blue eyes', price: 100,
         stages: {
             0: {
                 normal: { w: 481, h: 559, e: [265, 220], ed: 70, s: 3.33, r: 0, top: [265, 92], neck: [265, 333.4], body: [265, 400.5], sb: 3.5 },
@@ -110,7 +110,7 @@ export const PACKS = {
         },
     },
     persian: {
-        label: 'แมวเปอร์เซีย', base: 'cat', group: 'cat', en: 'fluffy white Persian cat',
+        label: 'แมวเปอร์เซีย', base: 'cat', group: 'cat', en: 'fluffy white Persian cat', price: 140,
         stages: {
             0: {
                 normal: { w: 517, h: 554, e: [280, 206.5], ed: 70, s: 3.33, r: 0, top: [280, 67.7], neck: [280, 319.9], body: [280, 386.4], sb: 3.5 },
@@ -133,7 +133,7 @@ export const PACKS = {
         },
     },
     scottish: {
-        label: 'แมวสก็อตติชโฟลด์', base: 'cat', group: 'cat', en: 'grey Scottish Fold cat with folded ears',
+        label: 'แมวสก็อตติชโฟลด์', base: 'cat', group: 'cat', en: 'grey Scottish Fold cat with folded ears', price: 140,
         stages: {
             0: {
                 normal: { w: 477, h: 534, e: [265, 185], ed: 70, s: 3.33, r: 0, top: [265, 37.8], neck: [265, 298.4], body: [265, 362.5], sb: 3.5 },
@@ -156,7 +156,7 @@ export const PACKS = {
         },
     },
     blackcat: {
-        label: 'แมวดำ', base: 'cat', group: 'cat', en: 'fluffy black cat with yellow eyes',
+        label: 'แมวดำ', base: 'cat', group: 'cat', en: 'fluffy black cat with yellow eyes', price: 60,
         stages: {
             0: {
                 normal: { w: 487, h: 553, e: [275, 217.5], ed: 70, s: 3.34, r: 0, top: [275, 79.5], neck: [275, 331], body: [275, 397.3], sb: 3.5 },
@@ -179,7 +179,7 @@ export const PACKS = {
         },
     },
     shiba: {
-        label: 'หมาชิบะ', base: 'dog', group: 'dog', en: 'Shiba Inu dog with orange-tan and cream fur', alias: ['ชิบะ', 'shiba'],
+        label: 'หมาชิบะ', base: 'dog', group: 'dog', en: 'Shiba Inu dog with orange-tan and cream fur', price: 120, alias: ['ชิบะ', 'shiba'],
         stages: {
             0: {
                 normal: { w: 483, h: 560, e: [271.3, 216.6], ed: 68, s: 3.24, r: 0, top: [271.3, 84.9], neck: [271.3, 326.8], body: [271.3, 394], sb: 3.4 },
@@ -202,7 +202,7 @@ export const PACKS = {
         },
     },
     corgi: {
-        label: 'หมาคอร์กี้', base: 'dog', group: 'dog', en: 'Welsh Corgi dog with orange and white fur and big ears', alias: ['คอร์กี้', 'corgi'],
+        label: 'หมาคอร์กี้', base: 'dog', group: 'dog', en: 'Welsh Corgi dog with orange and white fur and big ears', price: 120, alias: ['คอร์กี้', 'corgi'],
         stages: {
             0: {
                 normal: { w: 455, h: 579, e: [230.1, 234.7], ed: 66, s: 3.14, r: 0, top: [230.1, 124.5], neck: [230.1, 341.6], body: [230.1, 411.1], sb: 3.3 },
@@ -225,7 +225,7 @@ export const PACKS = {
         },
     },
     pomeranian: {
-        label: 'หมาปอมเมอเรเนียน', base: 'dog', group: 'dog', en: 'very fluffy cream-orange Pomeranian dog', alias: ['ปอม', 'ปอมเมอเรเนียน', 'pomeranian'],
+        label: 'หมาปอมเมอเรเนียน', base: 'dog', group: 'dog', en: 'very fluffy cream-orange Pomeranian dog', price: 140, alias: ['ปอม', 'ปอมเมอเรเนียน', 'pomeranian'],
         stages: {
             0: {
                 normal: { w: 509, h: 541, e: [278.8, 208.1], ed: 67.1, s: 3.19, r: 0, top: [278.8, 59.2], neck: [278.8, 316.8], body: [278.8, 381.7], sb: 3.35 },
@@ -248,7 +248,7 @@ export const PACKS = {
         },
     },
     golden: {
-        label: 'หมาโกลเด้น', base: 'dog', group: 'dog', en: 'Golden Retriever dog with soft golden fur', alias: ['โกลเด้น', 'golden'],
+        label: 'หมาโกลเด้น', base: 'dog', group: 'dog', en: 'Golden Retriever dog with soft golden fur', price: 100, alias: ['โกลเด้น', 'golden'],
         stages: {
             0: {
                 normal: { w: 492, h: 543, e: [256.3, 161.2], ed: 66.4, s: 3.16, r: 0, top: [256.3, 33], neck: [256.3, 268.7], body: [256.3, 333.9], sb: 3.32 },
@@ -271,7 +271,7 @@ export const PACKS = {
         },
     },
     husky: {
-        label: 'หมาฮัสกี้', base: 'dog', group: 'dog', en: 'grey and white Siberian Husky dog with blue eyes', alias: ['ฮัสกี้', 'husky'],
+        label: 'หมาฮัสกี้', base: 'dog', group: 'dog', en: 'grey and white Siberian Husky dog with blue eyes', price: 120, alias: ['ฮัสกี้', 'husky'],
         stages: {
             0: {
                 normal: { w: 483, h: 573, e: [270.9, 224.1], ed: 70, s: 3.33, r: 0, top: [270.9, 92], neck: [270.9, 337.5], body: [270.9, 406.2], sb: 3.5 },
@@ -294,7 +294,7 @@ export const PACKS = {
         },
     },
     poodle: {
-        label: 'หมาพุดเดิ้ล', base: 'dog', group: 'dog', en: 'curly apricot toy Poodle dog', alias: ['พุดเดิ้ล', 'poodle'],
+        label: 'หมาพุดเดิ้ล', base: 'dog', group: 'dog', en: 'curly apricot toy Poodle dog', price: 100, alias: ['พุดเดิ้ล', 'poodle'],
         stages: {
             0: {
                 normal: { w: 539, h: 569, e: [279.4, 236.1], ed: 68.1, s: 3.24, r: 0, top: [279.4, 50.4], neck: [279.4, 346.3], body: [279.4, 414.6], sb: 3.4 },
@@ -317,7 +317,7 @@ export const PACKS = {
         },
     },
     dachshund: {
-        label: 'หมาดัชชุนด์', base: 'dog', group: 'dog', en: 'chocolate and tan Dachshund dog with long floppy ears', alias: ['ดัชชุนด์', 'ไส้กรอก', 'dachshund'],
+        label: 'หมาดัชชุนด์', base: 'dog', group: 'dog', en: 'chocolate and tan Dachshund dog with long floppy ears', price: 100, alias: ['ดัชชุนด์', 'ไส้กรอก', 'dachshund'],
         stages: {
             0: {
                 normal: { w: 509, h: 510, e: [264.7, 147.9], ed: 71, s: 3.38, r: 0, top: [264.7, 29.6], neck: [264.7, 262.9], body: [264.7, 324.1], sb: 3.55 },
@@ -340,7 +340,7 @@ export const PACKS = {
         },
     },
     chihuahua: {
-        label: 'หมาชิวาวา', base: 'dog', group: 'dog', en: 'fawn Chihuahua dog with very large ears', alias: ['ชิวาวา', 'chihuahua'],
+        label: 'หมาชิวาวา', base: 'dog', group: 'dog', en: 'fawn Chihuahua dog with very large ears', price: 80, alias: ['ชิวาวา', 'chihuahua'],
         stages: {
             0: {
                 normal: { w: 513, h: 567, e: [264, 257], ed: 73.6, s: 3.5, r: 0, top: [264, 132.2], neck: [264, 376.2], body: [264, 444.3], sb: 3.68 },
@@ -363,7 +363,7 @@ export const PACKS = {
         },
     },
     hamster: {
-        label: 'แฮมสเตอร์', base: 'bunny', group: 'small', en: 'golden hamster with chubby cheeks', fav: 'berry', alias: ['แฮมสเตอร์', 'หนู', 'hamster'], size: [[5, 0.03], [9, 0.09], [12, 0.14]],
+        label: 'แฮมสเตอร์', base: 'bunny', group: 'small', en: 'golden hamster with chubby cheeks', price: 30, fav: 'berry', alias: ['แฮมสเตอร์', 'หนู', 'hamster'], size: [[5, 0.03], [9, 0.09], [12, 0.14]],
         stages: {
             0: {
                 normal: { w: 451, h: 521, e: [230.7, 177.8], ed: 69.8, s: 3.32, r: 0, top: [230.7, 51.6], neck: [230.7, 290.9], body: [230.7, 353.4], sb: 3.49 },
@@ -374,7 +374,7 @@ export const PACKS = {
         },
     },
     lop: {
-        label: 'กระต่ายหูตก', base: 'bunny', group: 'small', en: 'Holland Lop rabbit with long hanging ears', fav: 'berry', alias: ['กระต่าย', 'bunny', 'rabbit'], size: [[9, 0.3], [16, 1.1], [21, 2.1]],
+        label: 'กระต่ายหูตก', base: 'bunny', group: 'small', en: 'Holland Lop rabbit with long hanging ears', price: 50, fav: 'berry', alias: ['กระต่าย', 'bunny', 'rabbit'], size: [[9, 0.3], [16, 1.1], [21, 2.1]],
         stages: {
             0: {
                 normal: { w: 502, h: 520, e: [260.5, 172.3], ed: 72.2, s: 3.44, r: 0, top: [260.5, 35.3], neck: [260.5, 289.3], body: [260.5, 351.7], sb: 3.61 },
@@ -397,7 +397,7 @@ export const PACKS = {
         },
     },
     guinea: {
-        label: 'หนูแกสบี้', base: 'bunny', group: 'small', en: 'tricolour guinea pig', fav: 'berry', alias: ['แกสบี้', 'หนูแกสบี้', 'หนูตะเภา', 'guinea pig'], size: [[8, 0.1], [18, 0.6], [25, 1]],
+        label: 'หนูแกสบี้', base: 'bunny', group: 'small', en: 'tricolour guinea pig', price: 40, fav: 'berry', alias: ['แกสบี้', 'หนูแกสบี้', 'หนูตะเภา', 'guinea pig'], size: [[8, 0.1], [18, 0.6], [25, 1]],
         stages: {
             0: {
                 normal: { w: 450, h: 533, e: [233.4, 181.4], ed: 73.6, s: 3.5, r: 0, top: [233.4, 37.1], neck: [233.4, 300.6], body: [233.4, 364.5], sb: 3.68 },
@@ -408,7 +408,7 @@ export const PACKS = {
         },
     },
     chinchilla: {
-        label: 'ชินชิล่า', base: 'bunny', group: 'small', en: 'soft grey chinchilla with big round ears', fav: 'berry', alias: ['ชินชิล่า', 'chinchilla'], size: [[8, 0.06], [18, 0.35], [26, 0.6]],
+        label: 'ชินชิล่า', base: 'bunny', group: 'small', en: 'soft grey chinchilla with big round ears', price: 120, fav: 'berry', alias: ['ชินชิล่า', 'chinchilla'], size: [[8, 0.06], [18, 0.35], [26, 0.6]],
         stages: {
             0: {
                 normal: { w: 508, h: 544, e: [303.5, 220.7], ed: 70.5, s: 3.36, r: 0, top: [303.5, 97.7], neck: [303.5, 334.9], body: [303.5, 400.2], sb: 3.53 },
@@ -419,7 +419,7 @@ export const PACKS = {
         },
     },
     ferret: {
-        label: 'เฟอร์เร็ต', base: 'fox', group: 'small', en: 'cream ferret with a dark brown face mask', fav: 'meat', alias: ['เฟอร์เร็ต', 'ferret'], size: [[12, 0.1], [28, 0.6], [40, 1.2]],
+        label: 'เฟอร์เร็ต', base: 'fox', group: 'small', en: 'cream ferret with a dark brown face mask', price: 120, fav: 'meat', alias: ['เฟอร์เร็ต', 'ferret'], size: [[12, 0.1], [28, 0.6], [40, 1.2]],
         stages: {
             0: {
                 normal: { w: 450, h: 516, e: [264.6, 159.2], ed: 73.2, s: 3.48, r: 0, top: [264.6, 33.4], neck: [264.6, 277.7], body: [264.6, 339.6], sb: 3.66 },
@@ -442,7 +442,7 @@ export const PACKS = {
         },
     },
     hedgehog: {
-        label: 'เม่นแคระ', base: 'bunny', group: 'small', en: 'African pygmy hedgehog with soft quills', fav: 'meat', alias: ['เม่น', 'เม่นแคระ', 'hedgehog'], size: [[5, 0.03], [12, 0.25], [18, 0.45]],
+        label: 'เม่นแคระ', base: 'bunny', group: 'small', en: 'African pygmy hedgehog with soft quills', price: 100, fav: 'meat', alias: ['เม่น', 'เม่นแคระ', 'hedgehog'], size: [[5, 0.03], [12, 0.25], [18, 0.45]],
         stages: {
             0: {
                 normal: { w: 488, h: 515, e: [259.3, 214.4], ed: 77, s: 3.67, r: 0, top: [259.3, 44.5], neck: [259.3, 339.2], body: [259.3, 401], sb: 3.85 },
@@ -453,7 +453,7 @@ export const PACKS = {
         },
     },
     glider: {
-        label: 'ชูการ์ไกลเดอร์', base: 'fox', group: 'small', en: 'grey sugar glider with huge dark eyes', fav: 'berry', alias: ['ชูการ์', 'ชูการ์ไกลเดอร์', 'glider'], size: [[5, 0.02], [11, 0.08], [15, 0.13]],
+        label: 'ชูการ์ไกลเดอร์', base: 'fox', group: 'small', en: 'grey sugar glider with huge dark eyes', price: 150, fav: 'berry', alias: ['ชูการ์', 'ชูการ์ไกลเดอร์', 'glider'], size: [[5, 0.02], [11, 0.08], [15, 0.13]],
         stages: {
             0: {
                 normal: { w: 522, h: 551, e: [315.2, 195.5], ed: 73.5, s: 3.5, r: 0, top: [315.2, 95.1], neck: [315.2, 314.6], body: [315.2, 380.7], sb: 3.67 },
@@ -464,7 +464,7 @@ export const PACKS = {
         },
     },
     fennec: {
-        label: 'เฟนเนกฟ็อกซ์', base: 'fox', group: 'exotic', en: 'pale sandy fennec fox with enormous ears', fav: 'meat', alias: ['เฟนเนก', 'เฟนเนกฟ็อกซ์', 'fennec'], size: [[10, 0.2], [17, 0.8], [21, 1.3]],
+        label: 'เฟนเนกฟ็อกซ์', base: 'fox', group: 'exotic', en: 'pale sandy fennec fox with enormous ears', price: 300, fav: 'meat', alias: ['เฟนเนก', 'เฟนเนกฟ็อกซ์', 'fennec'], size: [[10, 0.2], [17, 0.8], [21, 1.3]],
         stages: {
             0: {
                 normal: { w: 557, h: 596, e: [286.8, 286], ed: 62.9, s: 2.99, r: 0, top: [286.8, 180.4], neck: [286.8, 387.9], body: [286.8, 459.4], sb: 3.14 },
@@ -487,7 +487,7 @@ export const PACKS = {
         },
     },
     prairie: {
-        label: 'แพรีด็อก', base: 'bunny', group: 'exotic', en: 'chubby light tan prairie dog', fav: 'berry', alias: ['แพรีด็อก', 'prairie dog'], size: [[8, 0.1], [20, 0.7], [28, 1.2]],
+        label: 'แพรีด็อก', base: 'bunny', group: 'exotic', en: 'chubby light tan prairie dog', price: 200, fav: 'berry', alias: ['แพรีด็อก', 'prairie dog'], size: [[8, 0.1], [20, 0.7], [28, 1.2]],
         stages: {
             0: {
                 normal: { w: 464, h: 521, e: [264.1, 134.9], ed: 77.1, s: 3.67, r: 0, top: [264.1, 27], neck: [264.1, 259.8], body: [264.1, 322.3], sb: 3.85 },
@@ -510,7 +510,7 @@ export const PACKS = {
         },
     },
     meerkat: {
-        label: 'เมียร์แคต', base: 'fox', group: 'exotic', en: 'sandy-grey meerkat with dark patches around the eyes', fav: 'meat', alias: ['เมียร์แคต', 'meerkat'], size: [[10, 0.1], [22, 0.5], [30, 0.8]],
+        label: 'เมียร์แคต', base: 'fox', group: 'exotic', en: 'sandy-grey meerkat with dark patches around the eyes', price: 250, fav: 'meat', alias: ['เมียร์แคต', 'meerkat'], size: [[10, 0.1], [22, 0.5], [30, 0.8]],
         stages: {
             0: {
                 normal: { w: 453, h: 540, e: [241.7, 179.2], ed: 75.8, s: 3.61, r: 0, top: [241.7, 36.6], neck: [241.7, 302], body: [241.7, 366.8], sb: 3.79 },
@@ -533,7 +533,7 @@ export const PACKS = {
         },
     },
     capybara: {
-        label: 'คาปิบารา', base: 'bunny', group: 'exotic', en: 'calm brown capybara', fav: 'berry', alias: ['คาปิบารา', 'คาปี้', 'capybara'], size: [[20, 2], [45, 25], [60, 50]],
+        label: 'คาปิบารา', base: 'bunny', group: 'exotic', en: 'calm brown capybara', price: 280, fav: 'berry', alias: ['คาปิบารา', 'คาปี้', 'capybara'], size: [[20, 2], [45, 25], [60, 50]],
         stages: {
             0: {
                 normal: { w: 447, h: 543, e: [225.6, 168.8], ed: 97.2, s: 4.63, r: 0, top: [225.6, 37.8], neck: [225.6, 326.2], body: [225.6, 391.4], sb: 4.86 },
@@ -556,7 +556,7 @@ export const PACKS = {
         },
     },
     raccoon: {
-        label: 'แรคคูน', base: 'fox', group: 'exotic', en: 'grey raccoon with a black eye mask and a ringed tail', fav: 'fish', alias: ['แรคคูน', 'raccoon'], size: [[12, 0.5], [24, 4], [30, 7]],
+        label: 'แรคคูน', base: 'fox', group: 'exotic', en: 'grey raccoon with a black eye mask and a ringed tail', price: 220, fav: 'fish', alias: ['แรคคูน', 'raccoon'], size: [[12, 0.5], [24, 4], [30, 7]],
         stages: {
             0: {
                 normal: { w: 490, h: 537, e: [273.7, 204.9], ed: 64.5, s: 3.07, r: 0, top: [273.7, 57], neck: [273.7, 309.3], body: [273.7, 373.8], sb: 3.22 },
@@ -579,7 +579,7 @@ export const PACKS = {
         },
     },
     otter: {
-        label: 'นาก', base: 'fox', group: 'exotic', en: 'sleek brown small-clawed otter', fav: 'fish', alias: ['นาก', 'otter'], size: [[10, 0.3], [22, 1.8], [28, 3.2]],
+        label: 'นาก', base: 'fox', group: 'exotic', en: 'sleek brown small-clawed otter', price: 300, fav: 'fish', alias: ['นาก', 'otter'], size: [[10, 0.3], [22, 1.8], [28, 3.2]],
         stages: {
             0: {
                 normal: { w: 454, h: 520, e: [263.4, 159.3], ed: 78, s: 3.71, r: 0, top: [263.4, 32.7], neck: [263.4, 285.7], body: [263.4, 348.1], sb: 3.9 },
@@ -602,7 +602,7 @@ export const PACKS = {
         },
     },
     wallaby: {
-        label: 'วอลลาบี', base: 'bunny', group: 'exotic', en: 'grey-brown wallaby with long ears', fav: 'berry', alias: ['วอลลาบี', 'wallaby'], size: [[20, 1], [45, 8], [65, 15]],
+        label: 'วอลลาบี', base: 'bunny', group: 'exotic', en: 'grey-brown wallaby with long ears', price: 280, fav: 'berry', alias: ['วอลลาบี', 'wallaby'], size: [[20, 1], [45, 8], [65, 15]],
         stages: {
             0: {
                 normal: { w: 478, h: 606, e: [214.8, 235.6], ed: 64.1, s: 3.05, r: 0, top: [214.8, 121.5], neck: [214.8, 339.5], body: [214.8, 412.2], sb: 3.21 },
@@ -625,7 +625,7 @@ export const PACKS = {
         },
     },
     cockatiel: {
-        label: 'นกค็อกคาเทล', base: 'bunny', group: 'bird', en: 'grey cockatiel with a yellow crest and orange cheeks', fav: 'berry', alias: ['ค็อกคาเทล', 'ค็อกคาเทียล', 'นก', 'cockatiel'], size: [[8, 0.03], [22, 0.07], [32, 0.09]],
+        label: 'นกค็อกคาเทล', base: 'bunny', group: 'bird', en: 'grey cockatiel with a yellow crest and orange cheeks', price: 70, fav: 'berry', alias: ['ค็อกคาเทล', 'ค็อกคาเทียล', 'นก', 'cockatiel'], size: [[8, 0.03], [22, 0.07], [32, 0.09]],
         stages: {
             0: {
                 normal: { w: 366, h: 598, e: [190.2, 274.5], ed: 64.1, s: 3.05, r: 0, top: [190.2, 139.8], neck: [190.2, 378.4], body: [190.2, 450.1], sb: 3.21 },
@@ -636,7 +636,7 @@ export const PACKS = {
         },
     },
     budgie: {
-        label: 'นกหงส์หยก', base: 'bunny', group: 'bird', en: 'green and yellow budgie', fav: 'berry', alias: ['หงส์หยก', 'นก', 'budgie'], size: [[5, 0.01], [13, 0.03], [18, 0.04]],
+        label: 'นกหงส์หยก', base: 'bunny', group: 'bird', en: 'green and yellow budgie', price: 40, fav: 'berry', alias: ['หงส์หยก', 'นก', 'budgie'], size: [[5, 0.01], [13, 0.03], [18, 0.04]],
         stages: {
             0: {
                 normal: { w: 384, h: 536, e: [199.2, 165.8], ed: 71.4, s: 3.4, r: 0, top: [199.2, 33.2], neck: [199.2, 281.5], body: [199.2, 345.8], sb: 3.57 },
@@ -647,7 +647,7 @@ export const PACKS = {
         },
     },
     lovebird: {
-        label: 'นกเลิฟเบิร์ด', base: 'bunny', group: 'bird', en: 'green peach-faced lovebird', fav: 'berry', alias: ['เลิฟเบิร์ด', 'นก', 'lovebird'], size: [[5, 0.02], [11, 0.04], [15, 0.05]],
+        label: 'นกเลิฟเบิร์ด', base: 'bunny', group: 'bird', en: 'green peach-faced lovebird', price: 60, fav: 'berry', alias: ['เลิฟเบิร์ด', 'นก', 'lovebird'], size: [[5, 0.02], [11, 0.04], [15, 0.05]],
         stages: {
             0: {
                 normal: { w: 418, h: 542, e: [220.1, 178.8], ed: 82.3, s: 3.92, r: 0, top: [220.1, 35.8], neck: [220.1, 312.2], body: [220.1, 377.3], sb: 4.12 },
@@ -658,7 +658,7 @@ export const PACKS = {
         },
     },
     conure: {
-        label: 'นกซันคอนัวร์', base: 'bunny', group: 'bird', en: 'bright yellow and orange sun conure', fav: 'berry', alias: ['คอนัวร์', 'ซันคอนัวร์', 'นก', 'conure'], size: [[8, 0.04], [22, 0.09], [30, 0.12]],
+        label: 'นกซันคอนัวร์', base: 'bunny', group: 'bird', en: 'bright yellow and orange sun conure', price: 120, fav: 'berry', alias: ['คอนัวร์', 'ซันคอนัวร์', 'นก', 'conure'], size: [[8, 0.04], [22, 0.09], [30, 0.12]],
         stages: {
             0: {
                 normal: { w: 411, h: 538, e: [210.6, 194], ed: 74.7, s: 3.56, r: 0, top: [210.6, 40.4], neck: [210.6, 315.1], body: [210.6, 379.6], sb: 3.74 },
@@ -669,7 +669,7 @@ export const PACKS = {
         },
     },
     cockatoo: {
-        label: 'นกกระตั้ว', base: 'bunny', group: 'bird', en: 'white cockatoo with a yellow crest', fav: 'berry', alias: ['กระตั้ว', 'นก', 'cockatoo'], size: [[12, 0.1], [32, 0.5], [45, 0.8]],
+        label: 'นกกระตั้ว', base: 'bunny', group: 'bird', en: 'white cockatoo with a yellow crest', price: 220, fav: 'berry', alias: ['กระตั้ว', 'นก', 'cockatoo'], size: [[12, 0.1], [32, 0.5], [45, 0.8]],
         stages: {
             0: {
                 normal: { w: 353, h: 619, e: [176.7, 305.1], ed: 69.6, s: 3.32, r: 0, top: [176.7, 158.8], neck: [176.7, 417.9], body: [176.7, 492.2], sb: 3.48 },
@@ -680,7 +680,7 @@ export const PACKS = {
         },
     },
     owl: {
-        label: 'นกฮูก', base: 'bunny', group: 'bird', en: 'fluffy brown owl with big golden eyes', fav: 'meat', alias: ['นกฮูก', 'ฮูก', 'owl'], size: [[10, 0.1], [22, 0.5], [32, 0.9]],
+        label: 'นกฮูก', base: 'bunny', group: 'bird', en: 'fluffy brown owl with big golden eyes', price: 250, fav: 'meat', alias: ['นกฮูก', 'ฮูก', 'owl'], size: [[10, 0.1], [22, 0.5], [32, 0.9]],
         stages: {
             0: {
                 normal: { w: 462, h: 549, e: [242.8, 201.4], ed: 72.1, s: 3.43, r: 0, top: [242.8, 70.7], neck: [242.8, 318.2], body: [242.8, 384], sb: 3.6 },
@@ -703,7 +703,7 @@ export const PACKS = {
         },
     },
     duck: {
-        label: 'เป็ดคอลดั๊ก', base: 'bunny', group: 'bird', en: 'fluffy yellow call duck', fav: 'fish', alias: ['น้องเป็ด', 'เจ้าเป็ด', 'ลูกเป็ด', 'คอลดั๊ก', 'duck'], size: [[8, 0.05], [18, 0.35], [25, 0.6]],
+        label: 'เป็ดคอลดั๊ก', base: 'bunny', group: 'bird', en: 'fluffy yellow call duck', price: 50, fav: 'fish', alias: ['น้องเป็ด', 'เจ้าเป็ด', 'ลูกเป็ด', 'คอลดั๊ก', 'duck'], size: [[8, 0.05], [18, 0.35], [25, 0.6]],
         stages: {
             0: {
                 normal: { w: 430, h: 560, e: [221.3, 210], ed: 81.3, s: 3.87, r: 0, top: [221.3, 43.6], neck: [221.3, 341.7], body: [221.3, 408.9], sb: 4.06 },
@@ -726,7 +726,7 @@ export const PACKS = {
         },
     },
     silkie: {
-        label: 'ไก่ซิลกี้', base: 'bunny', group: 'bird', en: 'very fluffy white Silkie chicken', fav: 'berry', alias: ['น้องไก่', 'เจ้าไก่', 'ลูกเจี๊ยบ', 'ซิลกี้', 'silkie'], size: [[8, 0.04], [20, 0.7], [30, 1.4]],
+        label: 'ไก่ซิลกี้', base: 'bunny', group: 'bird', en: 'very fluffy white Silkie chicken', price: 60, fav: 'berry', alias: ['น้องไก่', 'เจ้าไก่', 'ลูกเจี๊ยบ', 'ซิลกี้', 'silkie'], size: [[8, 0.04], [20, 0.7], [30, 1.4]],
         stages: {
             0: {
                 normal: { w: 466, h: 594, e: [241.7, 261.6], ed: 69.4, s: 3.3, r: 0, top: [241.7, 55.5], neck: [241.7, 374], body: [241.7, 445.2], sb: 3.47 },
@@ -749,7 +749,7 @@ export const PACKS = {
         },
     },
     tortoise: {
-        label: 'เต่าซูคาต้า', base: 'dragon', group: 'reptile', en: 'sulcata tortoise with a sandy-brown domed shell', fav: 'berry', alias: ['เต่า', 'ซูคาต้า', 'tortoise'], size: [[6, 0.05], [25, 5], [60, 40]],
+        label: 'เต่าซูคาต้า', base: 'dragon', group: 'reptile', en: 'sulcata tortoise with a sandy-brown domed shell', price: 160, fav: 'berry', alias: ['เต่า', 'ซูคาต้า', 'tortoise'], size: [[6, 0.05], [25, 5], [60, 40]],
         stages: {
             0: {
                 normal: { w: 534, h: 522, e: [289.6, 212], ed: 71.9, s: 3.42, r: 0, top: [289.6, 42.4], neck: [289.6, 328.5], body: [289.6, 391.1], sb: 3.59 },
@@ -760,7 +760,7 @@ export const PACKS = {
         },
     },
     beardie: {
-        label: 'เบียร์ดดราก้อน', base: 'dragon', group: 'reptile', en: 'sandy-orange bearded dragon lizard', fav: 'meat', alias: ['เบียร์ดดราก้อน', 'เบียร์ดี้', 'bearded dragon'], size: [[10, 0.01], [30, 0.2], [50, 0.45]],
+        label: 'เบียร์ดดราก้อน', base: 'dragon', group: 'reptile', en: 'sandy-orange bearded dragon lizard', price: 90, fav: 'meat', alias: ['เบียร์ดดราก้อน', 'เบียร์ดี้', 'bearded dragon'], size: [[10, 0.01], [30, 0.2], [50, 0.45]],
         stages: {
             0: {
                 normal: { w: 502, h: 498, e: [259.9, 111.8], ed: 90.5, s: 4.31, r: 0, top: [259.9, 32], neck: [259.9, 258.5], body: [259.9, 318.2], sb: 4.53 },
@@ -771,7 +771,7 @@ export const PACKS = {
         },
     },
     gecko: {
-        label: 'เลโอปาร์ดเก็กโค', base: 'dragon', group: 'reptile', en: 'yellow leopard gecko with dark spots', fav: 'meat', alias: ['เก็กโค', 'ตุ๊กแก', 'gecko'], size: [[8, 0.005], [16, 0.03], [22, 0.07]],
+        label: 'เลโอปาร์ดเก็กโค', base: 'dragon', group: 'reptile', en: 'yellow leopard gecko with dark spots', price: 80, fav: 'meat', alias: ['เก็กโค', 'ตุ๊กแก', 'gecko'], size: [[8, 0.005], [16, 0.03], [22, 0.07]],
         stages: {
             0: {
                 normal: { w: 472, h: 489, e: [272.8, 135.3], ed: 81.6, s: 3.88, r: 0, top: [272.8, 27.9], neck: [272.8, 267.4], body: [272.8, 326.1], sb: 4.08 },
@@ -782,7 +782,7 @@ export const PACKS = {
         },
     },
     chameleon: {
-        label: 'คาเมเลียน', base: 'dragon', group: 'reptile', en: 'bright green chameleon with a curled tail', fav: 'meat', alias: ['คาเมเลียน', 'กิ้งก่า', 'chameleon'], size: [[8, 0.005], [25, 0.08], [40, 0.16]],
+        label: 'คาเมเลียน', base: 'dragon', group: 'reptile', en: 'bright green chameleon with a curled tail', price: 140, fav: 'meat', alias: ['คาเมเลียน', 'กิ้งก่า', 'chameleon'], size: [[8, 0.005], [25, 0.08], [40, 0.16]],
         stages: {
             0: {
                 normal: { w: 478, h: 561, e: [273.9, 201.3], ed: 91.1, s: 4.34, r: 0, top: [273.9, 9.9], neck: [273.9, 348.9], body: [273.9, 416.3], sb: 4.56 },
@@ -793,7 +793,7 @@ export const PACKS = {
         },
     },
     axolotl: {
-        label: 'แอกโซลอเติล', base: 'dragon', group: 'reptile', en: 'pink axolotl with feathery gills', fav: 'fish', alias: ['แอกโซลอเติล', 'หมาน้ำ', 'axolotl'], size: [[5, 0.01], [15, 0.08], [25, 0.2]],
+        label: 'แอกโซลอเติล', base: 'dragon', group: 'reptile', en: 'pink axolotl with feathery gills', price: 120, fav: 'fish', alias: ['แอกโซลอเติล', 'หมาน้ำ', 'axolotl'], size: [[5, 0.01], [15, 0.08], [25, 0.2]],
         stages: {
             0: {
                 normal: { w: 554, h: 524, e: [281.5, 210], ed: 79.1, s: 3.77, r: 0, top: [281.5, 86.8], neck: [281.5, 338.1], body: [281.5, 401], sb: 3.95 },
@@ -804,7 +804,7 @@ export const PACKS = {
         },
     },
     frog: {
-        label: 'กบแพ็กแมน', base: 'dragon', group: 'reptile', en: 'round green Pacman frog with brown patches', fav: 'meat', alias: ['น้องกบ', 'เจ้ากบ', 'แพ็กแมน', 'frog'], size: [[3, 0.01], [8, 0.15], [12, 0.35]],
+        label: 'กบแพ็กแมน', base: 'dragon', group: 'reptile', en: 'round green Pacman frog with brown patches', price: 70, fav: 'meat', alias: ['น้องกบ', 'เจ้ากบ', 'แพ็กแมน', 'frog'], size: [[3, 0.01], [8, 0.15], [12, 0.35]],
         stages: {
             0: {
                 normal: { w: 473, h: 449, e: [243.3, 102.3], ed: 97.8, s: 3.35, r: 0, top: [243.3, 43.7], neck: [243.3, 260.8], body: [243.3, 314.7], sb: 3.52 },
@@ -815,7 +815,7 @@ export const PACKS = {
         },
     },
     python: {
-        label: 'งูบอลไพธอน', base: 'dragon', group: 'reptile', en: 'brown and golden ball python', fav: 'meat', alias: ['น้องงู', 'เจ้างู', 'บอลไพธอน', 'ไพธอน', 'python', 'snake'], size: [[35, 0.08], [90, 0.8], [130, 1.6]],
+        label: 'งูบอลไพธอน', base: 'dragon', group: 'reptile', en: 'brown and golden ball python', price: 150, fav: 'meat', alias: ['น้องงู', 'เจ้างู', 'บอลไพธอน', 'ไพธอน', 'python', 'snake'], size: [[35, 0.08], [90, 0.8], [130, 1.6]],
         stages: {
             0: {
                 normal: { w: 493, h: 543, e: [263.5, 135.7], ed: 85.5, s: 4.07, r: 0, top: [263.5, 27.9], neck: [263.5, 274.2], body: [263.5, 339.3], sb: 4.27 },
@@ -838,7 +838,10 @@ export const packsOf = (group) => Object.keys(PACKS).filter(id => PACKS[id].grou
 export function pickPack(kind, r = Math.random) { const ps = packsOf(kind); if (!ps.length) return ''; return RETIRED.includes(kind) || !SPECIES_IDS.includes(kind) || r() < .5 ? ps[Math.floor(r() * ps.length)] : ''; }
 const SPECIES_IDS = ['cat', 'dog', 'bunny', 'fox', 'dragon', 'slime'];
 /** สิ่งที่สุ่มได้: สายพันธุ์แบบวาดทั้งหมด กับกลุ่มสติกเกอร์ที่ไม่ใช่สายพันธุ์แบบวาด (นับเป็นหนึ่งอย่างต่อกลุ่ม) */
-export const kinds = () => [...SPECIES_IDS, ...Object.keys(GROUPS).filter(g => !SPECIES_IDS.includes(g) && packsOf(g).length)];
+/** สัตว์แฟนตาซี: สายพันธุ์แบบวาดกับกลุ่มสติกเกอร์ที่มีได้เฉพาะในโลกที่มีเวทมนตร์ (บ้านที่ปิดสวิตช์จะไม่เจอในร้านและการสุ่ม) */
+export const FANTASY = ['dragon', 'slime', 'fantasy'];
+export const isFantasy = (p) => !!p && !p.image && (isPack(p) ? FANTASY.includes(PACKS[p.pack].group) : FANTASY.includes(p.species));
+export const kinds = (fantasy = true) => [...SPECIES_IDS, ...Object.keys(GROUPS).filter(g => !SPECIES_IDS.includes(g) && packsOf(g).length)].filter(k => fantasy || !FANTASY.includes(k));
 export const isPack = (p) => !!p && typeof p.pack === 'string' && Object.hasOwn(PACKS, p.pack);
 /** วัยที่จะใช้รูป: วัยตัวเองก่อน แล้ววัยเด็กกว่าที่ใกล้สุด แล้วค่อยวัยโตกว่า */
 export const packStage = (id, stage) => [stage, ...[2, 1, 0].filter(s => s < stage), ...[0, 1, 2].filter(s => s > stage)].find(s => PACKS[id].stages[s]) ?? 0;
