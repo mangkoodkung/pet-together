@@ -1,7 +1,7 @@
 // รวมสิ่งที่ทำกับน้องเป็นข้อความเดียว แล้วให้ตัวละครเขียนต่อในแชทหลัก
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { SPECIES } = await import(`./pet-art.js${V}`);
+const { SPECIES, kindTh } = await import(`./pet-art.js${V}`);
 const { space } = await import(`./game.js${V}`);
 
 export const MAX_PENDING = 8;
@@ -76,4 +76,4 @@ export function chatLabel(name, char) {
     return `วันที่ ${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} ${m[5].padStart(2, '0')}:${m[6].padStart(2, '0')}${m[7] ? ` ${m[7].trim()}` : ''}`;
 }
 
-export const kindOf = (pet) => pet.image ? pet.desc || 'สัตว์เลี้ยง' : SPECIES[pet.species]?.label || 'สัตว์เลี้ยง';
+export const kindOf = (pet) => pet.image ? pet.desc || 'สัตว์เลี้ยง' : kindTh(pet) || 'สัตว์เลี้ยง';

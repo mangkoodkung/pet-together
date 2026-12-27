@@ -79,7 +79,14 @@ const SHAPE = {
 };
 export function shape(c, k, x, y, s, fill, rot = 0, edge = '') { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); for (const p of SHAPE[k]) { if (edge) { c.strokeStyle = edge; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(p); } } c.fillStyle = fill; for (const p of SHAPE[k]) c.fill(p); c.restore(); }
 
-const cache = new Map();
+const cache = new Map(), inlined = new Map();
+const dataURL = (u) => { if (!inlined.has(u)) inlined.set(u, fetch(u).then(r => (r.ok ? r.blob() : null)).then(b => b && new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); })).catch(() => '')); return inlined.get(u); };
+/** รูปที่ <svg> อ้างด้วยที่อยู่ (น้องชุดสติกเกอร์) ต้องฝังเป็นข้อมูลก่อน ไม่งั้นเบราว์เซอร์ไม่โหลดให้เมื่อวาด svg ลง canvas */
+async function embed(svg) {
+    const urls = [...new Set([...svg.matchAll(/<image[^>]*\shref="([^"]+)"/g)].map(m => m[1]).filter(u => !u.startsWith('data:')))];
+    for (const u of urls) { const d = await dataURL(u.replace(/&amp;/g, '&')); if (d) svg = svg.split(`href="${u}"`).join(`href="${d}"`); }
+    return svg;
+}
 /** src = ที่อยู่รูป หรือโค้ด <svg …>  โหลดไม่ได้คืน null */
 export function load(src) {
     if (!src) return Promise.resolve(null);
@@ -87,7 +94,7 @@ export function load(src) {
         if (cache.size > 40) cache.delete(cache.keys().next().value);
         cache.set(src, new Promise((ok) => {
             const im = new Image(); im.onload = () => ok(im); im.onerror = () => { cache.delete(src); ok(null); };
-            im.src = src.trimStart().startsWith('<svg') ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(src)}` : src;
+            if (src.trimStart().startsWith('<svg')) embed(src).then((s) => { im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`; }, () => ok(null)); else im.src = src;
         }));
     }
     return cache.get(src);

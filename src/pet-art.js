@@ -1,5 +1,14 @@
 // วาดน้องทั้งหมดเป็น SVG สไตล์ผ้าสักหลาดเย็บมือ ไม่มีไฟล์รูปภายนอก
 
+// ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
+const V = new URL(import.meta.url).search;
+const { PACKS, isPack, packPose } = await import(`./packs.js${V}`);
+export { PACKS, isPack };
+/** คำเรียกน้องเป็นภาษาอังกฤษสำหรับส่งให้โมเดล */
+export const kindEn = (p) => (isPack(p) ? PACKS[p.pack].en : SPECIES[p.species]?.en);
+/** ชื่อชนิดภาษาไทย */
+export const kindTh = (p) => (isPack(p) ? PACKS[p.pack].label : SPECIES[p.species]?.label);
+
 export const SPECIES = {
     cat: { label: 'แมว', en: 'cat', fav: 'fish', colors: [
         { base: '#E8A04C', dark: '#B96F24', light: '#FBE3BC' },
@@ -269,14 +278,26 @@ const dirt = `<g fill="#6B5236" opacity=".42"><ellipse cx="74" cy="150" rx="9" r
 const STAGE = [{ all: 0.74, body: 0.74 }, { all: 0.88, body: 0.88 }, { all: 1, body: 1 }];
 
 /**
- * @param {{species:string,color:number,stage:number,mood?:string,wear?:object,dirty?:boolean,image?:string}} o
+ * @param {{species:string,color:number,stage:number,mood?:string,wear?:object,dirty?:boolean,image?:string,pack?:string}} o
  */
-export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null }) {
+export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null, pack = '' }) {
     const tn = (id, art) => (tint && typeof tint === 'object' && id ? tintArt(art, id, tint[id]) : art), wHead = (id, y) => tn(id, wearHead(id, y)), wFace = (id, y) => tn(id, wearFace(id, y)), wNeck = (id, y) => tn(id, wearNeck(id, y)), wBack = (id) => tn(id, wearBack(id));
     const sp = SPECIES[species] || SPECIES.cat;
     const c = sp.colors[color] || sp.colors[0];
     const st = STAGE[stage] || STAGE[2];
     let inner;
+    wear = wear && typeof wear === 'object' ? wear : {};
+
+    if (isPack({ pack })) {
+        // น้องชุดสติกเกอร์: รูปอยู่กลาง ของด้านหลังอยู่ใต้รูป ของที่หัว หน้า คอ อยู่บนรูป วางตามจุดของรูปนั้น
+        const a = packPose(pack, stage, mood), k = a.unit, hid = a.hide || [], on = (slot) => (wear[slot] && !hid.includes(slot) ? wear[slot] : '');
+        const at = ([x, y], sc, r, ox, oy, art) => (art ? `<g transform="translate(${x} ${y}) rotate(${r}) scale(${sc}) translate(${-ox} ${-oy})">${art}</g>` : '');
+        const back = at(a.body, a.sb, 0, 100, 142, wBack(on('back')));
+        const front = at(a.neck, a.s, a.r, 100, 128, wNeck(on('neck'), 128)) + at(a.e, a.s, a.r, 100, 86, on('face') ? tn(on('face'), wearFace(on('face'), 86, a.ed / a.s)) : '') + at(a.top, a.s, a.r, 100, 52, wHead(on('head'), 52));
+        // ขอบขาวรอบของที่ยื่นพ้นตัว ให้กลืนกับขอบสติกเกอร์ของรูป
+        const halo = back || front ? `<filter id="pk-halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="9"/><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><g filter="url(#pk-halo)">${back}${front}</g>` : '';
+        inner = `<g class="squish"><g transform="translate(${(100 - a.w * k / 2).toFixed(2)} ${(186 - a.h * k).toFixed(2)}) scale(${k.toFixed(4)})">${halo}${back}<image href="${a.url}" x="0" y="0" width="${a.w}" height="${a.h}" preserveAspectRatio="none"/>${front}</g>${dirty ? dirt : ''}</g>`;
+    } else
 
     if (species === 'slime') {
         const blob = 'M100 70C112 70 116 82 126 92C148 112 162 136 160 160C158 178 138 184 100 184C62 184 42 178 40 160C38 136 52 112 74 92C84 82 88 70 100 70Z';

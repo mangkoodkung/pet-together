@@ -1,7 +1,7 @@
 // ส่งออก นำเข้า และตรวจไฟล์ก่อนรับเข้ามา
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { SPECIES, WEAR, TINTS } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, TINTS, PACKS } = await import(`./pet-art.js${V}`);
 const { ROOMS, WALLS, PAPERS, FLOORS } = await import(`./rooms.js${V}`);
 const G = await import(`./game.js${V}`);
 
@@ -21,6 +21,7 @@ export function cleanPet(raw) {
     const p = obj(raw), now = Date.now(), name = str(p.name, 24).trim(); if (!name) return null;
     const image = url(p.image), species = has(SPECIES, p.species) ? p.species : 'cat';
     const out = G.createPet({ name, species, color: Math.round(num(p.color, 0, SPECIES[species].colors.length - 1)), image, trait: has(G.TRAITS, p.trait) ? p.trait : undefined }, now);
+    if (!image && has(PACKS, p.pack)) { out.pack = p.pack; out.species = PACKS[p.pack].base; out.color = 0; } // น้องชุดสติกเกอร์
     const time = (x) => num(x, 0, now, now);
     Object.assign(out, { adoptedAt: time(p.adoptedAt), lastCare: time(p.lastCare), lastTick: now, lastGift: str(p.lastGift, 12), xp: num(p.xp, 0, 1e6, 0), coins: Math.round(num(p.coins, 0, 1e6, 0)), bondUser: num(p.bondUser, 0, 100, 5), bondChar: num(p.bondChar, 0, 100, 5), asleep: !!p.asleep });
     for (const k of Object.keys(out.stats)) out.stats[k] = num(obj(p.stats)[k], 0, 100, 60);

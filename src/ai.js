@@ -1,7 +1,7 @@
 // คุยกับโมเดลผ่าน SillyTavern เพื่อให้ตัวละครมีส่วนร่วมกับน้อง
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { SPECIES, WEAR } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, kindEn } = await import(`./pet-art.js${V}`);
 const { daypart } = await import(`./rooms.js${V}`);
 const { placeOf, isPhoto } = await import(`./photo.js${V}`);
 const { homeLines } = await import(`./home.js${V}`);
@@ -19,7 +19,7 @@ const strip = (s) => String(s || '').replace(/<(think|thinking|reasoning)>[\s\S]
 const named = (t, who) => t.replace(/^คุณ ?(?=กับ|ให้|ป้อน|โยน|เล่น|พา|สอน|อาบ|ลูบ|ปลุก)/, who.user).replace('ตอนคุณไม่อยู่', `ตอน${who.user}ไม่อยู่`);
 
 export function describePet(pet, who) {
-    const kind = pet.image ? 'pet' : SPECIES[pet.species]?.en || 'pet';
+    const kind = pet.image ? 'pet' : kindEn(pet) || 'pet';
     const lean = pet.bondUser - pet.bondChar;
     const wear = (isPhoto(pet) ? [] : Object.values(pet.wear || {})).filter(w => typeof w === 'string' && Object.hasOwn(WEAR, w)).map(w => `${WEAR[w].en}${Object.hasOwn(TINT_EN, pet.tint?.[w] || '') ? ` (in ${TINT_EN[pet.tint[w]]})` : ''}`);
     const n = Object.fromEntries(Object.entries(pet.stats).map(([k, v]) => [k, Math.round(v)]));
@@ -41,7 +41,7 @@ export const SEND = {
     brief: { label: 'ย่อ', hint: 'ชื่อ นิสัย อาการ ความทรงจำ 3 เรื่อง' },
     off: { label: 'ไม่ส่ง', hint: 'รู้จักน้องเฉพาะตอนที่เราดูแลหรือเล่าเรื่องน้องในแชท' },
 };
-const kindOf = (p) => (p.image ? p.desc || 'pet' : SPECIES[p.species]?.en);
+const kindOf = (p) => (p.image ? p.desc || 'pet' : kindEn(p));
 /** ข้อความสั้นที่แทรกในแชทหลัก ตัวที่เลือกอยู่ละเอียดสุด */
 export function injection(pets, who, home, level = 'full') {
     if (level === 'off') return '';
@@ -209,7 +209,7 @@ export async function recapLetter(pets, who, set, label, month, facts) {
 }
 
 export async function suggestName(draft, who, set) {
-    const kind = draft.image ? (draft.desc ? `a pet (${draft.desc})` : 'a pet') : `a baby ${SPECIES[draft.species].en.replace(/^baby /, '')}`;
+    const kind = draft.image ? (draft.desc ? `a pet (${draft.desc})` : 'a pet') : `a baby ${kindEn(draft).replace(/^baby /, '')}`;
     const f = who.fields || {};
     const out = await send({
         systemPrompt: `You are ${who.char}. Stay in character.\n\n${cut(f.description, 3000)}\n${cut(f.personality, 800)}`,

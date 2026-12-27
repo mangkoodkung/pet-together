@@ -2,7 +2,7 @@
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
 const G = await import(`./game.js${V}`);
-const { SPECIES, WEAR } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, kindEn: artEn, kindTh: artTh } = await import(`./pet-art.js${V}`);
 
 export const PRICE = 60, WALKS = 5;
 export const WAYS = {
@@ -54,8 +54,8 @@ export const stray = (r = Math.random) => ({ ...animal(r), way: 'stray', xp: r()
 /** from = 'char' | คีย์ใน GIVERS | ชื่อที่พิมพ์เอง */
 export const gift = (from, r = Math.random) => ({ ...animal(r), way: 'gift', from, xp: 0, wear: at(['bell', 'scarf', 'bow', 'flowers'], r) });
 
-const kindTh = (d) => (d.image ? d.desc?.trim() || 'สัตว์เลี้ยง' : SPECIES[d.species].label);
-const kindEn = (d) => { const s = G.STAGES.reduce((n, x, i) => ((d.xp || 0) >= x.xp ? i : n), 0), k = d.image ? d.desc?.trim() || 'pet' : SPECIES[d.species].en.replace(/^baby /, ''); return `${['baby', 'young', 'fully grown'][s]} ${k}`; };
+const kindTh = (d) => (d.image ? d.desc?.trim() || 'สัตว์เลี้ยง' : artTh(d));
+const kindEn = (d) => { const s = G.STAGES.reduce((n, x, i) => ((d.xp || 0) >= x.xp ? i : n), 0), k = d.image ? d.desc?.trim() || 'pet' : artEn(d).replace(/^baby /, ''); return `${['baby', 'young', 'fully grown'][s]} ${k}`; };
 const giver = (from, who) => (from === 'char' ? [who.nick, '{c}'] : Object.hasOwn(GIVERS, from) ? GIVERS[from] : [from || 'ใครบางคน', from || 'someone']);
 /** บรรทัดเปิดตัว ใช้ในหน้าต่างและในป้ายแจ้ง */
 export function headline(d, who) {

@@ -1,7 +1,7 @@
 // หน้าต่างลอยและทุกอย่างที่ผู้เล่นมองเห็น
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { SPECIES, WEAR, petSVG, wearIcon, TINTS } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, petSVG, wearIcon, TINTS, PACKS, isPack, kindTh } = await import(`./pet-art.js${V}`);
 const { ROOMS, roomSVG, waySVG, daypart } = await import(`./rooms.js${V}`);
 const { ICON, ITEM, HEART, STAR } = await import(`./icons.js${V}`);
 const G = await import(`./game.js${V}`);
@@ -153,7 +153,7 @@ export function createUI(app) {
     // ---------- ภาพน้อง ----------
     const petArt = (p, o = {}) => P.isPhoto(p)
         ? `<span class="photo s${o.stage ?? G.stageOf(p)}"><span class="fitbox"><img src="${esc(P.photoOf(p, o.mood, o.photoStage ?? o.stage))}" alt=""><i></i></span></span>`
-        : petSVG({ species: p.species, color: p.color, stage: o.stage ?? G.stageOf(p), wear: p.wear, tint: p.tint, mood: o.mood || 'normal', dirty: o.dirty });
+        : petSVG({ species: p.species, color: p.color, pack: p.pack, stage: o.stage ?? G.stageOf(p), wear: p.wear, tint: p.tint, mood: o.mood || 'normal', dirty: o.dirty });
     let moodUntil = 0, moodNow = '', memo = '', recall = null;
     function drawPet() {
         const pet = cur(), p = pet || (draft && app.who() ? { ...draft, xp: draft.xp || 0, wear: draft.wear ? { [WEAR[draft.wear].slot]: draft.wear } : {} } : null);
@@ -367,7 +367,7 @@ export function createUI(app) {
     function sticker(pet) {
         if (!pet) return ICON.paw;
         const mood = G.status(pet).mood; if (P.isPhoto(pet)) return `<img src="${esc(P.photoOf(pet, mood))}" alt="" draggable="false">`;
-        return petSVG({ species: pet.species, color: pet.color, stage: 2, wear: pet.wear, tint: pet.tint, mood }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '');
+        return petSVG({ species: pet.species, color: pet.color, pack: pet.pack, stage: isPack(pet) ? G.stageOf(pet) : 2, wear: pet.wear, tint: pet.tint, mood }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '');
     }
     /** ตัดที่ว่างรอบตัวออก */
     function trim(svg) { let b = null; try { b = svg?.classList.contains('pet-svg') && svg.getBBox(); } catch { /* Firefox วัดรูปที่ยังไม่แสดงไม่ได้ ปล่อยขอบเดิมไว้ */ } if (b?.width) svg.setAttribute('viewBox', `${b.x - 3} ${b.y - 3} ${b.width + 6} ${b.height + 6}`); }
@@ -398,8 +398,8 @@ export function createUI(app) {
     /** ภาพน้องสำหรับวาดลงโพลารอยด์ */
     function petSrc(p, mood = 'happy', stage = G.stageOf(p)) {
         if (P.isPhoto(p)) return P.photoOf(p, mood, stage);
-        const k = JSON.stringify([p.species, p.color, stage, p.wear, p.tint, mood]); if (petCache.has(k)) return petCache.get(k); if (petCache.size > 40) petCache.clear();
-        const box = document.createElement('div'); box.style.cssText = 'position:absolute;width:200px;height:200px;visibility:hidden'; box.innerHTML = petSVG({ species: p.species, color: p.color, stage, wear: p.wear, tint: p.tint, mood }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '');
+        const k = JSON.stringify([p.species, p.color, p.pack, stage, p.wear, p.tint, mood]); if (petCache.has(k)) return petCache.get(k); if (petCache.size > 40) petCache.clear();
+        const box = document.createElement('div'); box.style.cssText = 'position:absolute;width:200px;height:200px;visibility:hidden'; box.innerHTML = petSVG({ species: p.species, color: p.color, pack: p.pack, stage, wear: p.wear, tint: p.tint, mood }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '');
         win.append(box); const svg = box.firstChild; trim(svg); const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number); svg.setAttribute('width', Math.round(w * 2.4)); svg.setAttribute('height', Math.round(h * 2.4)); svg.style.overflow = 'visible'; box.remove();
         const out = new XMLSerializer().serializeToString(svg); petCache.set(k, out); return out;
     }
@@ -743,8 +743,8 @@ export function createUI(app) {
         const naming = () => `<div class="two"><input class="field" data-draft maxlength="24" placeholder="ชื่อน้อง" aria-label="ชื่อน้อง" value="${esc(d.name)}"><button class="btn" data-do="suggest" ${d.naming ? 'disabled' : ''}>${d.naming ? 'กำลังคิด…' : 'ให้ช่วยตั้ง'}</button></div>`;
         const go = () => `<button class="btn berry wide" data-do="adopt" title="เลี้ยงกับ${nm(who.nick)}" ${short ? 'disabled' : ''}>${W.go}${cost ? ` ${cost} เหรียญ` : ''}</button>${short ? `<p class="muted">มี ${app.pet().coins} เหรียญ ต้องใช้ ${cost} คุยในแชทเพื่อเก็บเพิ่ม หรือดูที่ศูนย์พักพิง รับได้ฟรี</p>` : ''}`;
         const kind = () => `<input class="field" data-kind maxlength="80" placeholder="เป็นตัวอะไร เช่น แมวเปอร์เซียสีขาว" aria-label="เป็นตัวอะไร" value="${esc(d.desc || '')}">`;
-        const picker4 = () => `<div class="species">${Object.entries(SPECIES).map(([id, s]) => `<button data-sp="${id}" aria-pressed="${!d.image && d.species === id}"><span class="ic">${petSVG({ species: id, color: 0, stage: 2 })}</span>${s.label}</button>`).join('')}<button data-do="upload" aria-pressed="${!!d.image}"><span class="ic ${d.image ? '' : 'paw'}">${d.image ? `<img src="${esc(d.image)}" alt="">` : ICON.paw}</span>${d.cutting ? 'กำลังตัด…' : 'รูปของฉัน'}</button></div>
-            ${d.image ? kind() : `<div class="swatches" style="margin:2px 0">${SPECIES[d.species].colors.map((c, i) => `<button data-color="${i}" style="--c:${c.base};--d:${c.dark}" aria-label="สีที่ ${i + 1}" aria-pressed="${d.color === i}"></button>`).join('')}</div>`}
+        const picker4 = () => `<div class="species">${Object.entries(SPECIES).map(([id, s]) => `<button data-sp="${id}" aria-pressed="${!d.image && !d.pack && d.species === id}"><span class="ic">${petSVG({ species: id, color: 0, stage: 2 })}</span>${s.label}</button>`).join('')}${Object.entries(PACKS).map(([id, k]) => `<button data-pack="${id}" aria-pressed="${!d.image && d.pack === id}"><span class="ic">${petSVG({ species: k.base, pack: id, stage: 2 }).replace(/<ellipse[^>]*opacity="\.22"\/>/, '')}</span>${k.label}</button>`).join('')}<button data-do="upload" aria-pressed="${!!d.image}"><span class="ic ${d.image ? '' : 'paw'}">${d.image ? `<img src="${esc(d.image)}" alt="">` : ICON.paw}</span>${d.cutting ? 'กำลังตัด…' : 'รูปของฉัน'}</button></div>
+            ${d.image ? kind() : d.pack ? '' : `<div class="swatches" style="margin:2px 0">${SPECIES[d.species].colors.map((c, i) => `<button data-color="${i}" style="--c:${c.base};--d:${c.dark}" aria-label="สีที่ ${i + 1}" aria-pressed="${d.color === i}"></button>`).join('')}</div>`}
             <select class="field" data-trait aria-label="นิสัย">${[['', 'นิสัย: ให้รู้เองตอนอยู่ด้วยกัน'], ...Object.entries(G.TRAITS).map(([k, t]) => [k, `นิสัย: ${t.label}`])].map(([k, l]) => `<option value="${k}" ${(d.trait || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
         /** ตัวที่พบหรือถูกยกให้: เห็นว่าเป็นใคร มาในสภาพไหน แล้วตั้งชื่อ */
         const met = (facts, text) => `<div class="met"><b>${esc(d.image ? d.desc || 'น้องจากรูปของคุณ' : `${SPECIES[d.species].label} ${G.STAGES[G.stageOf({ xp: d.xp || 0 })].label}`)}</b><span>${facts.map(x => `<i>${x}</i>`).join('')}</span>${text ? `<p>${esc(text)}</p>` : ''}</div>
@@ -907,6 +907,7 @@ export function createUI(app) {
             const cost = way === 'shop' && app.pets().length ? O.PRICE : 0; if (cost > (app.pet()?.coins || 0)) { flash('เหรียญไม่พอ คุยในแชทเพื่อเก็บเหรียญเพิ่ม'); return; }
             if (cost) app.pet().coins -= cost;
             const { pet, chat, now } = O.build(draft, name, who); G.dailyGift(pet);
+            if (!draft.image && isPack(draft)) pet.pack = draft.pack; // น้องชุดสติกเกอร์
             const nest = app.house(); if (draft.nid && nest?.nest?.id === draft.nid) nest.nest = null;
             const h = app.home(); if (draft.sid) h.taken = [...(h.taken || []), draft.sid]; if (h.offer && draft.t === h.offer.t) delete h.offer; app.save();
             way = ''; missed = '';
@@ -953,7 +954,8 @@ export function createUI(app) {
         if (d.play) return doAct('play', d.play);
         if (d.do) return void doing[d.do]?.();
         if (d.goto) { const a = listed[d.goto]; if (a.here) { app.activate(a.id); guide = ''; adding = false; tab = 'care'; render(); } else app.openPet(a); return; }
-        if (d.sp) { draft.species = d.sp; draft.color = 0; draft.image = ''; render(true); return; }
+        if (d.sp) { draft.species = d.sp; draft.pack = ''; draft.color = 0; draft.image = ''; render(true); return; }
+        if (d.pack && Object.hasOwn(PACKS, d.pack)) { draft.pack = d.pack; draft.species = PACKS[d.pack].base; draft.color = 0; draft.image = ''; render(true); return; }
         if (d.color) { draft.color = Number(d.color); render(true); return; }
         if (d.tint !== undefined && pet) { // เปลี่ยนสีของชิ้นที่มีอยู่ ไม่เสียเหรียญ
             const [id, key] = String(d.tint).split(':'); if (!Object.hasOwn(WEAR, id) || !pet.owned.includes(id)) return;
