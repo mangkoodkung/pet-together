@@ -16,7 +16,7 @@ const Season = await import(`./season.js${V}`);
 const { detect, detectReply, actorOf, mentions } = await import(`./detect.js${V}`);
 const { convert } = await import(`./polaroid.js${V}`);
 const { autoNick, renameIn } = await import(`./names.js${V}`);
-const { SPECIES, favOf, isFantasy } = await import(`./pet-art.js${V}`);
+const { SPECIES, favOf, isFantasy, isPack, packFor, PACKS } = await import(`./pet-art.js${V}`);
 
 const KEY = 'pet_together';
 const COINS_PER_MESSAGE = 6;
@@ -73,7 +73,7 @@ async function dailyBackup() {
     data.backupDay = day; store.save();
 }
 async function boot() {
-    try { await store.load(); await migrate(); loadError = ''; dailyBackup().catch(e => console.warn('[Pet Together] สำรองประจำวันไม่สำเร็จ', e)); }
+    try { await store.load(); await migrate(); modernize(); loadError = ''; dailyBackup().catch(e => console.warn('[Pet Together] สำรองประจำวันไม่สำเร็จ', e)); }
     catch (e) { console.error('[Pet Together]', e); loadError = e.message || String(e); }
 }
 
@@ -108,7 +108,16 @@ function ownerKey() {
     if (own && (m.solo === true || Object.values(data.pets).some(p => p.owner === own))) return own; // solo: แชทนี้เลือกเริ่มใหม่ ยังไม่มีน้องก็เป็นบ้านของตัวเอง
     return settings.scope === 'chat' ? '' : sharedKey();
 }
-const petsOf = (owner) => (owner ? Object.values(data.pets).filter(p => p.owner === owner).sort((a, b) => a.adoptedAt - b.adoptedAt) : []);
+/** น้องแบบวาดรุ่นเก่ากลายเป็นชุดสติกเกอร์ที่ใกล้ที่สุด (รูปวาดไม่มีแล้ว) ชื่อ ค่าต่าง ๆ ของแต่งตัว และความทรงจำเหมือนเดิม ทำซ้ำกี่ครั้งก็ได้ผลเดิม จึงเรียกทุกครั้งที่อ่านรายชื่อน้อง เผื่อข้อมูลจากเครื่องอื่นเพิ่งรวมเข้ามา */
+const renewed = [];
+function modernize() {
+    let n = 0;
+    for (const p of Object.values(data.pets)) if (p && !p.image && !isPack(p)) { p.pack = packFor(p.species, p.color); p.species = PACKS[p.pack].base; p.color = 0; renewed.push(p.name); n++; }
+    if (n) { store.save(); setTimeout(tellRenewed, 1500); }
+    return n;
+}
+function tellRenewed() { if (!renewed.length || !ui) { if (renewed.length) setTimeout(tellRenewed, 1500); return; } const names = [...new Set(renewed.splice(0))]; toastr.info(`${names.slice(0, 4).join(' ')}${names.length > 4 ? ` และอีก ${names.length - 4} ตัว` : ''} ได้รูปใหม่แบบสติกเกอร์แล้ว ชื่อ ของแต่งตัว และความทรงจำยังอยู่ครบ`, 'เลี้ยงน้องด้วยกัน', { timeOut: 12000, extendedTimeOut: 6000 }); ui.refresh(); }
+const petsOf = (owner) => (modernize(), owner ? Object.values(data.pets).filter(p => p.owner === owner).sort((a, b) => a.adoptedAt - b.adoptedAt) : []);
 /** ตัวที่เลือกอยู่มาก่อน */
 function petsHere() { const o = ownerKey(), l = petsOf(o), a = l.find(p => p.id === data.active[o]) || l[0]; return a ? [a, ...l.filter(p => p !== a)] : []; }
 /** กระเป๋าเหรียญใช้ร่วมกันในบ้าน อยู่กับตัวที่เลือก */
@@ -232,7 +241,7 @@ const app = {
     },
     /** ทุกตัวที่เลี้ยงอยู่ ค่าสถานะคิดถึงเวลานี้แต่ไม่บันทึก */
     allPets() {
-        const c = ctx(), here = ownerKey();
+        modernize(); const c = ctx(), here = ownerKey();
         return Object.values(data.pets).map((real) => {
             const pet = copy(real), w = pet.with || {}, own = pet.owner === here;
             if (!own) G.tick(pet, { helper: settings.helper ? w.char || '' : '', silent: true });

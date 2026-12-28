@@ -1,7 +1,7 @@
 // หน้าต่างลอยและทุกอย่างที่ผู้เล่นมองเห็น
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { SPECIES, WEAR, petSVG, wearIcon, TINTS, PACKS, isPack, kindTh, RETIRED, pickPack, favOf, GROUPS, packsOf, FANTASY, isFantasy } = await import(`./pet-art.js${V}`);
+const { SPECIES, WEAR, petSVG, wearIcon, TINTS, PACKS, isPack, kindTh, RETIRED, pickPack, favOf, GROUPS, packsOf, FANTASY, isFantasy, packFor } = await import(`./pet-art.js${V}`);
 const { ROOMS, roomSVG, waySVG, daypart } = await import(`./rooms.js${V}`);
 const { ICON, ITEM, HEART, STAR } = await import(`./icons.js${V}`);
 const G = await import(`./game.js${V}`);
@@ -732,6 +732,7 @@ export function createUI(app) {
         if (way === 'stray' && !draft && offer?.way === 'stray') draft = { ...offer };
         if (way === 'gift' && !draft && offer?.way === 'gift') draft = { ...offer };
         if (way === 'born' && !draft) { const n = app.house()?.nest; if (T.born(app.house())) draft = T.kidOf(n); else { way = ''; adding = false; return app.pet() ? careHTML(app.pet(), who) : ''; } }
+        if (draft && !draft.image && !isPack(draft)) { draft.pack = packFor(draft.species, draft.color); draft.species = PACKS[draft.pack].base; draft.color = 0; } // ข้อเสนอหรือลูกที่ค้างมาจากรุ่นเก่า
         const d = draft, wrap2 = (title, html) => `<div class="adopt">${back(title)}${html}</div>`;
         if (!way) {
             const mv = adding ? [] : app.movable(), old = !adding && app.chatMode() === 'fresh' ? app.sharedPets() : [];
@@ -753,7 +754,7 @@ export function createUI(app) {
             ${d.image ? kind() : d.pack ? '' : `<div class="swatches" style="margin:2px 0">${SPECIES[d.species].colors.map((c, i) => `<button data-color="${i}" style="--c:${c.base};--d:${c.dark}" aria-label="สีที่ ${i + 1}" aria-pressed="${d.color === i}"></button>`).join('')}</div>`}
             <select class="field" data-trait aria-label="นิสัย">${[['', 'นิสัย: ให้รู้เองตอนอยู่ด้วยกัน'], ...Object.entries(G.TRAITS).map(([k, t]) => [k, `นิสัย: ${t.label}`])].map(([k, l]) => `<option value="${k}" ${(d.trait || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
         /** ตัวที่พบหรือถูกยกให้: เห็นว่าเป็นใคร มาในสภาพไหน แล้วตั้งชื่อ */
-        const met = (facts, text) => `<div class="met"><b>${esc(d.image ? d.desc || 'น้องจากรูปของคุณ' : `${SPECIES[d.species].label} ${G.STAGES[G.stageOf({ xp: d.xp || 0 })].label}`)}</b><span>${facts.map(x => `<i>${x}</i>`).join('')}</span>${text ? `<p>${esc(text)}</p>` : ''}</div>
+        const met = (facts, text) => `<div class="met"><b>${esc(d.image ? d.desc || 'น้องจากรูปของคุณ' : `${kindTh(d)} ${G.STAGES[G.stageOf({ xp: d.xp || 0 })].label}`)}</b><span>${facts.map(x => `<i>${x}</i>`).join('')}</span>${text ? `<p>${esc(text)}</p>` : ''}</div>
             ${d.image ? kind() : ''}${naming()}<div class="two">${go()}</div><div class="two"><button class="btn plain" data-do="upload">${d.cutting ? 'กำลังตัด…' : d.image ? 'เปลี่ยนรูป' : 'ใช้รูปของฉันแทน'}</button>${d.t ? '<button class="btn plain" data-do="let-go">ไม่ใช่ตัวนี้</button>' : ''}</div>`;
         const tr = d?.trait ? G.TRAITS[d.trait].label : '';
         if (way === 'shop') return wrap2(W.label, picker4() + naming() + go());

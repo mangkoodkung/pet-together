@@ -2,8 +2,8 @@
 
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { PACKS, isPack, packPose, RETIRED, packsOf, pickPack, GROUPS, kinds, FANTASY, isFantasy } = await import(`./packs.js${V}`);
-export { PACKS, isPack, RETIRED, packsOf, pickPack, GROUPS, kinds, FANTASY, isFantasy };
+const { PACKS, isPack, packPose, RETIRED, packsOf, pickPack, GROUPS, kinds, FANTASY, isFantasy, packFor } = await import(`./packs.js${V}`);
+export { PACKS, isPack, RETIRED, packsOf, pickPack, GROUPS, kinds, FANTASY, isFantasy, packFor };
 /** ของโปรดของน้อง (ชุดสติกเกอร์กำหนดเองได้ ไม่งั้นใช้ของสายพันธุ์) */
 export const favOf = (p) => (!p || p.image ? '' : (isPack(p) && PACKS[p.pack].fav) || SPECIES[p.species]?.fav || '');
 /** คำเรียกน้องเป็นภาษาอังกฤษสำหรับส่งให้โมเดล */
@@ -85,9 +85,6 @@ export const WEAR = {
     santa: { label: 'หมวกซานต้า', slot: 'head', price: 0, from: 'คริสต์มาส', en: 'a Santa hat' },
 };
 
-const INK = '#2A2430';
-const PALE = '#F6E7CF'; // เส้นหน้าบนตัวสีเข้ม
-const isDark = (hex) => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 95; };
 
 /** ชิ้นผ้า: เงาหนาด้านล่าง + ตัวผ้า + รอยเย็บด้านใน */
 function felt(d, fill, edge, cx, cy, s = 0.88, stitch = 'rgba(255,255,255,.55)') {
@@ -98,71 +95,8 @@ function felt(d, fill, edge, cx, cy, s = 0.88, stitch = 'rgba(255,255,255,.55)')
 const ell = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
 const mirror = (svg) => `<g transform="translate(200 0) scale(-1 1)">${svg}</g>`;
 
-function eyes(mood, y, night = false, dx = 21) {
-    const l = 100 - dx, r = 100 + dx;
-    const line = night ? PALE : INK;
-    const st = `fill="none" stroke="${line}" stroke-width="4" stroke-linecap="round"`;
-    if (mood === 'sleep') return `<g ${st}><path d="M${l - 8} ${y}q8 7 16 0"/><path d="M${r - 8} ${y}q8 7 16 0"/></g>`;
-    if (mood === 'happy') return `<g ${st}><path d="M${l - 8} ${y + 4}q8 -11 16 0"/><path d="M${r - 8} ${y + 4}q8 -11 16 0"/></g>`;
-    const eye = (x) => `<g class="eye">${night ? `<ellipse cx="${x}" cy="${y}" rx="10" ry="11.500" fill="${PALE}"/>` : ''}<ellipse cx="${x}" cy="${y}" rx="7" ry="8.6" fill="${INK}"/><circle cx="${x + 2.4}" cy="${y - 3}" r="2.6" fill="#fff"/><circle cx="${x - 2.4}" cy="${y + 3.2}" r="1.3" fill="#fff" opacity=".8"/></g>`;
-    let s = eye(l) + eye(r);
-    if (mood === 'sad') {
-        s += `<g ${st} stroke-width="3"><path d="M${l - 9} ${y - 12}l12 -5"/><path d="M${r + 9} ${y - 12}l-12 -5"/></g>`
-            + `<path d="M${r + 9} ${y + 8}q5 8 0 10q-5 -2 0 -10Z" fill="#8CC6E8"/>`;
-    }
-    return s;
-}
 
-function mouth(mood, y, night = false) {
-    const line = night ? PALE : INK;
-    const st = `fill="none" stroke="${line}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
-    if (mood === 'sad') return `<path d="M94 ${y + 6}q6 -6 12 0" ${st}/>`;
-    if (mood === 'eat' || mood === 'happy') return `<path d="M91 ${y + 1}q9 3 18 0q-1 13 -9 13t-9 -13Z" fill="#8E2F45" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M95.500 ${y + 10}q4.500 -4 9 0q-2 4 -4.500 4t-4.500 -4Z" fill="#F08A9B"/>`;
-    return `<path d="M90 ${y + 1}q5 6 10 0q5 6 10 0" ${st}/>`;
-}
-const cheeks = (y, dx, c = '#F08A9B') => `<ellipse cx="${100 - dx}" cy="${y}" rx="7" ry="4.500" fill="${c}" opacity=".55"/><ellipse cx="${100 + dx}" cy="${y}" rx="7" ry="4.500" fill="${c}" opacity=".55"/>`;
 
-const BODY = 'M100 100C132 100 144 134 144 156C144 176 128 184 100 184C72 184 56 176 56 156C56 134 68 100 100 100Z';
-const HEAD = 'M100 46C132 46 150 64 150 88C150 114 128 126 100 126C72 126 50 114 50 88C50 64 68 46 100 46Z';
-
-const paws = (c, e) => felt(ell(82, 178, 14, 8.5), c, e, 82, 178, 0) + felt(ell(118, 178, 14, 8.5), c, e, 118, 178, 0);
-
-function earsFor(sp, c) {
-    if (sp === 'cat') {
-        const e = felt('M54 82C50 60 50 38 55 30Q58 26 64 30C76 38 86 46 94 54Z', c.base, c.dark, 68, 56, 0) + `<path d="M61 62C59 50 59 44 61 41C68 45 75 50 80 55Z" fill="#E99AA5"/>`;
-        return e + mirror(e);
-    }
-    if (sp === 'fox') {
-        const e = felt('M52 84C44 58 42 34 47 22Q50 16 57 22C72 34 86 44 94 56Z', c.base, c.dark, 64, 52, 0) + `<path d="M43.500 38Q43 28 47 22Q50 16 57 22L68 31Q56 40 43.500 38Z" fill="${c.dark}"/><path d="M58 64C54 54 54 50 55 46C64 46 72 50 78 56Z" fill="${c.light}"/>`;
-        return e + mirror(e);
-    }
-    if (sp === 'bunny') {
-        const e = `<g transform="rotate(-9 78 60)">${felt(ell(77, 28, 13.5, 38), c.base, c.dark, 77, 28, 0)}<ellipse cx="77" cy="30" rx="6.500" ry="27" fill="#F0B3BC"/></g>`;
-        return `<g class="ear">${e}</g>` + mirror(`<g transform="rotate(-13 78 60)">${e}</g>`);
-    }
-    if (sp === 'dragon') {
-        const h = felt('M66 58C58 46 56 34 62 22C70 30 82 40 88 50Z', c.light, c.dark, 70, 42, 0);
-        const f = felt('M54 84C40 82 32 74 28 64C40 62 52 66 60 74Z', c.dark, c.dark, 44, 74, 0);
-        return h + mirror(h) + f + mirror(f) + felt('M90 50Q94 28 100 28Q106 28 110 50Z', c.dark, c.dark, 100, 44, 0);
-    }
-    return '';
-}
-
-function earsFront(sp, c) {
-    if (sp !== 'dog') return '';
-    const e = felt('M66 52C46 50 34 68 34 90C34 106 42 114 50 110C60 104 58 82 72 66Z', c.dark, 'rgba(0,0,0,.28)', 50, 82, 0.8, 'rgba(255,255,255,.35)');
-    return `<g class="ear">${e}</g>` + mirror(e);
-}
-
-function tailFor(sp, c) {
-    const wrap = (s, o) => `<g class="tail" style="transform-origin:${o}">${s}</g>`;
-    if (sp === 'cat') return wrap(`<path d="M136 168C168 172 176 146 162 130C156 122 164 114 170 118" fill="none" stroke="${c.dark}" stroke-width="16" stroke-linecap="round" transform="translate(0 2.600)"/><path d="M136 168C168 172 176 146 162 130C156 122 164 114 170 118" fill="none" stroke="${c.base}" stroke-width="15" stroke-linecap="round"/><path d="M146 168C168 166 170 146 162 132" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.700" stroke-dasharray="4.500 4" stroke-linecap="round"/>`, '138px 168px');
-    if (sp === 'dog') return wrap(felt('M134 164C150 164 164 152 166 136C178 142 176 170 146 178Z', c.base, c.dark, 156, 160, 0), '138px 170px');
-    if (sp === 'bunny') return wrap(felt(ell(145, 164, 15, 14), c.light, c.dark, 145, 164, 0.72, 'rgba(0,0,0,.15)'), '138px 166px');
-    if (sp === 'fox') return wrap(felt('M130 178C156 184 188 172 188 138C188 122 180 112 172 104C172 126 150 132 138 152Z', c.base, c.dark, 162, 148, 0.8) + `<path d="M188 138C188 122 180 112 172 104C171.500 114 167 121 160 127Q176 124 188 138Z" fill="${c.light}"/>`, '136px 172px');
-    if (sp === 'dragon') return wrap(felt('M130 180C156 184 174 170 172 146L184 146L168 122L154 146L162 146C160 160 146 164 134 160Z', c.base, c.dark, 156, 160, 0), '136px 170px');
-    return '';
-}
 
 function wearHead(id, y) {
     // y = ตำแหน่งยอดหัว
@@ -284,13 +218,12 @@ const STAGE = [{ all: 0.74, body: 0.74 }, { all: 0.88, body: 0.88 }, { all: 1, b
  */
 export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null, pack = '' }) {
     const tn = (id, art) => (tint && typeof tint === 'object' && id ? tintArt(art, id, tint[id]) : art), wHead = (id, y) => tn(id, wearHead(id, y)), wFace = (id, y) => tn(id, wearFace(id, y)), wNeck = (id, y) => tn(id, wearNeck(id, y)), wBack = (id) => tn(id, wearBack(id));
-    const sp = SPECIES[species] || SPECIES.cat;
-    const c = sp.colors[color] || sp.colors[0];
     const st = STAGE[stage] || STAGE[2];
+    if (!isPack({ pack })) pack = packFor(species, color); // น้องแบบวาดรุ่นเก่า: ใช้ชุดสติกเกอร์ที่ใกล้ที่สุดแทน
     let inner;
     wear = wear && typeof wear === 'object' ? wear : {};
 
-    if (isPack({ pack })) {
+    {
         // น้องชุดสติกเกอร์: รูปอยู่กลาง ของด้านหลังอยู่ใต้รูป ของที่หัว หน้า คอ อยู่บนรูป วางตามจุดของรูปนั้น
         const a = packPose(pack, stage, mood), k = a.unit, hid = a.hide || [], on = (slot) => (wear[slot] && !hid.includes(slot) ? wear[slot] : '');
         const at = ([x, y], sc, r, ox, oy, art) => (art ? `<g transform="translate(${x} ${y}) rotate(${r}) scale(${sc}) translate(${-ox} ${-oy})">${art}</g>` : '');
@@ -299,44 +232,6 @@ export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = 
         // ขอบขาวรอบของที่ยื่นพ้นตัว ให้กลืนกับขอบสติกเกอร์ของรูป
         const halo = back || front ? `<filter id="pk-halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="9"/><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><g filter="url(#pk-halo)">${back}${front}</g>` : '';
         inner = `<g class="squish"><g transform="translate(${(100 - a.w * k / 2).toFixed(2)} ${(186 - a.h * k).toFixed(2)}) scale(${k.toFixed(4)})">${halo}${back}<image href="${a.url}" x="0" y="0" width="${a.w}" height="${a.h}" preserveAspectRatio="none"/>${front}</g>${dirty ? dirt : ''}</g>`;
-    } else
-
-    if (species === 'slime') {
-        const blob = 'M100 70C112 70 116 82 126 92C148 112 162 136 160 160C158 178 138 184 100 184C62 184 42 178 40 160C38 136 52 112 74 92C84 82 88 70 100 70Z';
-        inner = `<g class="squish"><g transform="translate(100 150) scale(1.320 1.100) translate(-100 -150)">${wBack(wear.back)}</g>${felt(blob, c.base, c.dark, 100, 134, 0.88)}
-            <path d="M66 118C58 128 54 140 55 150" fill="none" stroke="${c.light}" stroke-width="8" stroke-linecap="round"/><circle cx="72" cy="108" r="4.500" fill="${c.light}"/>
-            ${dirty ? `<g transform="translate(0 6)">${dirt.replace(/<ellipse cx="(66|128)" cy="(78|68)"[^>]*>/g, '')}</g>` : ''}${eyes(mood, 136)}${mouth(mood, 148)}${cheeks(150, 38, c.dark)}
-            ${wFace(wear.face, 136)}${wNeck(wear.neck, 170)}${wHead(wear.head, 88)}</g>`;
-    } else {
-        const dy = (1 - st.body) * 62;
-        const night = isDark(c.base);
-        const headExtra = {
-            cat: `<g stroke="${night ? PALE : INK}" stroke-width="2" stroke-linecap="round" opacity=".45"><path d="M58 98l-18 -3M58 104l-17 4M142 98l18 -3M142 104l17 4"/></g><path d="M100 50v12M88 52l2 9M112 52l-2 9" stroke="${c.dark}" stroke-width="4.500" stroke-linecap="round" opacity=".75"/>`,
-            dog: `<path d="${ell(100, 107, 24, 16)}" fill="${c.light}"/>`,
-            bunny: '',
-            fox: `<path d="M50.500 92C62 88 78 92 88 100Q96 106 100 98Q104 106 112 100C122 92 138 88 149.500 92C147 115 126 126 100 126C74 126 53 115 50.500 92Z" fill="${c.light}"/>`,
-            dragon: `<path d="${ell(100, 108, 25, 14)}" fill="${c.light}"/><circle cx="94" cy="100" r="1.900" fill="${INK}"/><circle cx="106" cy="100" r="1.900" fill="${INK}"/>`,
-        }[species];
-        const nose = { cat: '#D96C7F', bunny: '#D96C7F', dog: INK, fox: INK }[species];
-        const noseSvg = nose ? `<path d="M${species === 'dog' ? 92 : 94.5} 97Q100 94 ${species === 'dog' ? 108 : 105.5} 97Q104 104 100 104.500Q96 104 ${species === 'dog' ? 92 : 94.5} 97Z" fill="${nose}"/>` : '';
-        const wing = species === 'dragon' ? (() => { const w = felt('M66 134C44 128 26 112 20 92C32 96 36 94 40 88C48 96 54 96 60 92C64 108 70 120 78 128Z', c.light, c.dark, 50, 112, 0); return `<g class="wing">${w}</g>` + mirror(w); })() : '';
-        const belly = species === 'dragon'
-            ? `<path d="${ell(100, 154, 25, 25)}" fill="${c.light}"/><path d="M79 146q21 8 42 0M76 156q24 9 48 0M80 167q20 7 40 0" stroke="${c.dark}" stroke-width="1.800" fill="none" opacity=".45"/>`
-            : `<path d="${ell(100, 153, 25, 25)}" fill="${c.light}"/>`;
-        inner = `
-            <g transform="translate(100 184) scale(${st.body}) translate(-100 -184)">
-                ${wBack(wear.back)}${tailFor(species, c)}${wing}
-                ${felt(BODY, c.base, c.dark, 100, 144, 0.88)}${belly}
-                ${paws(species === 'fox' ? c.dark : c.base, c.dark)}
-            </g>
-            <g transform="translate(0 ${dy})"><g class="head">
-                ${earsFor(species, c)}
-                ${felt(HEAD, c.base, c.dark, 100, 86, 0.9)}
-                ${headExtra}${earsFront(species, c)}
-                ${cheeks(103, 34)}${eyes(mood, 86, night)}${noseSvg}${mouth(mood, 105, night && (species === 'cat' || species === 'bunny'))}
-                ${wFace(wear.face, 86)}${wHead(wear.head, 52)}
-            </g>${wNeck(wear.neck, 128)}</g>
-            ${dirty ? dirt : ''}`;
     }
     return `<svg class="pet-svg" viewBox="0 -14 200 214" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="100" cy="186" rx="${54 * st.all}" ry="7" fill="#1B1722" opacity=".22"/><g transform="translate(100 186) scale(${st.all}) translate(-100 -186)">${inner}</g></svg>`;
 }

@@ -1311,6 +1311,9 @@ const SPECIES_IDS = ['cat', 'dog', 'bunny', 'fox', 'dragon', 'slime'];
 export const FANTASY = ['dragon', 'slime', 'fantasy'];
 export const isFantasy = (p) => !!p && !p.image && (isPack(p) ? FANTASY.includes(PACKS[p.pack].group) : FANTASY.includes(p.species));
 export const kinds = (fantasy = true) => [...SPECIES_IDS.filter(id => !RETIRED.includes(id) || packsOf(id).length), ...Object.keys(GROUPS).filter(g => !SPECIES_IDS.includes(g) && packsOf(g).length)].filter(k => fantasy || !FANTASY.includes(k));
+/** น้องแบบวาดรุ่นเก่า (สายพันธุ์ + ลำดับสี) ถูกแทนด้วยชุดสติกเกอร์ที่ใกล้ที่สุด รูปวาดไม่มีแล้วตั้งแต่รุ่น 2.21.0 */
+const LEGACY = { cat: ['tabby', 'scottish', 'blackcat', 'persian'], dog: ['shiba', 'golden', 'dachshund', 'husky'], bunny: ['rabbit', 'lop', 'rabbit', 'rabbit'], fox: ['redfox', 'fennec', 'redfox', 'redfox'], dragon: ['dragon'], slime: ['slime'] };
+export const packFor = (species, color = 0) => { const l = LEGACY[species] || LEGACY.cat; return l[color] || l[0]; };
 export const isPack = (p) => !!p && typeof p.pack === 'string' && Object.hasOwn(PACKS, p.pack);
 /** วัยที่จะใช้รูป: วัยตัวเองก่อน แล้ววัยเด็กกว่าที่ใกล้สุด แล้วค่อยวัยโตกว่า */
 export const packStage = (id, stage) => [stage, ...[2, 1, 0].filter(s => s < stage), ...[0, 1, 2].filter(s => s > stage)].find(s => PACKS[id].stages[s]) ?? 0;
