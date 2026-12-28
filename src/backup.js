@@ -86,6 +86,15 @@ export function cleanHome(raw) {
         if (letter || f) out.recap[k] = { t: time(v.t), ...(letter ? { letter } : {}), ...(f ? { frozen: { ...Object.fromEntries(['days', 'dates', 'photos', 'notes', 'fests', 'visits'].map(n => [n, Math.round(num(f[n], 0, 1e6, 0))])), born: names(f.born), came: names(f.came), best: list(f.best, 3).map(b => ({ t: time(b.t), text: str(b.text, 200) })).filter(b => b.text) } } : {}) };
     }
     out.done = (Array.isArray(h.done) ? h.done : []).filter(x => typeof x === 'string' && x.length < 320).slice(-200); out.owned = [...new Set((Array.isArray(h.owned) ? h.owned : []).filter(k => has(H.DECOR, k)))];
+    // งานของตัวละครและข้อความในมือถือ
+    { const w = obj(h.work), mins = (x, d) => (Number.isInteger(x) && x >= 0 && x < 1440 ? x : d), far = now + 2 * 86400e3, tm = (x) => num(x, 0, far, 0), wid = (x) => str(x, 24).replace(/[^\w-]/g, '');
+        if (Object.keys(w).length) { const o = out.work = { on: w.on === true, s: mins(w.s, 540), e: mins(w.e, 1080), days: (Array.isArray(w.days) ? w.days : [1, 2, 3, 4, 5]).filter(d => Number.isInteger(d) && d >= 0 && d <= 6).slice(0, 7), since: tm(w.since) };
+            if (obj(w.out).from > 0 && w.out.until > w.out.from) o.out = { from: tm(w.out.from), until: tm(w.out.until) }; if (wid(obj(w.cut).id)) o.cut = { id: wid(w.cut.id), t: tm(w.cut.t) };
+            if (wid(obj(w.sent).id)) o.sent = { id: wid(w.sent.id), k: (Array.isArray(w.sent.k) ? w.sent.k : []).filter(k => ['go', 'arrive', 'lunch', 'news', 'leave'].includes(k)) };
+            if (wid(obj(w.miss).id)) o.miss = { id: wid(w.miss.id), v: Math.round(num(w.miss.v, 0, 20, 0)), pet: str(w.miss.pet, 24), told: w.miss.told === true }; if (wid(w.backId)) o.backId = wid(w.backId);
+            if (wid(obj(w.back).id)) o.back = { id: wid(w.back.id), t: tm(w.back.t), from: tm(w.back.from), gift: ['treat', 'toy'].includes(w.back.gift) ? w.back.gift : '' }; }
+        const ph = list(h.phone, 80).map(m => { const pc = obj(m.pic); return { id: sid(m.id), t: tm(m.t), by: m.by === 'u' ? 'u' : 'c', text: str(m.text, 400), ...(m.ai ? { ai: 1 } : {}), ...(m.pic ? { pic: { pack: str(pc.pack, 24).replace(/[^\w-]/g, ''), species: has(SPECIES, pc.species) ? pc.species : 'cat', color: Math.round(num(pc.color, 0, 9, 0)), stage: Math.round(num(pc.stage, 0, 2, 0)), mood: ['normal', 'happy', 'sad', 'sleep'].includes(pc.mood) ? pc.mood : 'normal' } } : {}) }; }).filter(m => m.text || m.pic);
+        if (ph.length) out.phone = ph; if (h.phoneSeen > 0) out.phoneSeen = tm(h.phoneSeen); }
     for (const k of ['am', 'pm']) { const r = obj(obj(h.routine)[k]); if (day(r.day)) out.routine[k] = { day: r.day, n: Math.round(num(r.n, 1, 1e5)), pick: str(r.pick, 12) }; }
     for (const k of ['photo', ...Object.keys(ROOMS)]) { const l = list(obj(h.decor)[k], H.MAX_ITEMS).filter(i => has(H.DECOR, i.k)).map(i => H.clampItem({ id: sid(i.id), k: i.k, x: num(i.x, 0, 400), y: num(i.y, 0, 260), s: num(i.s, .5, 1.8, 1), f: i.f ? 1 : 0 })); if (l.length) out.decor[k] = l; }
     return out;

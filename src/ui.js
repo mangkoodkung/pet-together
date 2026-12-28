@@ -315,7 +315,7 @@ export function createUI(app) {
         app.tick();
         const no = G.blocked(pet, act, item);
         if (no) { flash(no); refresh(); return; }
-        const who = app.who(), both = set().together;
+        const who = app.who(), both = set().together && !home.away();
         const fav = favOf(pet);
         const quiet = act === 'stroke' && Date.now() - pet.lastStroke < 60e3;
         const r = G.apply(pet, act, item, { by: both ? 'both' : 'user', charName: who.nick, fav });
@@ -425,10 +425,10 @@ export function createUI(app) {
         else html = `<p class="note">${pet ? `ลองป้อนหรือเล่นกับ${nm(pet.name)}ดูสิ` : `จะรับน้องมาเลี้ยงกับ${nm(who.nick)}จากไหนดี`}</p>`;
         const face = who.avatar ? `<img src="${esc(who.avatar)}" alt="">` : `<span class="init">${esc(who.nick[0] || '?')}</span>`;
         const swap = who.members?.length > 1;
-        const key = who.nick + who.avatar + swap;
+        const gone = pet ? home.away() : null, key = who.nick + who.avatar + swap + (gone ? gone.back : '');
         if (say.dataset.k !== key) {
             say.dataset.k = key;
-            say.innerHTML = `<div class="face ${swap ? 'swap' : ''}"><${swap ? 'button data-do="swap" title="เปลี่ยนคนเลี้ยง" aria-label="เปลี่ยนคนเลี้ยง"' : 'span'} class="frame">${face}</${swap ? 'button' : 'span'}></div><div class="col"><div class="nm"><span>${esc(who.nick)}</span><b class="tools"></b></div><div class="txt" aria-live="polite"></div></div>`;
+            say.innerHTML = `<div class="face ${swap ? 'swap' : ''}"><${swap ? 'button data-do="swap" title="เปลี่ยนคนเลี้ยง" aria-label="เปลี่ยนคนเลี้ยง"' : 'span'} class="frame">${face}</${swap ? 'button' : 'span'}></div><div class="col"><div class="nm"><span>${esc(who.nick)}</span>${gone ? `<i class="atwork">ไปทำงาน กลับราว ${gone.back}</i>` : ''}<b class="tools"></b></div><div class="txt" aria-live="polite"></div></div>`;
             const img = say.querySelector('img'); if (img) img.onerror = () => { img.outerHTML = `<span class="init">${esc(who.nick[0] || '?')}</span>`; };
         }
         const txt = say.querySelector('.txt'); if (txt.innerHTML !== html) txt.innerHTML = html;
@@ -526,10 +526,10 @@ export function createUI(app) {
             : home.urgent() ? home.banners(who) : ev ? `<div class="ev"><p>${esc(ev.text)}</p><div class="two"><button class="btn berry" data-ev="a">${esc(ev.a)}</button><button class="btn plain" data-ev="b">${esc(ev.b)}</button></div></div>` : '';
         const of = !banner && app.offer(), mine = !banner && !of ? home.banners(who) : '', extra = of ? `<div class="ev"><p>${esc(O.headline(of, who))}</p><div class="two"><button class="btn berry" data-do="see-offer">ไปดู</button><button class="btn plain" data-do="let-go">ไว้ก่อน</button></div></div>` : '';
         const waiting = app.pets().flatMap(p => p.pending || []);
-        const wish = X.wishOf(pet), hint = pet.asleep ? `กำลังหลับ ${X.dreamOf(pet)}` : wish.done ? '' : `วันนี้${pet.name}${wish.th.replace('{c}', who.nick)}`;
+        const wish = X.wishOf(pet), gone = home.away(), lonely = home.missing(), hint = pet.asleep ? `กำลังหลับ ${X.dreamOf(pet)}` : lonely && !lonely.told ? `${pet.name}${lonely.th.replace('{c}', who.nick)}` : wish.done ? '' : `วันนี้${pet.name}${wish.th.replace('{c}', who.nick)}`;
         return `${banner}${extra}${mine}${hint ? `<p class="wishline">${esc(G.space(hint))}</p>` : ''}<div class="stats">${Object.entries(G.STATS).map(([k, l]) => `<div class="stat" data-k="${k}"><span>${l}</span><div class="yarn" role="meter" aria-label="${l}" aria-valuemin="0" aria-valuemax="100"><i style="--c:${STAT_COLOR[k]};width:${pet.stats[k]}%"></i></div></div>`).join('')}</div>
             <div class="acts">${ACTS.map(([id, l, c, d]) => { const w = id === 'sleep' && pet.asleep; return `<button class="act" data-act="${w ? 'wake' : id}" style="--c:${c};--d:${d}" ${pet.asleep && !w && id !== 'stroke' ? 'disabled' : ''}>${w ? ICON.wake : ICON[id]}${w ? 'ปลุก' : l}</button>`; }).join('')}</div>
-            <div class="duo"><label class="switch" title="${inChat() ? 'เปิดไว้ บทในแชทจะเล่าว่าทำด้วยกันสองคน' : 'เปิดไว้ ตัวละครจะร่วมทำและพูดตอบทุกครั้ง (ใช้โทเคน)'}"><input type="checkbox" data-set="together" ${set().together ? 'checked' : ''}><span>ทำด้วยกัน</span></label><button class="btn" data-do="care" data-busy>ฝาก${nm(who.nick)}ดูแล</button></div>
+            <div class="duo"><label class="switch" title="${inChat() ? 'เปิดไว้ บทในแชทจะเล่าว่าทำด้วยกันสองคน' : 'เปิดไว้ ตัวละครจะร่วมทำและพูดตอบทุกครั้ง (ใช้โทเคน)'}"><input type="checkbox" data-set="together" ${set().together && !gone ? 'checked' : ''} ${gone ? 'disabled' : ''}><span>ทำด้วยกัน</span></label>${gone ? `<button class="btn" data-do="phone">ทักหา${nm(who.nick)}${home.unread() ? ` ${home.unread()} ข้อความใหม่` : ''}</button>` : `<button class="btn" data-do="care" data-busy>ฝาก${nm(who.nick)}ดูแล</button>`}</div>
             ${inChat() ? `<div class="pend">${waiting.length ? `<span>${esc(G.space(`รอเล่า: ${waiting.map(e => e.th).join(', ')}`))}</span><button class="iconbtn" data-do="clear-pending" title="ล้างรายการ" aria-label="ล้างรายการที่รอเล่า">${ICON.close}</button>` : '<span>ดูแลน้องกี่อย่างก็ได้ แล้วให้เล่ารวมทีเดียว</span>'}</div>
             <form class="talk chat"><input type="text" name="t" maxlength="2000" autocomplete="off" placeholder="พูดหรือทำอะไรเพิ่มไหม" aria-label="ข้อความเพิ่มเติม ไม่ใส่ก็ได้"><button data-busy>เล่าต่อในแชท</button></form>`
             : `<form class="talk"><input type="text" name="t" maxlength="500" autocomplete="off" placeholder="คุยเรื่อง${nm(pet.name)}…" aria-label="คุยกับ${nm(who.nick)}เรื่อง${nm(pet.name)}"><button data-busy aria-label="ส่ง">${ICON.send}</button></form>`}`;
@@ -866,7 +866,9 @@ export function createUI(app) {
         retry() { const j = failed?.job; if (!j) return; failed = null; jobs.unshift(j); renderSay(); flush(); },
         reroll,
         swap() { app.nextPartner(); render(); },
+        phone() { tab = 'home'; picker = guide = ''; home.go('phone'); render(); },
         care() {
+            if (home.away()) { flash(`${app.who().nick}ไปทำงานอยู่`); return; }
             if (!inChat()) { tell('', { kind: 'care', now: true }); refresh(); return; }
             app.tick();
             const pet = app.pet(), who = app.who(), [act, item] = G.neediest(pet), r = G.apply(pet, act, item, { by: 'char', charName: who.nick });
