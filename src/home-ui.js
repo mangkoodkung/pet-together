@@ -26,7 +26,7 @@ const thDate = (t, o = { day: 'numeric', month: 'short', year: '2-digit' }) => n
 /** u = เครื่องมือจากหน้าต่างหลัก */
 export function createHome(u) {
     let cookSel = []; // วัตถุดิบที่เลือกไว้ในครัวของน้อง
-    let toEnd = false, lastSync = 0, wipe = false, smsAgain = false, smsMark = '', smsTimer = 0;
+    let toEnd = false, lastSync = 0, wipe = false, smsAgain = false, smsMark = '', smsTimer = 0, selMsg = '', tray = false;
     const autoSms = () => app.settings.phoneAuto !== false; // ส่งข้อความแล้วให้โมเดลตอบเลย
     const viaChat = () => app.settings.phoneWhere === 'chat'; // เล่นมือถือในแชทหลัก: ข้อความเข้าแชท ตัวละครเขียนต่อเป็นบท // มือถือ: เลื่อนไปข้อความล่าสุด และเวลาที่ตรวจข้อความครั้งก่อน
     const { app, esc, nm } = u;
@@ -51,7 +51,7 @@ export function createHome(u) {
     /** เรื่องที่รอคำตอบ: ลูกเกิด แฟนชวน เพื่อนมา  all = ทุกเรื่อง ไม่งั้นเอาเรื่องแรก */
     function banners(who, all = false) {
         const h = home(); if (!h) return ''; const out = [], a = T.askView(h, app.pets(), who), g = T.guestOf(h), two = (x) => `<div class="two">${x}</div>`, btn = (k, l, c = 'berry', v = '') => `<button class="btn ${c}" data-h="${k}" ${v ? `data-v="${v}"` : ''}>${esc(l)}</button>`;
-        const bv = W.backView(h, app.pets()); if (bv) out.push(`<div class="ev"><p>${nm(who.nick)}กลับถึงบ้านแล้ว</p><p class="muted" style="font-weight:500">ไปทำงานมา ${bv.hours} ชั่วโมง${bv.n ? ` ระหว่างนั้นคุณดูแล${nm(H.andTh(app.pets().map(p => p.name)))} ${bv.n} ครั้ง` : ''}</p>${two(btn('work-hi', 'ออกไปรับ'))}</div>`);
+        const bv = W.backView(h, app.pets()); if (bv) out.push(`<div class="ev"><p>${nm(who.nick)}กลับถึงบ้านแล้ว</p><p class="muted" style="font-weight:500">ไปทำงานมา ${bv.hours} ชั่วโมง${bv.pay ? ` ได้ค่าแรง ${bv.pay} เหรียญ` : ''}${bv.n ? ` ระหว่างนั้นคุณดูแล${nm(H.andTh(app.pets().map(p => p.name)))} ${bv.n} ครั้ง` : ''}${W.errandOf(h) ? ` มีของที่ฝากซื้อติดมือมาด้วย` : ''}</p>${two(btn('work-hi', 'ออกไปรับ'))}</div>`);
         if (T.born(h)) out.push(`<div class="ev"><p>ลูกของ${nm(h.nest.an)}กับ${nm(h.nest.bn)}ลืมตาดูโลกแล้ว</p>${two(btn('meet', 'ไปรับขวัญ'))}</div>`);
         if (a) out.push(`<div class="ev ask"><p>${esc(a.th)}</p>${two(btn('inv-yes', a.yes) + (a.no ? btn('inv-no', a.no, 'plain') : ''))}</div>`);
         if (g && !g.did) { const f = T.FRIENDS[g.k]; out.push(`<div class="ev"><p>${esc(f.name)}จาก${esc(f.owner)}มาเที่ยวบ้าน</p>${two(Object.entries(T.PLAYS).map(([k, p]) => btn('play', p.label, 'plain', k)).join(''))}</div>`); }
@@ -72,7 +72,7 @@ export function createHome(u) {
         const pend = u.inChat() && app.pets().some(p => p.pending?.length);
         const left = S.countdown(), d = new Date(), wy = +defKey('year');
         const seenDays = app.settings.days_seen || [], lim = limited().filter(x => !seenDays.includes(x.key)).map(x => `<div class="ev frm"><p>กรอบรูป${esc(x.label)} ใช้ได้ถึง ${thDate(x.until, { day: 'numeric', month: 'short' })}</p><div class="two"><button class="btn berry" data-h="frame-go" data-v="${x.id}">ไปถ่ายรูป</button><button class="btn plain" data-h="frame-skip" data-v="${esc(x.key)}">ไว้ก่อน</button></div></div>`).join('');
-        return `${sit ? `<div class="ev"><p>${esc(G.space(`ฝาก${who.nick}ดูแล${H.andTh(app.pets().map(p => p.name))}อยู่ ${Math.max(1, Math.round((Date.now() - sit.t) / 3600e3))} ชั่วโมงแล้ว`))}</p><button class="btn berry" data-h="sit-end">กลับมาแล้ว</button></div>` : ''}${banners(who, true)}${lim}${left > 0 ? '<div class="ev"><p>คืนนี้นับถอยหลังเข้าปีใหม่ด้วยกันนะ เปิดหน้าต่างนี้ไว้ตอนเที่ยงคืน</p></div>' : ''}${cel.map(celHTML).join('')}
+        return `${sit ? `<div class="ev"><p>${esc(G.space(`ฝาก${who.nick}ดูแล${H.andTh(app.pets().map(p => p.name))}อยู่ ${Math.max(1, Math.round((Date.now() - sit.t) / 3600e3))} ชั่วโมงแล้ว`))}</p><div class="two"><button class="btn berry" data-h="sit-end">กลับมาแล้ว</button><button class="btn plain" data-h="go" data-v="cam">ดูกล้องที่บ้าน</button></div></div>` : ''}${banners(who, true)}${lim}${left > 0 ? '<div class="ev"><p>คืนนี้นับถอยหลังเข้าปีใหม่ด้วยกันนะ เปิดหน้าต่างนี้ไว้ตอนเที่ยงคืน</p></div>' : ''}${cel.map(celHTML).join('')}
             ${W.backView(h, app.pets()) ? banners(who) : ''}${h.date ? `<div class="ev"><p>กำลังอยู่ที่${H.PLACES[h.date.place]?.label || ''}</p><button class="btn berry" data-h="go" data-v="date">ไปต่อ</button></div>` : ''}
             <div class="fridge"><i class="hd"></i><div class="door">
                 ${h.mail ? `<button class="slip fold" data-h="mail" style="--pp:#fffaf0;--r:-2deg" ${busy ? 'disabled' : ''}><i class="mg"></i><span>${busy ? thinking : `<b>ถึง${nm(who.user)}</b>${nm(who.nick)}แปะโน้ตไว้ แตะเพื่อเปิดอ่าน`}</span></button>` : ''}
@@ -92,11 +92,13 @@ export function createHome(u) {
                 ${tile('book', bookIcon(h.book?.cover), 'สมุดความทรงจำ', 'เรื่องของเราเรียงเป็นเล่ม')}
                 ${tile('friends', friendsIcon(), 'เพื่อนและครอบครัว', h.nest ? (T.born(h) ? 'ลูกเกิดแล้ว' : 'กำลังรอลูกน้อย') : T.guestOf(h) ? `${T.FRIENDS[T.guestOf(h).k].name}มาเที่ยว` : 'ชวนเพื่อนมาเล่น ทำรัง')}
                 ${tile('phone', phoneIcon(), `มือถือ`, W.unread(h) ? `${W.unread(h)} ข้อความใหม่จาก${nm(who.nick)}` : aw ? `${nm(who.nick)}ไปทำงานอยู่` : `แชทกับ${nm(who.nick)}`)}
+                ${tile('feed', feedIcon(), `ไทม์ไลน์ของ${nm(pet.name)}`, 'รูป วันสำคัญ และเรื่องเด่นของน้อง')}
                 ${tile('petbook', A.dateSVG('groom'), `สมุดของ${nm(pet.name)}`, 'หมอ ส่วนสูง รอยเท้า ท่าที่ทำเป็น')}
                 ${tile('goals', A.dateSVG('camp'), 'อยากทำด้วยกัน', `ทำแล้ว ${gd} จาก ${Object.keys(C.GOALS).length} ข้อ`)}
                 ${tile('journal', leafIcon(), `ไดอารี่ของ${nm(who.nick)}`, h.journal?.length ? `เขียนไว้ ${h.journal.length} หน้า` : 'ให้เขียนถึงวันนี้')}
                 ${tile('recap', recapIcon(wy, h.book?.cover), 'สรุปของเรา', d.getMonth() === 11 && d.getDate() >= 20 ? `ปี ${wy + 543} ใกล้จบแล้ว` : wy < d.getFullYear() ? `ปี ${wy + 543} จบแล้ว มาดูกัน` : 'รายปีและรายเดือน')}</div>`;
     }
+    const feedIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#F7E3EA"/><g transform="rotate(4 100 40)"><rect x="62" y="4" width="76" height="84" rx="7" fill="#FFFDF6"/><circle cx="75" cy="16" r="6" fill="#F2A65A"/><rect x="85" y="12" width="34" height="7" rx="3.500" fill="#E6DFD2"/><rect x="69" y="27" width="62" height="34" rx="4" fill="#BEE0F7"/><path d="M76 71c-3-2.500-5-4.300-5-6.600a2.900 2.900 0 0 1 5-1.900a2.900 2.900 0 0 1 5 1.900c0 2.300-2 4.100-5 6.600Z" fill="#E0607F"/></g></svg>`;
     const phoneIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#DCE9F2"/><g transform="rotate(-8 100 40)"><rect x="70" y="-6" width="62" height="100" rx="10" fill="#3A3340"/><rect x="75" y="2" width="52" height="86" rx="5" fill="#FFFDF6"/><rect x="80" y="10" width="30" height="11" rx="5.500" fill="#E6DFD2"/><rect x="92" y="26" width="30" height="11" rx="5.500" fill="#8FC6A4"/><rect x="80" y="42" width="24" height="11" rx="5.500" fill="#E6DFD2"/><rect x="98" y="58" width="24" height="11" rx="5.500" fill="#8FC6A4"/></g></svg>`;
     const small = (f, x, y, w) => petSVG({ species: f.species, color: f.color, stage: 2, wear: f.wear, mood: 'happy' }).replace('<svg class="pet-svg"', `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.07}"`);
     const friendsIcon = () => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${roomSVG('garden', 'day')}${small(T.FRIENDS.ginger, 60, 92, 150)}${small(T.FRIENDS.taro, 190, 92, 150)}</svg>`;
@@ -172,22 +174,28 @@ export function createHome(u) {
     function phoneBits(pet, who) {
         const h = home(), aw = W.away(h), list = Array.isArray(h.phone) ? h.phone : [], nick = nm(who.nick), chat = viaChat(), auto = chat || autoSms(), miss = W.missOf(h), lastMe = list.findLastIndex(m => m.by === 'u'); let day = '';
         const face = who.avatar ? `<img src="${esc(who.avatar)}" alt="">` : `<span>${esc(who.nick[0] || '?')}</span>`, dayOf = (m) => thDate(m.t, { day: 'numeric', month: 'short' });
+        const art = (p) => petSVG({ species: p.species, color: p.color, pack: p.pack, stage: p.stage, mood: p.mood, bare: true });
         const bubble = (m, i) => { const d = dayOf(m), sep = d !== day ? `<p class="smsday">${d}</p>` : '', me = m.by === 'u', prev = list[i - 1], next = list[i + 1], first = !prev || prev.by !== m.by || dayOf(prev) !== d, last = !next || next.by !== m.by || dayOf(next) !== d; day = d;
-            const seen = me && i === lastMe ? `${i < list.length - 1 || busy === 'sms' ? 'อ่านแล้ว' : 'ส่งแล้ว'} ` : '';
-            return `${sep}<div class="b ${me ? 'me' : 'them'} ${first ? 'first' : ''} ${last ? 'last' : ''}">${me ? '' : `<i class="av">${last ? face : ''}</i>`}${m.pic ? `<span class="shot">${petSVG({ species: m.pic.species, color: m.pic.color, pack: m.pic.pack, stage: m.pic.stage, mood: m.pic.mood, bare: true })}</span>` : `<span class="bb">${esc(m.text)}</span>`}</div>${last ? `<p class="bt ${me ? 'me' : 'them'}">${seen}${W.hm(m.t)}</p>` : ''}`; };
-        const tips = [...(aw && miss && miss.id === aw.id && !miss.told ? ['door'] : []), ...(auto ? [] : W.quickKeys(h).filter(k => k !== 'door' && k !== 'pic'))];
+            const seen = me && i === lastMe ? `${i < list.length - 1 || busy === 'sms' ? 'อ่านแล้ว' : 'ส่งแล้ว'} ` : '', mark = `${m.love || m.liked ? `<i class="lv" aria-label="กดใจแล้ว">${HEART}</i>` : ''}${m.kept ? `<i class="kp" aria-label="เก็บเป็นความทรงจำแล้ว">${ICON.pin}</i>` : ''}`;
+            const body = m.stk ? `<button class="stk" data-h="sms-pick" data-v="${esc(m.id)}" aria-label="สติกเกอร์">${art(m.stk)}</button>` : m.pic ? `<button class="shot" data-h="sms-pick" data-v="${esc(m.id)}" aria-label="รูปน้อง">${art(m.pic)}</button>` : `<button class="bb" data-h="sms-pick" data-v="${esc(m.id)}">${esc(m.text)}</button>`;
+            return `${sep}<div class="b ${me ? 'me' : 'them'} ${first ? 'first' : ''} ${last ? 'last' : ''} ${m.id === selMsg ? 'sel' : ''}" data-id="${esc(m.id)}">${me ? '' : `<i class="av">${last ? face : ''}</i>`}<span class="bw">${body}${mark}</span></div>${last ? `<p class="bt ${me ? 'me' : 'them'}">${seen}${W.hm(m.t)}</p>` : ''}`; };
+        const sel = list.find(m => m.id === selMsg), moods = [['happy', 'ดีใจ'], ['normal', 'ปกติ'], ['sad', 'งอน'], ['sleep', 'ง่วง']];
+        const tips = [...(aw && miss && miss.id === aw.id && !miss.told ? [['sms-quick', 'door', W.QUICK.door.label]] : []), ...(aw && !W.errandOf(h) ? [['go', 'errand', 'ฝากซื้อของ']] : []), ...(W.canPick(h) && !pet.asleep ? [['work-pick', '', `พา${nm(pet.name)}ไปรับ`]] : []), ...(auto ? [] : W.quickKeys(h).filter(k => k !== 'door' && k !== 'pic').map(k => ['sms-quick', k, W.QUICK[k].label]))];
         const todo = !busy && (chat ? W.unsent(h).length > 0 : W.owed(h) && (err || !auto));
         return { face, nick, auto, chat,
-            stat: busy === 'sms' ? (chat ? 'กำลังเขียนต่อในแชทหลัก…' : 'กำลังพิมพ์…') : aw ? `อยู่ที่ทำงาน กลับราว ${W.hm(W.eta(aw))}` : 'อยู่บ้าน',
-            list: `${list.length ? list.map(bubble).join('') : `<p class="none">ยังไม่มีข้อความ ทัก${nick}ก่อนได้เลย</p>`}${busy === 'sms' ? `<div class="b them first last"><i class="av">${face}</i><span class="bb">${thinking}</span></div>` : ''}`,
-            tools: `${err ? `<p class="line bad">${esc(err)}</p>` : ''}${todo ? `<button class="btn wide" data-h="sms-ask">${chat ? 'ส่งเข้าแชทหลัก' : err ? 'ลองให้ตอบอีกครั้ง (1 คำขอ)' : `ให้${nick}ตอบ (1 คำขอ)`}</button>` : ''}${tips.length ? `<div class="chips smsq">${tips.map(k => `<button data-h="sms-quick" data-v="${k}">${W.QUICK[k].label}</button>`).join('')}</div>` : ''}`,
+            stat: busy === 'sms' ? (chat ? 'กำลังเขียนต่อในแชทหลัก…' : 'กำลังพิมพ์…') : aw ? `อยู่ที่ทำงาน กลับราว ${W.hm(W.eta(aw))}` : C.sitting(h) ? 'อยู่บ้านกับน้อง (เราออกมาข้างนอก)' : 'อยู่บ้าน',
+            list: `${list.length ? list.map(bubble).join('') : `<p class="none">ยังไม่มีข้อความ ทัก${nick}ก่อนได้เลย</p>`}${busy === 'sms' ? `<div class="b them first last"><i class="av">${face}</i><span class="bw"><span class="bb">${thinking}</span></span></div>` : ''}`,
+            tools: `${err ? `<p class="line bad">${esc(err)}</p>` : ''}${todo ? `<button class="btn wide" data-h="sms-ask">${chat ? 'ส่งเข้าแชทหลัก' : err ? 'ลองให้ตอบอีกครั้ง (1 คำขอ)' : `ให้${nick}ตอบ (1 คำขอ)`}</button>` : ''}`
+                + (sel ? `<div class="smsact" role="group" aria-label="จัดการข้อความ"><button data-h="sms-love" data-v="${esc(sel.id)}">${sel.love ? 'เลิกกดใจ' : 'กดใจ'}</button>${sel.text && !sel.kept ? `<button data-h="sms-keep" data-v="${esc(sel.id)}">เก็บเป็นความทรงจำ</button>` : ''}<button data-h="sms-drop" data-v="${esc(sel.id)}">ลบ</button><button data-h="sms-pick" data-v="">ปิด</button></div>` : '')
+                + (tray ? `<div class="smstray" role="group" aria-label="ส่งรูปหรือสติกเกอร์"><button data-h="sms-quick" data-v="pic"><span>${ICON.look}</span>ถ่ายรูปตอนนี้</button>${moods.map(([k, l]) => `<button data-h="sms-stk" data-v="${k}"><span>${art({ species: pet.species, color: pet.color, pack: pet.pack, stage: G.stageOf(pet), mood: k })}</span>${l}</button>`).join('')}</div>` : '')
+                + (tips.length && !sel && !tray ? `<div class="chips smsq">${tips.map(([k, v, l]) => `<button data-h="${k}" data-v="${v}">${l}</button>`).join('')}</div>` : ''),
             note: chat ? `ข้อความเข้าแชทหลัก ${nick}เขียนต่อเป็นบท แล้วข้อความที่ตอบกลับมาโผล่ที่นี่` : auto ? `${nick}ตอบในมือถือ (ครั้งละ 1 คำขอ) แชทหลักรู้เรื่องที่คุยกันด้วย` : 'ปุ่มสำเร็จรูปไม่ใช้โทเคน พิมพ์เองแล้วกดให้ตอบ (1 คำขอ)' };
     }
     function phonePage(pet, who) {
         const b = phoneBits(pet, who);
         return `<div class="phone"><div class="phead"><button class="iconbtn" data-h="go" data-v="" aria-label="ย้อนกลับ">${ICON.back}</button><i class="av big">${b.face}</i><div class="pn"><b>${b.nick}</b><small class="pstat" aria-live="polite">${b.stat}</small></div><button class="iconbtn" data-h="go" data-v="work" title="ตั้งค่ามือถือ" aria-label="ตั้งค่ามือถือและเวลางาน">${ICON.gear}</button></div>
             <div class="sms" role="log" aria-label="ข้อความ">${b.list}</div><div class="ptools">${b.tools}</div>
-            <div class="smsin"><button class="iconbtn" data-h="sms-quick" data-v="pic" title="ส่งรูป${nm(pet.name)}ตอนนี้" aria-label="ส่งรูปน้องตอนนี้">${ICON.look}</button><input class="field" type="text" data-hin="sms" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="ข้อความ" aria-label="พิมพ์ข้อความถึง${b.nick}" value="${esc(txt.sms || '')}"><button class="iconbtn go" data-h="sms-send" aria-label="ส่ง">${ICON.send}</button></div>
+            <div class="smsin"><button class="iconbtn" data-h="sms-tray" title="ส่งรูปหรือสติกเกอร์ของ${nm(pet.name)}" aria-label="ส่งรูปหรือสติกเกอร์">${ICON.look}</button><input class="field" type="text" data-hin="sms" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="ข้อความ" aria-label="พิมพ์ข้อความถึง${b.nick}" value="${esc(txt.sms || '')}"><button class="iconbtn go" data-h="sms-send" aria-label="ส่ง">${ICON.send}</button></div>
             <div class="smsmode" role="group" aria-label="ตอบที่ไหน"><button data-h="sms-where" data-v="phone" aria-pressed="${!b.chat}">แชทแยกในมือถือ</button><button data-h="sms-where" data-v="chat" aria-pressed="${b.chat}">เล่นในแชทหลัก</button></div><p class="smsnote">${b.note}</p></div>`;
     }
     /** วาดเฉพาะข้อความและแถบเครื่องมือของหน้าแชท ถ้าไม่ได้อยู่หน้าแชทก็วาดทั้งหน้าตามปกติ */
@@ -196,9 +204,43 @@ export function createHome(u) {
         const b = phoneBits(app.pet(), app.who()), l = el.querySelector('.sms'); el.querySelector('.pstat').textContent = b.stat; l.innerHTML = b.list; el.querySelector('.ptools').innerHTML = b.tools; el.querySelector('.smsnote').textContent = b.note; for (const x of el.querySelectorAll('[data-h=sms-where]')) x.setAttribute('aria-pressed', String((x.dataset.v === 'chat') === b.chat)); l.scrollTop = l.scrollHeight;
         if (W.markRead(home())) save(); u.refresh();
     }
+    /** ฝากซื้อของตอนกลับบ้าน: ขนมของฝาก ของแต่งตัว หรือของแต่งบ้านที่ยังไม่มี */
+    const errandItems = (pet, h) => [{ kind: 'treat', k: 'treat', label: 'ขนมของฝาก', en: `a treat for ${pet.name}`, price: W.TREAT_PRICE, pid: pet.id },
+        ...Object.entries(WEAR).filter(([k, w]) => !w.from && w.price > 0 && !pet.owned.includes(k)).sort((a, b) => a[1].price - b[1].price).slice(0, 8).map(([k, w]) => ({ kind: 'wear', k, label: w.label, en: `${w.en} for ${pet.name}`, price: w.price, pid: pet.id })),
+        ...Object.entries(H.DECOR).filter(([k, d]) => d.price > 0 && !h.owned.includes(k)).sort((a, b) => a[1].price - b[1].price).slice(0, 8).map(([k, d]) => ({ kind: 'decor', k, label: d.label, en: `${d.en} for the home`, price: d.price, pid: pet.id }))];
+    function errandPage(pet, who) {
+        const h = home(), nick = nm(who.nick), row = (it) => `<button class="row" data-h="errand-go" data-v="${it.kind}:${it.k}" ${it.price > pet.coins ? 'disabled' : ''}>${it.kind === 'wear' ? wearIcon(it.k) : ICON[it.kind === 'treat' ? 'cake' : 'home']}<span><b>${it.label}</b><small>${{ treat: 'ให้น้องกินตอนถึงบ้าน', wear: 'ของแต่งตัว', decor: 'ของแต่งบ้าน' }[it.kind]}</small></span>${u.price(it.price)}</button>`;
+        return `${back(`ฝาก${nick}ซื้อของ`, 'phone')}<p class="muted">เลือกหนึ่งอย่าง ${nick}จะหิ้วกลับมาตอนเลิกงาน จ่ายเหรียญตอนฝาก มี ${pet.coins} เหรียญ</p><div class="list">${errandItems(pet, h).map(row).join('')}</div>`;
+    }
+    /** กล้องดูน้อง: ใช้ได้ตอนเราเป็นฝ่ายออกไปข้างนอก (ฝากเลี้ยง) */
+    function camPage(pet, who) {
+        const h = home(), sit = C.sitting(h), nick = nm(who.nick); if (!sit) return `${back('กล้องที่บ้าน')}<p class="muted">กล้องเปิดดูได้ตอนเราออกไปข้างนอกแล้วฝาก${nick}ดูแลน้อง (ปุ่ม "จะออกไปข้างนอก" ในหน้าบ้าน)</p>`;
+        const v = W.camNow(sit.t, pet, who);
+        return `${back('กล้องที่บ้าน')}<div class="camview"><svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${roomSVG(pet.room, daypart(), h.wall)}</svg><span class="campet">${u.petArt(pet, { mood: v.mood })}</span><i class="live">สด ${W.hm(Date.now())}</i></div>
+            <p class="camcap">${esc(G.space(v.th))}</p><p class="muted">ภาพเปลี่ยนทุก 20 นาที อีก ${Math.max(1, Math.ceil((v.next - Date.now()) / 60e3))} นาทีจะเห็นอย่างอื่น</p>
+            <button class="btn berry wide" data-h="cam-ask" ${busy ? 'disabled' : ''}>ทักไปถาม${nick}ว่าที่บ้านเป็นไงบ้าง (1 คำขอ)</button><button class="btn plain wide" data-h="go" data-v="phone" style="margin-top:8px">เปิดแชทกับ${nick}</button>`;
+    }
+    /** ไทม์ไลน์ของน้อง: โพสต์จากรูปในอัลบั้ม วันที่โตขึ้น ท่าที่ทำเป็น และเดตที่ไปด้วยกัน */
+    const hashN = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    function feedPosts() {
+        const h = home(), pets = app.pets(), first = pets[0], out = [];
+        for (const p of h.photos) out.push({ id: `p:${p.id}`, t: p.t, pet: first, text: p.cap || 'ถ่ายรูปกันวันนี้', url: p.url });
+        for (const d of h.dates) out.push({ id: `t:${d.id}`, t: d.t, pet: first, text: `วันนี้ได้ไป${H.PLACES[d.place]?.label || 'เที่ยว'}ด้วยกัน` });
+        for (const p of pets) {
+            for (const d of p.diary) { if (d.kind === 'grow') out.push({ id: `d:${d.id}`, t: d.t, pet: p, text: d.text }); else if (/ทำท่า.+เป็นแล้ว/.test(d.text)) out.push({ id: `d:${d.id}`, t: d.t, pet: p, text: `วันนี้${d.text.match(/ทำท่า.+เป็นแล้ว/)[0]}` }); else if (d.kind === 'event' && d.text.includes('เพื่อนซี้')) out.push({ id: `d:${d.id}`, t: d.t, pet: p, text: d.text }); } }
+        return out.filter(x => x.t > 0).sort((a, b) => b.t - a.t).slice(0, 30);
+    }
+    function feedPage(who) {
+        const h = home(), f = h.feed && typeof h.feed === 'object' ? h.feed : {}, likes = f.likes || {}, notes = f.notes || {}, nick = nm(who.nick), posts = feedPosts();
+        const card = (p) => { const mine = !!likes[p.id], his = hashN(p.id) % 4 !== 0, n = notes[p.id];
+            return `<article class="post"><header><i class="av big">${u.petArt(p.pet, { mood: 'happy' })}</i><div><b>${nm(p.pet.name)}</b><small>${thDate(p.t, { day: 'numeric', month: 'short', year: '2-digit' })}</small></div></header>${p.url ? `<img src="${esc(p.url)}" alt="" loading="lazy">` : ''}<p>${esc(G.space(p.text))}</p>
+                <footer><button class="lk ${mine ? 'on' : ''}" data-h="feed-like" data-v="${esc(p.id)}" aria-pressed="${mine}">${HEART}<span>${(mine ? 1 : 0) + (his ? 1 : 0)}</span></button><small>${[mine ? 'คุณ' : '', his ? nick : ''].filter(Boolean).join('กับ') || 'ยังไม่มีใครกดใจ'}${mine || his ? 'กดใจ' : ''}</small></footer>
+                ${n ? `<p class="cm"><b>${nick}</b> ${esc(n.text)}</p>` : `<button class="btn plain wide" data-h="feed-note" data-v="${esc(p.id)}" ${busy ? 'disabled' : ''}>${busy === `fn:${p.id}` ? thinking : `ให้${nick}คอมเมนต์ (1 คำขอ)`}</button>`}</article>`; };
+        return `${back('ไทม์ไลน์ของน้อง')}${err ? `<p class="line bad">${esc(err)}</p>` : ''}${posts.length ? posts.map(card).join('') : '<p class="muted">ยังไม่มีโพสต์ ถ่ายรูป ออกเดต หรือสอนท่าใหม่ แล้วจะขึ้นที่นี่</p>'}`;
+    }
     /** ตั้งค่ามือถือ: ตอบอัตโนมัติ เวลางาน ส่งไปทำงานเอง เรียกกลับบ้าน ล้างแชท */
     function workPage(who) {
-        const h = home(), p = W.planOf(h), aw = W.away(h), nick = nm(who.nick), n = Array.isArray(h.phone) ? h.phone.length : 0;
+        const h = home(), p = W.planOf(h), aw = W.away(h), nick = nm(who.nick), n = Array.isArray(h.phone) ? h.phone.length : 0, box = W.boxOf(h);
         return `${back('ตั้งค่ามือถือ', 'phone')}
             <label class="switch wide" style="margin:4px 0 12px"><span>${nick}ตอบเองทุกครั้งที่เราส่ง<small>เรียกโมเดล 1 คำขอต่อการส่งหนึ่งครั้ง ปิดไว้จะได้ปุ่มข้อความสำเร็จรูปที่ไม่ใช้โทเคน แล้วกดให้ตอบเองเมื่อต้องการ</small></span><input type="checkbox" data-hset="sms-auto" ${autoSms() ? 'checked' : ''}></label>
             <h4 style="margin:0 0 6px">เวลางานของ${nick}</h4>
@@ -207,7 +249,8 @@ export function createHome(u) {
             <div class="chips" role="group" aria-label="วันทำงาน" style="margin-bottom:12px">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-h="work-day" data-v="${d}" aria-pressed="${p.days.includes(d)}">${W.DAYS[d]}</button>`).join('')}</div>
             ${aw ? `<div class="ev"><p>${esc(G.space(`ตอนนี้${who.nick}อยู่ที่ทำงาน กลับราว ${W.hm(W.eta(aw))}`))}</p><button class="btn berry" data-h="work-back">เรียกกลับบ้านเลย</button></div>`
             : `<p class="muted" style="margin-bottom:6px">หรือส่ง${nick}ไปทำงานตอนนี้</p><div class="two">${[2, 4, 8].map(n2 => `<button class="btn plain" data-h="work-out" data-v="${n2}">${n2} ชั่วโมง</button>`).join('')}</div>`}
-            <p class="muted" style="margin-top:10px">ใช้เวลาจริงของเครื่องนี้ บางวัน${nick}อาจทำโอทีหรือเลิกเร็ว ระหว่างที่ไปทำงาน ปุ่มฝากดูแลกับทำด้วยกันจะพักไว้ ข้อความที่${nick}ทักมาเองตอนไปทำงานเป็นข้อความสำเร็จรูป ไม่ใช้โทเคน</p>
+            <h4 style="margin:14px 0 6px">ข้าวกล่องของ${nick}</h4>${box ? `<p class="muted">เตรียม${esc(box.name)}ไว้แล้ว ${nick}จะหยิบไปตอนออกไปทำงานครั้งหน้า</p>` : aw ? `<p class="muted">${nick}ออกไปแล้ว ทำข้าวกล่องได้อีกทีตอนอยู่บ้าน</p>` : `<p class="muted">เลือกวัตถุดิบสองอย่าง ทำไว้ก่อน${nick}ออกไปทำงาน ช่วงพักจะทักมาบอกว่าเป็นไง</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${v[0]}</button>`).join('')}</div><button class="btn berry wide" data-h="box-make" style="margin-top:8px" ${cookSel.length === 2 ? '' : 'disabled'}>ทำข้าวกล่อง ${W.BOX_PRICE} เหรียญ</button>`}
+            <p class="muted" style="margin-top:10px">ใช้เวลาจริงของเครื่องนี้ ไปทำงานครบกะได้ค่าแรงชั่วโมงละ ${W.PAY} เหรียญ บางวัน${nick}อาจทำโอทีหรือเลิกเร็ว ระหว่างที่ไปทำงาน ปุ่มฝากดูแลกับทำด้วยกันจะพักไว้ ข้อความที่${nick}ทักมาเองตอนไปทำงานเป็นข้อความสำเร็จรูป ไม่ใช้โทเคน</p>
             ${n ? `<button class="btn plain wide" data-h="sms-clear" style="margin-top:10px">${wipe ? 'กดอีกครั้งเพื่อลบข้อความทั้งหมด' : `ล้างแชท (${n} ข้อความ)`}</button>` : ''}`;
     }
     function petbookPage(pet, who) {
@@ -377,9 +420,11 @@ export function createHome(u) {
     }
     function html(pet, who) {
         if (!home()) return '';
-        return { '': hub, notes: () => notesPage(who), album: albumPage, camera: cameraPage, photo: photoPage, routine: routinePage, dates: datesPage, date: datePage, decor: decorPage, days: () => daysPage(who), friends: friendsPage, gift: () => openedPage(who), book: bookPage, magnets: magnetsPage, petbook: () => petbookPage(pet, who), phone: () => phonePage(pet, who), work: () => workPage(who), goals: goalsPage, card: () => cardPage(who), journal: () => journalPage(who), recap: () => recapPage(who) }[page](pet, who);
+        return { '': hub, notes: () => notesPage(who), album: albumPage, camera: cameraPage, photo: photoPage, routine: routinePage, dates: datesPage, date: datePage, decor: decorPage, days: () => daysPage(who), friends: friendsPage, gift: () => openedPage(who), book: bookPage, magnets: magnetsPage, petbook: () => petbookPage(pet, who), phone: () => phonePage(pet, who), work: () => workPage(who), errand: () => errandPage(pet, who), cam: () => camPage(pet, who), feed: () => feedPage(who), goals: goalsPage, card: () => cardPage(who), journal: () => journalPage(who), recap: () => recapPage(who) }[page](pet, who);
     }
 
+    /** แตะสองครั้งที่ฟองข้อความ = กดใจ */
+    u.body.addEventListener('dblclick', (e) => { const b = e.target.closest?.('.sms .b[data-id]'); if (!b || page !== 'phone') return; e.preventDefault(); if (W.love(home(), b.dataset.id)) save(); selMsg = ''; redrawPhone(); });
     /** กด Enter ในช่องพิมพ์ของมือถือ = ส่ง  และกดปุ่มข้างช่องพิมพ์แล้วแป้นพิมพ์ไม่หุบ */
     u.body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.target.dataset?.hin === 'sms') { e.preventDefault(); acts['sms-send'](); } });
     u.body.addEventListener('mousedown', (e) => { if (e.target.closest?.('.smsin .iconbtn') && u.body.querySelector('[data-hin=sms]') === u.body.getRootNode().activeElement) e.preventDefault(); });
@@ -431,7 +476,7 @@ export function createHome(u) {
     }
     function stick() { const h = home(), v = txt.note.trim(); if (!v) { err = 'เขียนอะไรสักหน่อยก่อนนะ'; u.render(true); return ''; } H.addNote(h, 'user', app.who().user, v); txt.note = ''; err = ''; save(); return v; }
     function item(fn) { const l = H.itemsIn(home(), app.pet()), it = l.find(i => i.id === picked); if (!it) return; fn(it, l); H.clampItem(it); save(); u.render(true); }
-    const enter = (p) => { wipe = false; if (p === 'phone') toEnd = true; if (p === 'recapm' || p === 'recap') { rc.mode = p === 'recapm' ? 'month' : 'year'; p = 'recap'; rc.key = defKey(rc.mode); } if (p !== 'camera' && p !== 'date') finale = null; page = p; err = ''; busy = ['mail', 'reply', 'snap', 'zip', 'journal', 'letter'].includes(busy) ? busy : ''; if (p !== 'photo' && p !== 'card') picked = ''; if (p === 'book') { bk.at = 0; bk.pages = null; } if (p === 'camera') { txt.cap = txt.desc = null; cam.own = []; cam.stk = []; cam.sel = -1; cam.at = 0; cam.tab = 'grid'; const b = booth(); if (b.cells.length === 1 && b.cells[0] === 'own') { delete app.settings.booth.cells.one; } } seen = p === 'notes' ? seen : ''; };
+    const enter = (p) => { wipe = false; selMsg = ''; tray = false; if (p === 'phone') toEnd = true; if (p === 'recapm' || p === 'recap') { rc.mode = p === 'recapm' ? 'month' : 'year'; p = 'recap'; rc.key = defKey(rc.mode); } if (p !== 'camera' && p !== 'date') finale = null; page = p; err = ''; busy = ['mail', 'reply', 'snap', 'zip', 'journal', 'letter'].includes(busy) ? busy : ''; if (p !== 'photo' && p !== 'card') picked = ''; if (p === 'book') { bk.at = 0; bk.pages = null; } if (p === 'camera') { txt.cap = txt.desc = null; cam.own = []; cam.stk = []; cam.sel = -1; cam.at = 0; cam.tab = 'grid'; const b = booth(); if (b.cells.length === 1 && b.cells[0] === 'own') { delete app.settings.booth.cells.one; } } seen = p === 'notes' ? seen : ''; };
     const go = (p) => { enter(p); u.render(); };
     const acts = {
         go: (v) => go(v),
@@ -474,6 +519,18 @@ export function createHome(u) {
         // หมอ ส่วนสูง ฝากเลี้ยง
         'vet-check': () => { const pet = app.pet(), r = C.checkup(pet, app.who()); if (!r) { u.flash(C.cantCheck(pet)); return; } u.share(pet, r); u.render(true); u.flash(r.cured ? `${pet.name}หายป่วยแล้ว` : `${pet.name}แข็งแรงดี สูง ${r.cm} ซม. หนัก ${r.kg} กก.`); },
         'sms-quick': (v) => { const pet = app.pet(), h = home(), auto = viaChat() || autoSms(); if (!W.quick(h, String(v), pet, H.uid, Date.now(), { stage: G.stageOf(pet), mood: G.status(pet).mood }, !auto)) { u.render(true); return; } save(); redrawPhone(); if (auto) smsSoon(); },
+        'sms-pick': (v) => { selMsg = selMsg === v ? '' : String(v || ''); tray = false; redrawPhone(); },
+        'sms-tray': () => { tray = !tray; selMsg = ''; redrawPhone(); },
+        'sms-love': (v) => { if (W.love(home(), String(v))) save(); selMsg = ''; redrawPhone(); },
+        'sms-drop': (v) => { if (W.drop(home(), String(v))) save(); selMsg = ''; redrawPhone(); },
+        'sms-keep': (v) => { const h = home(), pet = app.pet(), who = app.who(), m = W.keep(h, String(v)); selMsg = ''; if (!m) { redrawPhone(); return; } G.log(pet, 'memo', m.by === 'u' ? `คุณพิมพ์หา${who.nick}ในมือถือว่า "${m.text}"` : `${who.nick}พิมพ์มาในมือถือว่า "${m.text}"`); save(); redrawPhone(); u.flash('เก็บเป็นความทรงจำสำคัญแล้ว ดูได้ในไดอารี่'); },
+        'sms-stk': (v) => { const pet = app.pet(); if (!W.sticker(home(), pet, String(v), G.stageOf(pet), H.uid)) return; tray = false; save(); redrawPhone(); },
+        'box-make': () => { const h = home(), pet = app.pet(), who = app.who(); if (cookSel.length !== 2 || W.away(h)) return; if (pet.coins < W.BOX_PRICE) { u.flash('เหรียญไม่พอ'); return; } const name = X.RECIPES[X.recipeKey(cookSel[0], cookSel[1])]; if (!W.packBox(h, name)) return; pet.coins -= W.BOX_PRICE; cookSel = []; G.log(pet, 'act', `คุณทำ${name}ใส่กล่องไว้ให้${who.nick}เอาไปกินที่ทำงาน`); save(); u.render(true); u.flash(G.space(`ทำ${name}ใส่กล่องไว้ให้${who.nick}แล้ว`)); },
+        'errand-go': (v) => { const h = home(), pet = app.pet(), it = errandItems(pet, h).find(x => `${x.kind}:${x.k}` === v); if (!it || it.price > pet.coins) return; if (!W.errand(h, it, H.uid)) { u.flash('ฝากได้กะละหนึ่งอย่าง'); page = 'phone'; u.render(true); return; } pet.coins -= it.price; W.markRead(h); save(); page = 'phone'; toEnd = true; u.render(true); },
+        'work-pick': () => { const h = home(), pet = app.pet(); if (pet.asleep || !W.pickUp(h)) return; workTick(true); acts['work-hi'](); page = 'dates'; u.render(true); u.flash(G.space(`รับ${app.who().nick}แล้ว ต่อด้วยเดตหลังเลิกงานได้เลย`)); },
+        'cam-ask': () => { const h = home(); if (!C.sitting(h) || busy) return; W.say(h, 'ที่บ้านเป็นไงบ้าง', H.uid); save(); page = 'phone'; toEnd = true; u.render(true); if (viaChat()) smsToChat(); else smsReply(); },
+        'feed-like': (v) => { const h = home(), f = h.feed && typeof h.feed === 'object' ? h.feed : (h.feed = {}), l = f.likes && typeof f.likes === 'object' ? f.likes : (f.likes = {}); if (l[v]) delete l[v]; else l[v] = 1; save(); u.render(true); },
+        'feed-note': (v) => { const post = feedPosts().find(p => p.id === v), who = app.who(true); if (!post || busy) return; ask(`fn:${v}`, () => AI.feedNote(post.pet, who, u.set(), post.text), (h2, t) => { const f = h2.feed && typeof h2.feed === 'object' ? h2.feed : (h2.feed = {}), n = f.notes && typeof f.notes === 'object' ? f.notes : (f.notes = {}); n[v] = { t: Date.now(), text: String(t).slice(0, 200) }; for (const k of Object.keys(n).slice(0, -120)) delete n[k]; }); },
         'sms-where': (v) => { app.settings.phoneWhere = v === 'chat' ? 'chat' : 'phone'; app.save(); err = ''; redrawPhone(); },
         'sms-clear': () => { const h = home(); if (!wipe) { wipe = true; u.render(true); return; } wipe = false; h.phone = []; save(); page = 'phone'; u.render(true); u.flash('ล้างแชทแล้ว'); },
         'sms-send': () => { const h = home(), box = u.body.querySelector('[data-hin=sms]'); if (!W.say(h, box ? box.value : txt.sms || '', H.uid)) return; txt.sms = ''; if (box) box.value = ''; save(); redrawPhone(); if (viaChat() || autoSms()) smsSoon(); },
@@ -483,8 +540,10 @@ export function createHome(u) {
         'work-back': () => { const h = home(); if (!W.callBack(h)) return; workTick(true); save(); page = ''; u.render(true); },
         'work-hi': () => {
             const h = home(), pets = app.pets(), pet = app.pet(), who = app.who(), r = W.welcome(h, pets, who); if (!r) return;
-            pet.stats.food = G.clamp(pet.stats.food + r.fx.food); for (const p of pets) { p.stats.fun = G.clamp(p.stats.fun + (p === pet ? r.fx.fun : 5)); p.bondChar = G.clamp(p.bondChar + 2); }
-            G.log(pet, 'care', r.th, who.nick); u.share(pet, { th: r.th, en: r.en }); save(); u.render(true); u.feel('happy', 2500, 'hop'); u.puff(HEART, 6, 22); u.flash(G.space(r.th));
+            pet.stats.food = G.clamp(pet.stats.food + r.fx.food); for (const p of pets) { p.stats.fun = G.clamp(p.stats.fun + (p === pet ? r.fx.fun : 5)); p.bondChar = G.clamp(p.bondChar + (r.box ? 4 : 2)); if (r.pick) p.bondUser = G.clamp(p.bondUser + 2); }
+            pet.coins += r.pay;
+            if (r.errand) { const e = r.errand, to = app.pets().find(p => p.id === e.pid) || pet; if (e.kind === 'wear' && Object.hasOwn(WEAR, e.k) && !to.owned.includes(e.k)) to.owned.push(e.k); else if (e.kind === 'decor' && Object.hasOwn(H.DECOR, e.k) && !h.owned.includes(e.k)) h.owned.push(e.k); else if (e.kind === 'treat') { to.stats.food = G.clamp(to.stats.food + 14); to.stats.fun = G.clamp(to.stats.fun + 8); } else pet.coins += e.price; }
+            G.log(pet, 'care', r.th, who.nick); u.share(pet, { th: r.th, en: r.en }); save(); u.render(true); u.feel('happy', 2500, 'hop'); u.puff(HEART, 6, 22); u.flash(G.space(`${r.th}${r.pay ? ` ได้ค่าแรง ${r.pay} เหรียญ` : ''}`));
         },
         'cook-pick': (v) => { const k = String(v), i = cookSel.indexOf(k); if (!Object.hasOwn(X.INGR, k)) return; if (i >= 0) cookSel.splice(i, 1); else { cookSel.push(k); if (cookSel.length > 2) cookSel.shift(); } u.render(true); },
         'cook-go': (v) => {
@@ -660,7 +719,7 @@ export function createHome(u) {
         if (busy) { smsAgain = busy === 'sms'; return; }
         if (AI.busyElsewhere()) { err = 'แชทหลักกำลังตอบอยู่ รอให้จบแล้วกดส่งเข้าแชทหลักอีกครั้ง'; redrawPhone(); return; }
         const c = SillyTavern.getContext(), pets = app.pets(), aw = W.away(h), pack = W.toChat(h, who, pet.name, ST.useEnglish(u.set().lang, c.chat)), before = c.chat.length;
-        const scene = { phone: true, name: pets.map(p => p.name).join(' and '), ids: pets.map(p => p.id), acts: [], facts: pack.facts, where: aw ? 'work' : '', back: aw ? W.hm(W.eta(aw)) : '' };
+        const scene = { phone: true, name: pets.map(p => p.name).join(' and '), ids: pets.map(p => p.id), acts: [], facts: pack.facts, where: aw ? 'work' : C.sitting(h) ? 'out' : '', back: aw ? W.hm(W.eta(aw)) : '' };
         busy = 'sms'; err = ''; smsAgain = false; save(); redrawPhone();
         try { await app.sendScene(pack.text, scene); } catch (e) { console.error('[Pet Together]', e); err = e?.message || String(e); if (SillyTavern.getContext().chat.length === before) W.untell(h, pack.n); }
         busy = ''; save(); redrawPhone();
@@ -668,10 +727,10 @@ export function createHome(u) {
     }
     /** ให้โมเดลตอบข้อความของเรา ถ้าส่งเพิ่มระหว่างรอคำตอบ จะตอบอีกรอบเมื่อรอบนี้จบ */
     async function smsReply() {
-        const h = home(), who = app.who(true), lastU = h && Array.isArray(h.phone) ? h.phone.findLast(m => m.by === 'u') : null; if (!lastU || !who || !(W.owed(h) || lastU.id !== smsMark)) return;
+        const h = home(), who = app.who(true), lastU = h ? W.lastMine(h) : null; if (!lastU || !who || !(W.owed(h) || lastU.id !== smsMark)) return;
         if (busy) { smsAgain = busy === 'sms'; return; }
         smsAgain = false; const owner = app.pet().owner;
-        await ask('sms', () => { const h1 = app.houseOf(owner), aw = W.away(h1); smsMark = h1.phone.findLast(m => m.by === 'u')?.id || ''; return AI.textBack(app.pets(), who, u.set(), W.tail(h1, who), aw ? W.hm(W.eta(aw)) : '', W.hm(Date.now())); }, (h2, t) => {
+        await ask('sms', () => { const h1 = app.houseOf(owner), aw = W.away(h1), sit = C.sitting(h1); smsMark = W.lastMine(h1)?.id || ''; return AI.textBack(app.pets(), who, u.set(), W.tail(h1, who), aw ? W.hm(W.eta(aw)) : '', W.hm(Date.now()), sit ? W.camNow(sit.t, app.pet(), who).en : ''); }, (h2, t) => {
             const got = W.answers(h2, t, H.uid); if (!got.length) return;
             if (!(page === 'phone' && u.active())) u.flash(G.space(`${who.nick}: ${got[0].text}`));
         });

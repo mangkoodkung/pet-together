@@ -69,6 +69,8 @@ const SMS = {
     early: ['วันนี้เลิกเร็ว น่าจะถึงบ้านราว {t} บอก{p}ไว้เลย', 'งานเสร็จไวกว่าที่คิด ถึงบ้านราว {t} นะ'],
     news: ['คิดถึง{p}จัง ส่งรูปให้ดูหน่อย', 'ง่วงมากเลย ขอดูหน้า{p}หน่อย', 'อีกไม่นานก็เลิกแล้ว อดทนอีกนิด'],
     leave: ['กำลังจะออกแล้ว เอาอะไรไหม', 'เลิกแล้ว กำลังกลับ', 'ออกแล้วนะ บอก{p}ว่ารอแป๊บเดียว'],
+    box: ['{b}อร่อยมาก กินหมดกล่องเลย ขอบคุณนะ', 'เปิดกล่องมาเจอ{b} หายเหนื่อยเลย', 'เพื่อนร่วมงานแอบมอง{b}ในกล่อง ไม่แบ่งหรอกนะ'],
+    nobox: ['วันนี้ไม่มีข้าวกล่อง คิดถึงฝีมือเธอจัง', 'พักแล้ว กินข้าวร้านข้างล่าง ไม่อร่อยเท่าข้าวกล่องที่บ้านเลย'],
 };
 /** อาการคิดถึง ใช้ได้กับทุกชนิด (ไม่มีวิ่งหรือนั่ง เพราะบางตัวเป็นปลาหรือนก) */
 export const MISS = [
@@ -96,13 +98,14 @@ export function sync(home, pet, nick, now = Date.now()) {
     for (const [k, t] of slots(s)) {
         if (t > now || sent.includes(k)) continue; sent.push(k); if (t < since) continue;
         const st = pet.sick ? 'sick' : pet.asleep ? 'asleep' : pet.stats?.food < 40 ? 'hungry' : pet.stats?.clean < 35 ? 'dirty' : 'lunch';
-        const kind = k === 'lunch' ? st : k === 'news' ? (s.drift > 0 ? 'ot' : s.drift < 0 ? 'early' : 'news') : k;
-        const m = { id: `w-${s.id}-${k}`, t: Math.round(t), by: 'c', text: fill(pick(SMS[kind], `${s.id}:${k}`), { p: pet.name, t: hm(s.until) }) };
+        let kind = k === 'lunch' ? st : k === 'news' ? (s.drift > 0 ? 'ot' : s.drift < 0 ? 'early' : 'news') : k, box = '';
+        if (k === 'lunch') { const b = obj(w.box); if (b.name && b.t <= s.from + MIN) { kind = 'box'; box = b.name; w.box = null; w.ate = s.id; w.boxN = (Number(w.boxN) || 0) + 1; } else if (kind === 'lunch' && w.boxN > 0 && hash(`nobox:${s.id}`) % 2) kind = 'nobox'; }
+        const m = { id: `w-${s.id}-${k}`, t: Math.round(t), by: 'c', text: fill(pick(SMS[kind], `${s.id}:${k}`), { p: pet.name, t: hm(s.until), b: box }) };
         if (post(home, m)) out.fresh.push(m);
     }
     w.sent = { id: s.id, k: sent };
     if (now >= s.from + L * .55 && now < s.until && obj(w.miss).id !== s.id && !pet.asleep && s.from + L * .55 >= since) { w.miss = { id: s.id, v: hash(`miss:${s.id}`) % MISS.length, pet: pet.name, told: false }; out.miss = missOf(home); }
-    if (now >= s.until && w.backId !== s.id && s.until >= since) { w.backId = s.id; const g = hash(`gift:${s.id}`) % 20; w.back = { id: s.id, t: Math.round(s.until), from: Math.round(s.from), gift: g < 7 ? 'treat' : g < 10 ? 'toy' : '' }; out.back = true; }
+    if (now >= s.until && w.backId !== s.id && s.until >= since) { w.backId = s.id; const g = hash(`gift:${s.id}`) % 20; const hours = Math.min(12, (s.until - s.from) / HOUR), pickup = obj(w.cut).id === s.id && w.cut.pick === true; w.back = { id: s.id, t: Math.round(s.until), from: Math.round(s.from), gift: w.ate === s.id ? 'treat' : g < 7 ? 'treat' : g < 10 ? 'toy' : '', pay: Math.round(hours * PAY) + (s.drift > 0 && !s.cut ? PAY_OT : 0), ...(pickup ? { pick: true } : {}), ...(w.ate === s.id ? { box: true } : {}) }; out.back = true; }
     return out;
 }
 /** จำนวนข้อความจากเขาที่ยังไม่ได้เปิดอ่าน */
@@ -151,7 +154,7 @@ export function answers(home, text, uid, now = Date.now()) {
     return keep.map((t, i) => answer(home, t, uid, now + i)).filter(Boolean);
 }
 /** ข้อความของเราที่ยังไม่ได้ส่งเข้าแชทหลัก (โหมดเล่นในแชท) */
-export const unsent = (home) => { const l = Array.isArray(home?.phone) ? home.phone : [], i = l.findLastIndex(m => m.by === 'c' || m.via); return l.slice(i + 1).filter(m => m.by === 'u'); };
+export const unsent = (home) => { const l = Array.isArray(home?.phone) ? home.phone : [], i = l.findLastIndex(m => m.by === 'c' || m.via); return l.slice(i + 1).filter(m => m.by === 'u' && !m.stk); };
 /** ประกอบข้อความของเราเป็นบทสำหรับแชทหลัก แล้วทำเครื่องหมายว่าส่งแล้ว */
 export function toChat(home, who, petName, english) {
     const list = unsent(home); if (!list.length) return null;
@@ -179,12 +182,14 @@ export function fromChat(home, src, texts, uid, now = Date.now()) {
 /** ข้อความในมือถือช่วงล่าสุดที่แชทหลักยังไม่เคยเห็น ไว้แนบให้ตัวละครรู้ */
 export function recentLines(home, who, now = Date.now(), n = 6, hours = 12) {
     const l = (Array.isArray(home?.phone) ? home.phone : []).filter(m => !m.via && !m.src && now - m.t < hours * HOUR).slice(-n);
-    return l.map(m => `${m.by === 'u' ? who.user : who.char}: ${m.pic ? '(photo of the pet)' : m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text}`);
+    return l.map(m => `${m.by === 'u' ? who.user : who.char}: ${m.stk ? '(sticker)' : m.pic ? '(photo of the pet)' : m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text}`);
 }
 /** ข้อความล่าสุดเป็นของเรา และเขายังไม่ได้ตอบ */
-export const owed = (home) => (Array.isArray(home?.phone) ? home.phone : []).at(-1)?.by === 'u';
+export const owed = (home) => (Array.isArray(home?.phone) ? home.phone : []).findLast(m => !m.stk)?.by === 'u';
+/** ข้อความล่าสุดของเราที่ไม่ใช่สติกเกอร์ */
+export const lastMine = (home) => (Array.isArray(home?.phone) ? home.phone : []).findLast(m => m.by === 'u' && !m.stk) || null;
 /** บทสนทนาช่วงท้ายเป็นข้อความธรรมดา ไว้ส่งให้โมเดล */
-export const tail = (home, who, n = 12) => (Array.isArray(home?.phone) ? home.phone : []).slice(-n).map(m => `${m.by === 'u' ? who.user : who.char}: ${m.pic ? `(sent a photo of the pet, looking ${m.pic.mood === 'sleep' ? 'asleep' : m.pic.mood})` : m.text}`).join('\n');
+export const tail = (home, who, n = 12) => (Array.isArray(home?.phone) ? home.phone : []).slice(-n).map(m => `${m.by === 'u' ? who.user : who.char}: ${m.stk ? `(sticker of the pet looking ${m.stk.mood === 'sleep' ? 'sleepy' : m.stk.mood})` : m.pic ? `(sent a photo of the pet, looking ${m.pic.mood === 'sleep' ? 'asleep' : m.pic.mood})` : m.text}`).join('\n');
 
 /** กลับถึงบ้าน: น้องดีใจ บางวันมีของฝาก  คืนข้อความสำหรับไดอารี่และแชท แล้วปิดการ์ด */
 export function welcome(home, pets, who) {
@@ -192,10 +197,58 @@ export function welcome(home, pets, who) {
     const n = pets.reduce((a, p) => a + (Array.isArray(p.diary) ? p.diary : []).filter(d => d.kind === 'act' && d.t >= b.from && d.t <= b.t).length, 0), names = pets.map(p => p.name);
     const giftTh = { treat: ` มีขนมติดมือมาฝาก${pet.name}ด้วย`, toy: ` ซื้อของเล่นใหม่มาฝาก${pet.name}ด้วย` }[b.gift] || '', giftEn = { treat: `, and brought home a treat for ${pet.name}`, toy: `, and brought home a new toy for ${pet.name}` }[b.gift] || '';
     const fx = b.gift === 'treat' ? { food: 15, fun: 6 } : b.gift === 'toy' ? { food: 0, fun: 18 } : { food: 0, fun: 5 };
-    w.back = null;
-    return { gift: b.gift || '', n, fx,
-        th: `${who.nick}กลับถึงบ้านแล้ว ${names.join('กับ')}ดีใจใหญ่${giftTh}`,
-        en: `${who.char} has just come home from work and ${names.join(' and ')} ${names.length > 1 ? 'were' : 'was'} overjoyed${giftEn}. While ${who.char} was out, ${who.user} stayed home and looked after ${names.join(' and ')}${n ? ` (${n} thing${n > 1 ? 's' : ''} done)` : ''}` };
+    const er = errandOf(home), pay = Math.max(0, Math.round(b.pay) || 0); w.back = null; if (er) w.errand = null;
+    const erTh = er ? ` หิ้ว${er.label}มาให้ตามที่ฝากด้วย` : '', erEn = er ? `, carrying ${er.en} that ${who.user} had asked for` : '', boxEn = b.box ? ` ${who.char} thanked ${who.user} for the homemade lunch box.` : '';
+    return { gift: b.gift || '', n, fx, pay, errand: er, pick: !!b.pick, box: !!b.box,
+        th: b.pick ? `คุณพา${names.join('กับ')}ไปรับ${who.nick}ถึงที่ทำงาน ${who.nick}ดีใจมากที่เห็นทั้งคู่${erTh}` : `${who.nick}กลับถึงบ้านแล้ว ${names.join('กับ')}ดีใจใหญ่${giftTh}${erTh}`,
+        en: b.pick ? `${who.user} took ${names.join(' and ')} along to pick ${who.char} up from work, and ${who.char} was delighted to see them waiting${erEn}.${boxEn}` : `${who.char} has just come home from work and ${names.join(' and ')} ${names.length > 1 ? 'were' : 'was'} overjoyed${giftEn}${erEn}.${boxEn} While ${who.char} was out, ${who.user} stayed home and looked after ${names.join(' and ')}${n ? ` (${n} thing${n > 1 ? 's' : ''} done)` : ''}` };
 }
 /** จำนวนครั้งที่ผู้เล่นดูแลน้องระหว่างที่เขาไปทำงาน ไว้โชว์บนการ์ดกลับบ้าน */
 export const backView = (home, pets) => { const b = obj(obj(home?.work).back); if (!b.id) return null; return { ...b, n: pets.reduce((a, p) => a + (Array.isArray(p.diary) ? p.diary : []).filter(d => d.kind === 'act' && d.t >= b.from && d.t <= b.t).length, 0), hours: Math.max(1, Math.round((b.t - b.from) / HOUR)) }; };
+
+// ---------- ข้าวกล่อง ฝากซื้อของ ค่าแรง ไปรับที่ทำงาน ----------
+export const PAY = 3, PAY_OT = 10, BOX_PRICE = 12, TREAT_PRICE = 8;
+/** ทำข้าวกล่องไว้ให้ ติดมือไปตอนออกไปทำงานครั้งหน้า (ทำตอนเขาออกไปแล้วไม่ได้) */
+export function packBox(home, name, now = Date.now()) { if (away(home, now) || !name) return false; (home.work = obj(home.work)).box = { name: String(name).slice(0, 40), t: now }; return true; }
+export const boxOf = (home) => { const b = obj(obj(home?.work).box); return b.name ? b : null; };
+/** ฝากซื้อของตอนกลับบ้าน กะละหนึ่งอย่าง  item = { kind: 'wear' | 'decor' | 'treat', k, label, en, price, pid } */
+export const errandOf = (home) => { const e = obj(obj(home?.work).errand); return e.kind ? e : null; };
+export function errand(home, item, uid, now = Date.now()) {
+    const s = away(home, now), w = home.work = obj(home.work); if (!s || errandOf(home) || !item?.label) return null;
+    w.errand = { id: s.id, kind: item.kind, k: String(item.k || ''), label: String(item.label).slice(0, 40), en: String(item.en || 'something').slice(0, 80), price: Math.max(0, Math.round(item.price) || 0), pid: String(item.pid || '') };
+    const mine = { id: uid(), t: now, by: 'u', text: `ฝากซื้อ${w.errand.label}ตอนกลับหน่อยนะ` }, re = { id: uid(), t: now + 1, by: 'c', text: pick(['ได้ เดี๋ยวแวะซื้อให้ตอนกลับ', 'โอเค จดไว้แล้ว เดี๋ยวหิ้วกลับไป', 'ได้เลย รอรับของที่บ้านนะ'], `errand:${s.id}`) };
+    post(home, mine); post(home, re); return { mine, re };
+}
+/** พาน้องไปรับที่ทำงานได้เมื่อใกล้เลิกงาน (ผ่านไปแล้วอย่างน้อยเจ็ดในสิบของกะ) */
+export const canPick = (home, now = Date.now()) => { const s = away(home, now); return !!s && now >= s.from + (s.plan - s.from) * .7; };
+export function pickUp(home, now = Date.now()) { const s = canPick(home, now) ? away(home, now) : null; if (!s) return null; (home.work = obj(home.work)).cut = { id: s.id, t: now, pick: true }; return s; }
+
+// ---------- กดใจ สติกเกอร์ เก็บ และลบข้อความ ----------
+const msgOf = (home, id) => (Array.isArray(home?.phone) ? home.phone : []).find(m => m.id === id) || null;
+/** กดใจหรือเลิกกดใจข้อความ */
+export function love(home, id) { const m = msgOf(home, id); if (!m) return null; if (m.love) delete m.love; else m.love = 1; return m; }
+/** ส่งสติกเกอร์หน้าน้อง ไม่เรียกโมเดล บางครั้งเขากดใจให้ */
+export function sticker(home, pet, mood, stage, uid, now = Date.now()) {
+    if (!pet || !['normal', 'happy', 'sad', 'sleep'].includes(mood)) return null;
+    const m = { id: uid(), t: now, by: 'u', text: '', stk: { pack: String(pet.pack || ''), species: String(pet.species || ''), color: Number(pet.color) || 0, stage: Number(stage) || 0, mood } };
+    if (hash(`stk:${m.id}`) % 3) m.liked = 1; post(home, m); return m;
+}
+/** ทำเครื่องหมายว่าเก็บข้อความนี้เป็นความทรงจำแล้ว คืนข้อความ (คืน null ถ้าเก็บไปแล้วหรือไม่มีข้อความ) */
+export function keep(home, id) { const m = msgOf(home, id); if (!m || m.kept || !m.text) return null; m.kept = 1; return m; }
+export function drop(home, id) { const l = Array.isArray(home?.phone) ? home.phone : [], n = l.length; home.phone = l.filter(m => m.id !== id); return home.phone.length < n; }
+
+// ---------- กล้องดูน้อง (ตอนเราเป็นฝ่ายออกไปข้างนอก) ----------
+export const CAM = [
+    { th: '{c}นั่งอยู่ข้าง ๆ {p} คอยมองไม่ห่าง', en: '{c} is sitting right next to {p}, keeping an eye on it', mood: 'normal' },
+    { th: '{p}หลับปุ๋ย {c}เดินผ่านเบา ๆ กลัวจะตื่น', en: '{p} is fast asleep and {c} tiptoes past so as not to wake it', mood: 'sleep' },
+    { th: '{c}กำลังเตรียมอาหารให้{p}', en: '{c} is getting food ready for {p}', mood: 'happy' },
+    { th: '{c}ชวน{p}เล่น {p}สนุกใหญ่', en: '{c} is playing with {p}, who is having a great time', mood: 'happy' },
+    { th: '{p}มองไปทางประตู เหมือนรอคุณกลับมา', en: '{p} keeps looking toward the door, as if waiting for {u} to come home', mood: 'sad' },
+    { th: '{c}ถ่ายรูป{p}เก็บไว้ คงจะส่งให้คุณดู', en: '{c} is taking a photo of {p}, probably to send to {u}', mood: 'normal' },
+    { th: '{c}เช็ดตัวให้{p} หลังเล่นจนเลอะ', en: '{c} is wiping {p} clean after it got messy playing', mood: 'normal' },
+];
+/** ภาพจากกล้องตอนนี้ เปลี่ยนทุก 20 นาที  seed = เวลาที่เริ่มฝากเลี้ยง */
+export function camNow(seed, pet, who, now = Date.now()) {
+    const slot = Math.floor(now / (20 * MIN)), c = CAM[hash(`cam:${seed}:${slot}`) % CAM.length], v = { c: who.nick, p: pet.name };
+    return { th: fill(c.th, v), en: fill(c.en, { c: who.char, p: pet.name, u: who.user }), mood: pet.asleep ? 'sleep' : c.mood, next: (slot + 1) * 20 * MIN };
+}

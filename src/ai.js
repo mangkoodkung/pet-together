@@ -215,14 +215,20 @@ export function storyTail(n = 4, each = 280) {
     const chat = (st().chat || []).filter(m => !m.is_system && typeof m.mes === 'string' && m.mes.trim()).slice(-n);
     return chat.map(m => `${m.name}: ${cut(strip(m.mes).replace(/\s+/g, ' '), each)}`).join('\n');
 }
-export async function textBack(pets, who, set, thread, back, clock = '') {
+export async function textBack(pets, who, set, thread, back, clock = '', out = '') {
     const names = pets.map(p => p.name).join(' and '), story = storyTail();
     const prompt = [`[The pet${pets.length > 1 ? 's' : ''} they raise together]\n${pets.slice(0, 2).map(p => describePet(p, who)).join('\n\n')}`,
-        `[Situation]\n${who.char} and ${who.user} are a couple who live together${clock ? `. It is ${clock} now` : ''}. ${back ? `${who.char} is away at work and expects to be home around ${back}; ${who.user} is at home with ${names}.` : `They are not in the same room at the moment; ${names} ${pets.length > 1 ? 'are' : 'is'} at home.`} They are chatting in their private messaging app.`,
+        `[Situation]\n${who.char} and ${who.user} are a couple who live together${clock ? `. It is ${clock} now` : ''}. ${out ? `${who.user} is out of the house right now and ${who.char} is at home looking after ${names}. Right now at home: ${out}.` : back ? `${who.char} is away at work and expects to be home around ${back}; ${who.user} is at home with ${names}.` : `They are not in the same room at the moment; ${names} ${pets.length > 1 ? 'are' : 'is'} at home.`} They are chatting in their private messaging app.`,
         ...(story ? [`[Latest moments of their ongoing story, for continuity only]\n${story}`] : []),
         `[Chat so far]\n${thread}`,
         `[Task]\nWrite what ${who.char} sends next, in ${who.char}'s own voice and personality, the way a partner really texts: casual, warm in ${who.char}'s own way, reacting to what ${who.user} just said (answer any of ${who.user}'s messages that are still unanswered) and keeping the conversation going. Send 1 to 3 short chat messages, each on its own line, most of them under 15 words. Emoji only if they suit ${who.char}. Plain text only: no narration, no actions, no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
     return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*[^*\n]*\*/g, '').replace(/\*/g, '').split('\n').map(l => l.replace(/^["“”']+|["“”']+$/g, '').trim()).filter(Boolean).join('\n').slice(0, 500);
+}
+/** คอมเมนต์สั้น ๆ ของตัวละครใต้โพสต์ในไทม์ไลน์ของน้อง */
+export async function feedNote(pet, who, set, post) {
+    const prompt = [`[The pet]\n${describePet(pet, who)}`, `[The post]\nOn the little photo feed ${who.user} and ${who.char} keep for ${pet.name}, there is this post: "${cut(post, 300)}"`,
+        `[Task]\nWrite the short comment ${who.char} leaves under that post, in ${who.char}'s own voice: one sentence, under 20 words, fond or teasing in ${who.char}'s own way. Plain text only: no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
+    return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*/g, '').replace(/^["“”']+|["“”']+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
 }
 /** จดหมายปิดท้ายสรุปปีหรือสรุปเดือน  label = เช่น 'the year 2026' หรือ 'December 2026'  facts = บรรทัดตัวเลขและเรื่องเด่น */
 export async function recapLetter(pets, who, set, label, month, facts) {
