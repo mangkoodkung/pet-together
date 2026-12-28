@@ -2,6 +2,7 @@
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
 const { SPECIES, WEAR, TINTS, PACKS } = await import(`./pet-art.js${V}`);
+const X = await import(`./extras.js${V}`);
 const { ROOMS, WALLS, PAPERS, FLOORS } = await import(`./rooms.js${V}`);
 const G = await import(`./game.js${V}`);
 
@@ -43,6 +44,12 @@ export function cleanPet(raw) {
     // ท่าที่ฝึก สมุดสุขภาพ ภูมิคุ้มกัน และวันที่ตัดขน
     for (const [k, v] of Object.entries(obj(p.pals)).slice(0, 12)) { const n = Math.round(num(obj(v).n, 0, 999, 0)), nm = str(obj(v).name, 24); if (n > 0 && nm && k.length <= 200 && !/[\u0000-\u001f]/.test(k)) (out.pals ||= {})[k] = { n, name: nm }; } // เพื่อนซี้ในบ้านเดียวกัน
     const tr = obj(p.tricks), dk = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x); for (const k of Object.keys(G.TRICKS)) { const n = Math.round(num(tr[k], 0, 20, 0)); if (n > 0) (out.tricks ||= {})[k] = n; } if (out.tricks && dk(tr.day)) out.tricks.day = tr.day;
+    // แบ่งเวร คำขอประจำวัน ใครสอนท่า สูตรขนม ความฝัน
+    { const ch = obj(p.chores), part = (o) => Object.fromEntries(Object.keys(X.CHORES).map(k => [k, Math.round(num(obj(o)[k], 0, 9999, 0))]).filter(([, n]) => n > 0)); if (dk(ch.k)) { out.chores = { k: ch.k, u: part(ch.u), c: part(ch.c) }; const pv = obj(ch.prev); if (dk(pv.k)) out.chores.prev = { k: pv.k, u: part(pv.u), c: part(pv.c) }; } }
+    if (dk(obj(p.wish).d) && p.wish.done === true) out.wish = { d: p.wish.d, done: true }; { const wn = Math.round(num(p.wishN, 0, 99999, 0)); if (wn > 0) out.wishN = wn; }
+    for (const k of Object.keys(G.TRICKS)) if (['u', 'c', 'b'].includes(obj(p.trickBy)[k])) (out.trickBy ||= {})[k] = p.trickBy[k];
+    for (const k of Object.keys(X.RECIPES)) { const n = Math.round(num(obj(p.cook)[k], 0, 9999, 0)); if (n > 0) (out.cook ||= {})[k] = n; }
+    if (dk(p.dreamDay)) out.dreamDay = p.dreamDay;
     const hl = obj(p.health), keep = (m, ok, val) => Object.fromEntries(Object.entries(obj(m)).filter(([k]) => ok(k)).slice(-40).map(([k, v]) => [k, val(v)]));
     out.health = { ck: keep(hl.ck, dk, () => 1), ill: keep(hl.ill, dk, () => 1), vac: keep(hl.vac, k => /^(s[12]|y\d{1,2})$/.test(k), time), size: keep(hl.size, dk, v => [num(Array.isArray(v) ? v[0] : 0, 0, 400, 0), num(Array.isArray(v) ? v[1] : 0, 0, 400, 0)]), paws: keep(hl.paws, k => /^[012]$/.test(k), time) };
     if (p.immune > 0) out.immune = num(p.immune, 0, now + 400 * 864e5, 0); if (p.groomed > 0) out.groomed = num(p.groomed, 0, now + 30 * 864e5, 0);

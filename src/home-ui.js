@@ -13,7 +13,8 @@ const T = await import(`./together.js${V}`);
 const S = await import(`./season.js${V}`);
 const SA = await import(`./season-art.js${V}`);
 const BK = await import(`./book.js${V}`);
-const { petSVG, wearIcon, WEAR } = await import(`./pet-art.js${V}`);
+const { petSVG, wearIcon, WEAR, favOf } = await import(`./pet-art.js${V}`);
+const X = await import(`./extras.js${V}`);
 const { ICON, HEART, STAR } = await import(`./icons.js${V}`);
 
 const PAPER = ['#FFF0A8', '#FFD3DC', '#CFF0DC', '#D5E5FF'];
@@ -22,6 +23,7 @@ const thDate = (t, o = { day: 'numeric', month: 'short', year: '2-digit' }) => n
 
 /** u = เครื่องมือจากหน้าต่างหลัก */
 export function createHome(u) {
+    let cookSel = []; // วัตถุดิบที่เลือกไว้ในครัวของน้อง
     const { app, esc, nm } = u;
     let page = '', busy = '', err = '', picked = '', seen = '', finale = null, zap = false, kind = 'am', gen = 0, sees = false, faces = [];
     const txt = { note: '', cap: null, dayName: '', dayDate: '', cap2: null, desc: null }, cam = { tab: 'grid', at: 0, own: [], pet: false, stk: [], sel: -1 }, card = { kind: 'love', msg: '', photo: '' }, canvas = document.createElement('canvas');
@@ -140,17 +142,32 @@ export function createHome(u) {
     const ribbonIcon = (rank) => { const c = { gold: ['#EDB93B', '#A87610'], silver: ['#C9D2D8', '#7F8A92'], joy: ['#F28BAA', '#B8496C'] }[rank] || ['#F28BAA', '#B8496C']; return `<svg viewBox="-24 -26 48 60" aria-hidden="true"><path d="M-9 8l-6 24l9 -6l6 8ZM9 8l6 24l-9 -6l-6 8Z" fill="${c[1]}"/>${Array.from({ length: 12 }, (_, i) => `<circle r="6" cx="${Math.cos(i * Math.PI / 6) * 14}" cy="${Math.sin(i * Math.PI / 6) * 14}" fill="${c[0]}"/>`).join('')}<circle r="14" fill="${c[0]}"/><circle r="9.500" fill="#fff" opacity=".9"/><path transform="scale(.62)" d="M0 -10l3 6.500l7 .9l-5.200 4.800l1.400 7l-6.200 -3.500l-6.200 3.500l1.400 -7l-5.200 -4.800l7 -.9Z" fill="${c[1]}"/></svg>`; };
     const pawSVG = (c) => `<svg viewBox="-20 -22 40 40" aria-hidden="true"><g fill="${c}"><ellipse cx="0" cy="6" rx="10" ry="8"/><ellipse cx="-12" cy="-5" rx="4.500" ry="6" transform="rotate(-20 -12 -5)"/><ellipse cx="-4.500" cy="-12" rx="4.500" ry="6"/><ellipse cx="4.500" cy="-12" rx="4.500" ry="6"/><ellipse cx="12" cy="-5" rx="4.500" ry="6" transform="rotate(20 12 -5)"/></g></svg>`;
     const dayTh = (k) => thDate(+new Date(`${k}T12:00`), { day: 'numeric', month: 'short', year: '2-digit' });
+    /** แบ่งเวร คำขอวันนี้ เพื่อนในบ้าน ครัวของน้อง ตราความสำเร็จ (กติกาอยู่ใน extras.js) */
+    function extraSections(pet, who) {
+        const nick = esc(who.nick), cv = X.choreView(pet), wish = X.wishOf(pet), pals = Object.values(pet.pals && typeof pet.pals === 'object' ? pet.pals : {}).filter(v => v && v.n > 0 && v.name), made = X.cooked(pet), all = Object.keys(X.RECIPES).length;
+        const bd = X.badges(pet, { days: G.petDays(pet), stage: G.stageOf(pet), tricks: G.knows(pet).length, allTricks: Object.keys(G.TRICKS).length, dex: Object.keys(app.dex()).length, ill: Object.keys(C.health(pet).ill).length, sick: !!pet.sick });
+        return `<section><h4>เวรเลี้ยงน้องสัปดาห์นี้</h4><div class="chbar" role="img" aria-label="สัดส่วนการดูแล"><i style="width:${cv.u + cv.c ? Math.round(cv.u / (cv.u + cv.c) * 100) : 50}%"></i></div>
+                <p class="muted">คุณ <b>${cv.u}</b> ครั้ง ${nick} <b>${cv.c}</b> ครั้ง${cv.u + cv.c ? ` ${esc(X.choreVerdict(cv, who.nick))}` : ''}</p>
+                <div class="list">${cv.rows.map(r => `<div class="row trk"><b>${r.label}</b><small>คุณ ${r.u} ครั้ง ${nick} ${r.c} ครั้ง</small></div>`).join('')}</div>
+                <p class="muted">${cv.prev ? `สัปดาห์ก่อน คุณ ${cv.prev.u} ครั้ง ${nick} ${cv.prev.c} ครั้ง ${esc(X.choreVerdict(cv.prev, who.nick))} ` : ''}นับการป้อน เล่น พาเดินเล่น อาบน้ำ และพาเข้านอน ทั้งที่กดในหน้าต่างและที่เกิดในแชท เริ่มนับใหม่ทุกวันจันทร์</p></section>
+            <section><h4>คำขอวันนี้</h4><div class="row trk ${wish.done ? 'done' : ''}"><b>${esc(pet.name)}${esc(wish.th.replace('{c}', who.nick))}</b><small>${wish.done ? 'ทำให้แล้ว' : `ทำให้ได้ ${X.WISH_COINS} เหรียญ`}</small></div><p class="muted">วันละหนึ่งอย่าง ทำตามคำขอมาแล้ว ${Number(pet.wishN) || 0} ครั้ง</p></section>
+            ${pals.length ? `<section><h4>เพื่อนในบ้าน</h4><div class="list">${pals.sort((a, b) => b.n - a.n).map(v => `<div class="row trk ${v.n >= 3 ? 'done' : ''}"><b>${esc(v.name)}</b><small>${v.n >= 3 ? `เพื่อนซี้ เล่นด้วยกัน ${v.n} ครั้ง` : `เริ่มสนิท ${v.n}/3`}</small></div>`).join('')}</div></section>` : ''}
+            <section><h4>ครัวของน้อง</h4><p class="muted">เลือกวัตถุดิบสองอย่าง ได้ขนมหนึ่งสูตร ทำแล้ว ${made.length} จาก ${all} สูตร</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${v[0]}</button>`).join('')}</div>
+                <div class="two" style="margin-top:8px"><button class="btn berry" data-h="cook-go" data-v="user" ${cookSel.length === 2 ? '' : 'disabled'}>ทำเอง ${X.COOK_PRICE} เหรียญ</button><button class="btn" data-h="cook-go" data-v="char" ${cookSel.length === 2 ? '' : 'disabled'}>ให้${nick}ทำ</button></div>
+                ${made.length ? `<p class="muted" style="margin-top:8px">สูตรที่ทำเป็น: ${made.map(k => esc(X.RECIPES[k])).join(' ')}</p>` : ''}</section>
+            <section><h4>ตราความสำเร็จ ${bd.filter(b => b.on).length}/${bd.length}</h4><div class="badges">${bd.map(b => `<div class="${b.on ? 'on' : ''}">${ribbonIcon(b.on ? 'gold' : 'silver')}<small>${b.label}</small></div>`).join('')}</div></section>`;
+    }
     function petbookPage(pet, who) {
         const now = Date.now(), last = C.lastCheck(pet), no = C.cantCheck(pet), sh = C.shots(pet), next = sh.find(s => !s.t), shown = [...sh.filter(s => s.t).slice(-3), ...(next ? [next] : [])], ms = C.marks(pet).slice(-7), sz = C.sizeOf(pet), ill = Object.keys(C.health(pet).ill).length, top = Math.max(sz.cm, ...ms.map(m => m.cm)) * 1.12, y = (cm) => 172 - cm / top * 150, today = ms.some(m => m.day === H.dayKey(now, 0));
         const door = `<svg viewBox="0 0 320 184" aria-hidden="true"><rect x="18" y="6" width="26" height="172" rx="4" fill="#E8D5B5"/><rect x="18" y="6" width="26" height="172" rx="4" fill="none" stroke="#B9966A" stroke-width="2"/><path d="M0 178h320" stroke="#B9966A" stroke-width="3"/>${ms.map((m, i) => `<path d="M22 ${y(m.cm)}h${i === ms.length - 1 ? 34 : 24}" stroke="${i === ms.length - 1 ? '#C8466B' : '#7A5A3A'}" stroke-width="${i === ms.length - 1 ? 3 : 2}" stroke-linecap="round"/>`).join('')}${ms.slice(-5).reverse().map((m, i) => `<text x="70" y="${28 + i * 24}" font-size="13" font-weight="${i ? 500 : 700}" fill="currentColor" opacity="${i ? .75 : 1}">${dayTh(m.day)}   ${m.cm} ซม.   ${m.kg} กก.</text>`).join('')}</svg>`;
-        const trick = (k) => { const T0 = G.TRICKS[k], n = G.trickProgress(pet, k), done = n >= T0.need, cur = G.learning(pet) === k; return `<div class="row trk ${done ? 'done' : ''}"><b>${T0.label}</b><span class="pips">${Array.from({ length: T0.need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><small>${done ? 'ทำเป็นแล้ว' : cur ? 'กำลังฝึก' : 'ยังไม่ได้เริ่ม'}</small></div>`; };
+        const trick = (k) => { const T0 = G.TRICKS[k], n = G.trickProgress(pet, k), done = n >= T0.need, cur = G.learning(pet) === k; return `<div class="row trk ${done ? 'done' : ''}"><b>${T0.label}</b><span class="pips">${Array.from({ length: T0.need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><small>${done ? `ทำเป็นแล้ว${{ u: ' คุณสอน', c: ` ${esc(who.nick)}สอน`, b: ' สอนด้วยกัน' }[pet.trickBy?.[k]] || ''}` : cur ? 'กำลังฝึก' : 'ยังไม่ได้เริ่ม'}</small></div>`; };
         return `${back(`สมุดของ${esc(G.space(pet.name))}`)}<div class="pb">
             <section><h4>หาหมอ</h4><p class="muted">${last ? `ตรวจสุขภาพล่าสุด ${dayTh(last)}` : 'ยังไม่เคยไปตรวจสุขภาพ'}${ill ? ` เคยป่วย ${ill} ครั้ง` : ''}</p>${C.immune(pet, now) ? `<p class="muted">มีภูมิคุ้มกันถึง ${thDate(pet.immune, { day: 'numeric', month: 'short' })} ช่วงนี้ไม่ป่วยง่าย</p>` : ''}
                 <button class="btn wide" data-h="vet-check" ${no ? 'disabled' : ''}>${pet.sick ? 'พาไปหาหมอ รักษาให้หาย' : 'พาไปตรวจสุขภาพ'} ${C.CHECK.price} เหรียญ</button>${no ? `<p class="muted why">${esc(no)}</p>` : ''}
                 <div class="list" style="margin-top:9px">${shown.map(s => { const w = C.cantShot(pet, s.k, now); return `<div class="row trk ${s.t ? 'done' : ''}"><b>${s.label}</b><small>${s.t ? `ฉีดแล้ว ${thDate(s.t, { day: 'numeric', month: 'short', year: '2-digit' })}` : s.in > 0 ? `ถึงกำหนดอีก ${s.in} วัน` : esc(w) || 'ถึงกำหนดแล้ว'}</small>${s.t || s.in > 0 ? '' : `<button class="btn plain" data-h="vet-shot" data-v="${s.k}" ${w ? 'disabled' : ''}>ฉีด ${C.SHOT_PRICE}</button>`}</div>`; }).join('')}</div></section>
             <section><h4>ส่วนสูงและน้ำหนัก</h4><p class="muted">ตอนนี้สูง ${sz.cm} ซม. หนัก ${sz.kg} กก.${ms.length > 1 ? ` โตขึ้น ${Math.max(0, Math.round((sz.cm - ms[0].cm) * 10) / 10)} ซม. ตั้งแต่ขีดแรก` : ''}</p><div class="door">${ms.length ? door : '<p class="none">ยังไม่มีขีดที่ขอบประตู</p>'}</div><button class="btn wide" data-h="measure" ${today ? 'disabled' : ''}>${today ? 'วันนี้ขีดไปแล้ว' : 'ขีดวัดส่วนสูงวันนี้'}</button></section>
             <section><h4>รอยเท้า</h4><div class="pawrow">${C.paws(pet).map(p => `<div class="${p.t ? 'on' : ''}">${pawSVG(p.t ? 'var(--acc)' : 'var(--line)')}<b>${G.STAGES[p.st].label}</b><small>${p.t ? thDate(p.t, { day: 'numeric', month: 'short', year: '2-digit' }) : 'รอถึงวัยนี้'}</small></div>`).join('')}</div><p class="muted">ปั๊มให้เองครั้งแรกที่เปิดสมุดในแต่ละวัย และไปอยู่ในสมุดความทรงจำด้วย</p></section>
-            <section><h4>ท่าที่ทำเป็น</h4><div class="list">${Object.keys(G.TRICKS).map(trick).join('')}</div><p class="muted">ฝึกจากแท็บเลี้ยง เล่น แล้วเลือกสอนท่าใหม่ นับวันละครั้ง</p></section></div>`;
+            <section><h4>ท่าที่ทำเป็น</h4><div class="list">${Object.keys(G.TRICKS).map(trick).join('')}</div><p class="muted">ฝึกจากแท็บเลี้ยง เล่น แล้วเลือกสอนท่าใหม่ นับวันละครั้ง</p></section>${extraSections(pet, who)}</div>`;
     }
     function goalsPage() {
         const v = C.goalView(home(), app.pets()), n = v.filter(g => g.t).length;
@@ -397,6 +414,17 @@ export function createHome(u) {
         'art-del': (v) => { const [t, id] = [v[0], v.slice(2)], a = art(); if (t === 'f') a.frames = a.frames.filter(x => x.id !== id); else { const gone = a.stickers.find(x => x.id === id); a.stickers = a.stickers.filter(x => x.id !== id); if (gone) { cam.stk = cam.stk.filter(s => s.url !== gone.url); cam.sel = -1; } } app.save(); u.render(true); },
         // หมอ ส่วนสูง ฝากเลี้ยง
         'vet-check': () => { const pet = app.pet(), r = C.checkup(pet, app.who()); if (!r) { u.flash(C.cantCheck(pet)); return; } u.share(pet, r); u.render(true); u.flash(r.cured ? `${pet.name}หายป่วยแล้ว` : `${pet.name}แข็งแรงดี สูง ${r.cm} ซม. หนัก ${r.kg} กก.`); },
+        'cook-pick': (v) => { const k = String(v), i = cookSel.indexOf(k); if (!Object.hasOwn(X.INGR, k)) return; if (i >= 0) cookSel.splice(i, 1); else { cookSel.push(k); if (cookSel.length > 2) cookSel.shift(); } u.render(true); },
+        'cook-go': (v) => {
+            const pet = app.pet(), who = app.who(), by = v === 'char' ? 'char' : 'user'; if (cookSel.length !== 2) { u.flash('เลือกวัตถุดิบสองอย่างก่อน'); return; }
+            if (pet.asleep) { u.flash(`${pet.name}หลับอยู่`); return; } if (pet.stats.food > 92) { u.flash(`${pet.name}ยังอิ่มอยู่`); return; } if (by === 'user' && pet.coins < X.COOK_PRICE) { u.flash('เหรียญไม่พอ'); return; }
+            const pair = [...cookSel], r = X.cook(pet, pair[0], pair[1], { by, fav: favOf(pet) }); if (!r) return;
+            if (by === 'user') pet.coins -= X.COOK_PRICE; pet.stats.food = G.clamp(pet.stats.food + r.fx.food); pet.stats.fun = G.clamp(pet.stats.fun + r.fx.fun); if (by === 'char') pet.bondChar = G.clamp(pet.bondChar + 3); else pet.bondUser = G.clamp(pet.bondUser + 3);
+            const ing = pair.map(k => X.INGR[k][1]).join(' and ');
+            const th = r.burnt ? `${who.nick}ลองทำ${r.name}ให้${pet.name} แต่ไหม้ไปหน่อย ${pet.name}ก็ยังกินจนหมด` : `${by === 'char' ? who.nick : 'คุณ'}ทำ${r.name}ให้${pet.name}${r.loved ? ' ถูกใจมาก' : ''}${r.first ? ' เป็นสูตรใหม่' : ''}`;
+            const en = r.burnt ? `${who.char} tried cooking a homemade treat (${ing}) for ${pet.name} and burnt it a little, but ${pet.name} ate it all anyway` : `${by === 'char' ? who.char : who.user} cooked a homemade treat (${ing}) for ${pet.name}${r.loved ? ', and it absolutely loved it' : ''}`;
+            G.log(pet, by === 'char' ? 'care' : 'act', th, by === 'char' ? who.nick : ''); cookSel = []; u.share(pet, { th, en }); u.render(true); u.feel('happy', 2000, 'hop'); u.flash(G.space(th));
+        },
         'vet-shot': (v) => { const pet = app.pet(), r = C.shot(pet, String(v), app.who()); if (!r) { u.flash(C.cantShot(pet, String(v))); return; } u.share(pet, r); u.render(true); },
         measure: () => { const pet = app.pet(), m = C.measure(pet); if (!m) { u.flash('วันนี้ขีดไปแล้ว พรุ่งนี้มาวัดใหม่นะ'); return; } save(); u.render(true); u.flash(`${pet.name}สูง ${m.cm} ซม. หนัก ${m.kg} กก.`); },
         'sit-start': () => { const who = app.who(); if (!C.sitStart(home())) return; save(); u.render(true); u.flash(`ฝาก${who.nick}ดูแลแล้ว กลับมาเมื่อไหร่กด กลับมาแล้ว`); },

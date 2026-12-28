@@ -11,6 +11,7 @@ const E = await import(`./events.js${V}`);
 const K = await import(`./skins.js${V}`);
 const O = await import(`./origin.js${V}`);
 const Q = await import(`./quirks.js${V}`);
+const X = await import(`./extras.js${V}`);
 const { dateSVG } = await import(`./home-art.js${V}`);
 const H = await import(`./home.js${V}`);
 const { createHome } = await import(`./home-ui.js${V}`);
@@ -326,6 +327,7 @@ export function createUI(app) {
         } else if (both && !quiet) tell(`${who.user} and ${who.char} just ${r.en} together.${r.grew ? ` ${pet.name} has visibly grown up and is now ${G.STAGES[G.stageOf(pet)].en}!` : ''}`);
         else if (!both) { pet.line = { kind: 'note', text: G.space(r.th) }; renderSay(); }
         if (r.grew) celebrate(pet);
+        if (r.wish) flash(`ทำตามคำขอของ${pet.name}แล้ว ได้ ${X.WISH_COINS} เหรียญ`);
         app.changed(); renderBody(); refresh();
     }
     function nurse(how) {
@@ -462,7 +464,7 @@ export function createUI(app) {
         scene.dataset.light = trip ? '' : bg ? (set().photo_light ? `photo-${part}` : 'photo') : set().light ? `drawn-${part}` : '';
         $('.bar h2').textContent = pet ? pet.name : 'เลี้ยงน้องด้วยกัน';
         const said = notice || (pet?.line?.kind === 'note' && pet.line.text) || (pet && G.status(pet).th);
-        $('.bar small').textContent = pet && (formNow() === 'bar' || low()) ? said : pet ? `${G.STAGES[G.stageOf(pet)].label} ${G.TRAITS[pet.trait]?.label || ''} อยู่ด้วยกันมา ${G.petDays(pet)} วัน` : who ? G.space(`กับ${who.nick}`) : '';
+        $('.bar small').textContent = pet && (formNow() === 'bar' || low()) ? said : pet ? `${G.STAGES[G.stageOf(pet)].label} ${G.TRAITS[pet.trait]?.label || ''} อยู่ด้วยกันมา ${G.petDays(pet)} วัน${E.palOf(pet) ? ` เพื่อนซี้ของ${E.palOf(pet).name}` : ''}` : who ? G.space(`กับ${who.nick}`) : '';
         $('.coins').hidden = !pet; if (pet) $('.coins').innerHTML = `${ICON.coin}<span>${pet.coins}</span>`;
         const tag = $('.status'); tag.hidden = !pet;
         const pv = pet && preview(pet);
@@ -524,7 +526,8 @@ export function createUI(app) {
             : home.urgent() ? home.banners(who) : ev ? `<div class="ev"><p>${esc(ev.text)}</p><div class="two"><button class="btn berry" data-ev="a">${esc(ev.a)}</button><button class="btn plain" data-ev="b">${esc(ev.b)}</button></div></div>` : '';
         const of = !banner && app.offer(), mine = !banner && !of ? home.banners(who) : '', extra = of ? `<div class="ev"><p>${esc(O.headline(of, who))}</p><div class="two"><button class="btn berry" data-do="see-offer">ไปดู</button><button class="btn plain" data-do="let-go">ไว้ก่อน</button></div></div>` : '';
         const waiting = app.pets().flatMap(p => p.pending || []);
-        return `${banner}${extra}${mine}<div class="stats">${Object.entries(G.STATS).map(([k, l]) => `<div class="stat" data-k="${k}"><span>${l}</span><div class="yarn" role="meter" aria-label="${l}" aria-valuemin="0" aria-valuemax="100"><i style="--c:${STAT_COLOR[k]};width:${pet.stats[k]}%"></i></div></div>`).join('')}</div>
+        const wish = X.wishOf(pet), hint = pet.asleep ? `กำลังหลับ ${X.dreamOf(pet)}` : wish.done ? '' : `วันนี้${pet.name}${wish.th.replace('{c}', who.nick)}`;
+        return `${banner}${extra}${mine}${hint ? `<p class="wishline">${esc(G.space(hint))}</p>` : ''}<div class="stats">${Object.entries(G.STATS).map(([k, l]) => `<div class="stat" data-k="${k}"><span>${l}</span><div class="yarn" role="meter" aria-label="${l}" aria-valuemin="0" aria-valuemax="100"><i style="--c:${STAT_COLOR[k]};width:${pet.stats[k]}%"></i></div></div>`).join('')}</div>
             <div class="acts">${ACTS.map(([id, l, c, d]) => { const w = id === 'sleep' && pet.asleep; return `<button class="act" data-act="${w ? 'wake' : id}" style="--c:${c};--d:${d}" ${pet.asleep && !w && id !== 'stroke' ? 'disabled' : ''}>${w ? ICON.wake : ICON[id]}${w ? 'ปลุก' : l}</button>`; }).join('')}</div>
             <div class="duo"><label class="switch" title="${inChat() ? 'เปิดไว้ บทในแชทจะเล่าว่าทำด้วยกันสองคน' : 'เปิดไว้ ตัวละครจะร่วมทำและพูดตอบทุกครั้ง (ใช้โทเคน)'}"><input type="checkbox" data-set="together" ${set().together ? 'checked' : ''}><span>ทำด้วยกัน</span></label><button class="btn" data-do="care" data-busy>ฝาก${nm(who.nick)}ดูแล</button></div>
             ${inChat() ? `<div class="pend">${waiting.length ? `<span>${esc(G.space(`รอเล่า: ${waiting.map(e => e.th).join(', ')}`))}</span><button class="iconbtn" data-do="clear-pending" title="ล้างรายการ" aria-label="ล้างรายการที่รอเล่า">${ICON.close}</button>` : '<span>ดูแลน้องกี่อย่างก็ได้ แล้วให้เล่ารวมทีเดียว</span>'}</div>

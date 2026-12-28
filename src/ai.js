@@ -9,6 +9,7 @@ const { togetherLines } = await import(`./together.js${V}`);
 const { originLine } = await import(`./origin.js${V}`);
 const { TRAITS, STAGES, stageOf, status, petDays, pins, TRICKS, knows } = await import(`./game.js${V}`);
 const { habitOf } = await import(`./quirks.js${V}`);
+const { choreView } = await import(`./extras.js${V}`);
 const { palOf } = await import(`./events.js${V}`);
 const { careLines } = await import(`./care.js${V}`);
 const TINT_EN = { red: 'red', orange: 'orange', yellow: 'yellow', green: 'green', blue: 'blue', purple: 'purple', pink: 'pink' };
@@ -29,6 +30,7 @@ export function describePet(pet, who) {
         `Name: ${pet.name}. A ${STAGES[stageOf(pet)].en} ${kind}, ${TRAITS[pet.trait]?.en || 'sweet'}.${habitOf(pet) ? ` Habit: it ${habitOf(pet).en}.` : ''}${palOf(pet) ? ` Best friends with ${cut(palOf(pet).name, 24)}, another pet in the same home.` : ''}${pet.desc ? ` Looks: ${cut(pet.desc, 200)}.` : ''} Raised together by ${who.user} and ${who.char} for ${petDays(pet)} day(s).${pet.origin ? ` Origin: ${cut(originLine(pet, who), 260)}.` : ''}`,
         `Right now it is ${status(pet).en} (fullness ${n.food}/100, fun ${n.fun}/100, cleanliness ${n.clean}/100, energy ${n.energy}/100)${wear.length ? `, wearing ${wear.join(' and ')}` : ''}.`,
         ...(knows(pet).length ? [`Tricks it can do on command: ${knows(pet).map(k => TRICKS[k].en).join(', ')}.`] : []), ...(Number(pet.groomed) > Date.now() ? ['It was at the groomer recently: freshly trimmed, fluffy and sweet-smelling.'] : []),
+        ...((cv) => (cv.u + cv.c ? [`Care this week so far: ${who.user} ${cv.u} time(s), ${who.char} ${cv.c} time(s).`] : []))(choreView(pet)),
         `Attachment: ${Math.abs(lean) < 8 ? `it loves ${who.user} and ${who.char} about equally` : lean > 0 ? `it clearly prefers ${who.user} over ${who.char}` : `it clearly prefers ${who.char} over ${who.user}`}.`,
     ].join('\n');
 }

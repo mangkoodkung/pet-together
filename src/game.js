@@ -1,5 +1,6 @@
 // กติกาการเลี้ยงล้วน ๆ ไม่แตะ DOM และไม่แตะ SillyTavern
 
+const X = await import(`./extras.js${new URL(import.meta.url).search}`); // แบ่งเวร คำขอประจำวัน ความฝัน
 export const FOODS = {
     kibble: { label: 'อาหารเม็ด', price: 0, food: 28, fun: 0, en: 'a bowl of kibble' },
     berry: { label: 'เบอร์รี่สด', price: 6, food: 24, fun: 10, en: 'a handful of fresh berries' },
@@ -159,7 +160,7 @@ export function apply(pet, act, item, { by = 'user', charName = '', fav = '', no
             const r = train(pet, now), T = r && TRICKS[r.k];
             if (!r) { th += ' ทบทวนท่าที่เป็นแล้วครบทุกท่า'; en += `, running through every trick ${pet.name} already knows`; }
             else if (r.again) { th += ` วันนี้ฝึกท่า${T.label}ไปแล้ว พรุ่งนี้ฝึกต่อ`; en += ` (they already practised "${T.en}" today)`; }
-            else if (r.done) { th += ` ${pet.name}ทำท่า${T.label}เป็นแล้ว!`; en += `, and ${pet.name} has finally learned to ${T.en} on command`; xp += 10; trickDone = T.label; }
+            else if (r.done) { th += ` ${pet.name}ทำท่า${T.label}เป็นแล้ว!`; en += `, and ${pet.name} has finally learned to ${T.en} on command`; xp += 10; trickDone = T.label; (pet.trickBy && typeof pet.trickBy === 'object' ? pet.trickBy : (pet.trickBy = {}))[r.k] = by === 'char' ? 'c' : by === 'both' ? 'b' : 'u'; }
             else { th += ` ฝึกท่า${T.label}ครั้งที่ ${r.n} จาก ${r.need}`; en += ` (teaching it to ${T.en}: practice ${r.n} of ${r.need})`; }
         }
     } else if (act === 'bath') {
@@ -186,7 +187,14 @@ export function apply(pet, act, item, { by = 'user', charName = '', fav = '', no
     const after = stageOf(pet), grew = after > before;
     if (grew) log(pet, 'grow', `${pet.name}โตเป็น${STAGES[after].label}แล้ว!`, '', now);
     if (trickDone) log(pet, 'grow', `${pet.name}ทำท่า${trickDone}เป็นแล้ว`, '', now);
-    return { th, en, verb: th.slice(actor.length), grew, useful };
+    // แบ่งเวร: ครั้งแรกของสัปดาห์ใหม่ จดสรุปของสัปดาห์ก่อน
+    const wk = X.choreAdd(pet, act, item, by, now); if (wk) log(pet, 'event', X.choreLine(wk, pet.name, charName || 'แฟน'), '', now + 2);
+    // คำขอประจำวัน: ทำตรงกับที่น้องขอไว้ ได้เหรียญ
+    const wish = X.wishCheck(pet, { act, item, by, loved: act === 'feed' && !!fav && item === fav }, now);
+    if (wish) { pet.coins += X.WISH_COINS; s.fun = clamp(s.fun + 10); log(pet, 'event', `${pet.name}ได้สิ่งที่ขอไว้วันนี้ (${wish.th.replace('{c}', charName || 'แฟน')}) ดีใจจนคาบเหรียญมาให้ ${X.WISH_COINS} เหรียญ`, '', now + 3); }
+    // ความฝัน: ปลุกแล้วเล่าว่าเมื่อกี้ฝันว่าอะไร วันละครั้ง
+    if (act === 'wake' && pet.dreamDay !== X.dayKey(now)) { pet.dreamDay = X.dayKey(now); log(pet, 'event', `${pet.name}ตื่นมางัวเงีย เมื่อกี้${X.dreamOf(pet, now)}`, '', now + 4); }
+    return { th, en, verb: th.slice(actor.length), grew, useful, wish: wish ? wish.th.replace('{c}', charName || 'แฟน') : '' };
 }
 
 /** สิ่งที่น้องต้องการที่สุดตอนนี้ ใช้ตอนฝากตัวละครดูแล */
