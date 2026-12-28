@@ -433,3 +433,17 @@ label.f { display: grid; gap: 4px; font-weight: 700; margin-bottom: 9px; } label
 .sms .b > .shot { display: block; width: 104px; height: 104px; padding: 6px; background: var(--card); box-shadow: inset 0 0 0 2px var(--pri); } .sms .shot svg, .sms .shot img { width: 100%; height: 100%; display: block; }
 .smsq { margin-bottom: 8px; } .smsin .field { flex: 1 1 auto; } .smsin { display: flex; gap: 7px; } .smsin .btn { flex: none; }
 .iconbtn.chat { position: relative; } .iconbtn.chat.new::after { content: ''; position: absolute; right: 4px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold, #F2B63C); box-shadow: 0 0 0 2px var(--frame, #7B1E2E); }
+[data-view=phone] .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; border-radius: 15px 15px 0 0; }
+.phone { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.phead { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 6px 7px 3px; background: var(--card); box-shadow: 0 1.5px 0 var(--line); position: relative; z-index: 1; }
+.phead .pn { flex: 1 1 auto; min-width: 0; display: grid; line-height: 1.3; } .phead .pn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; } .phead .pn small { font-size: 12px; color: var(--ink-2); }
+.av { flex: none; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 12px; }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; } .av > span { width: 100%; height: 100%; display: grid; place-items: center; background: var(--pri); color: var(--on-pri); } .av.big { width: 36px; height: 36px; font-size: 15px; }
+.phone .sms { flex: 1 1 300px; min-height: 150px; max-height: none; margin: 0; border-radius: 0; padding: 12px 10px 10px; gap: 3px; }
+.sms .b.end { margin-bottom: 6px; } .sms .b:not(.end) > small { display: none; } .sms .b .av { align-self: flex-end; }
+.sms .b.them > span { border-bottom-left-radius: 15px; } .sms .b.them.end > span { border-bottom-left-radius: 5px; } .sms .b.me > span { border-bottom-right-radius: 15px; } .sms .b.me.end > span { border-bottom-right-radius: 5px; }
+.sms .b > small { white-space: nowrap; }
+.ptools { flex: none; display: grid; } .ptools > .line.bad { margin: 6px 10px 0; } .ptools > .btn { margin: 7px 10px 0; } .ptools > .smsq { margin: 8px 10px 0; }
+.phone .smsin { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px; } .phone .smsin .field { flex: 1 1 auto; border-radius: 19px; padding: 8px 14px; }
+.phone .smsin .iconbtn { color: var(--ink-2); } .phone .smsin .iconbtn.go { background: var(--pri); color: var(--on-pri); border-radius: 50%; padding: 9px; }
+.smsnote { margin: 0; padding: 0 12px 8px; font-size: 11.5px; color: var(--ink-2); text-align: center; }

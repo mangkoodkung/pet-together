@@ -131,24 +131,29 @@ const PIC_HOME = {
 /** ปุ่มข้อความสำเร็จรูปที่ใช้ได้ตอนนี้: บางปุ่มมีเฉพาะตอนเขาไปทำงาน */
 export function quickKeys(home, now = Date.now()) { const s = away(home, now), m = missOf(home); return s ? ['fed', 'pic', 'miss', 'work', 'when', 'eat', 'love', ...(m && m.id === s.id && !m.told ? ['door'] : [])] : ['fed', 'pic', 'miss', 'eat', 'love']; }
 /** ผู้เล่นกดข้อความสำเร็จรูป: ลงข้อความของเรา แล้วตามด้วยคำตอบของเขา (ตอนเขาอยู่บ้านคำตอบเป็นอีกชุด) */
-export function quick(home, k, pet, uid, now = Date.now(), pic = null) {
+export function quick(home, k, pet, uid, now = Date.now(), pic = null, canned = true) {
     const q = Object.hasOwn(QUICK, k) ? QUICK[k] : null, s = away(home, now), w = obj(home.work); if (!q || !pet || !quickKeys(home, now).includes(k)) return null;
     const miss = missOf(home);
     const v = { p: pet.name, t: s ? hm(eta(s, now)) : '', m: miss ? miss.me : '' }, seed = `${k}:${s ? s.id : dayOf(now)}:${(home.phone || []).length}`;
     const mine = { id: uid(), t: now, by: 'u', text: fill(q.th, v), ...(k === 'pic' ? { pic: { pack: String(pet.pack || ''), species: String(pet.species || ''), color: Number(pet.color) || 0, stage: Number(pic?.stage) || 0, mood: String(pic?.mood || 'normal') } } : {}) };
     const mood = k === 'pic' ? (Object.hasOwn(PIC_RE, mine.pic.mood) ? mine.pic.mood : 'normal') : '';
     const re = { id: uid(), t: now + 1, by: 'c', text: fill(pick(k === 'pic' ? (s ? PIC_RE : PIC_HOME)[mood] : s ? q.re : q.home, seed), v) };
-    post(home, mine); post(home, re); if (k === 'door' && w.miss) w.miss.told = true;
-    return { mine, re };
+    post(home, mine); if (canned) post(home, re); if (k === 'door' && w.miss) w.miss.told = true;
+    return { mine, re: canned ? re : null };
 }
 /** ข้อความที่ผู้เล่นพิมพ์เอง (ไม่มีคำตอบจนกว่าจะกดให้ตอบ) */
 export function say(home, text, uid, now = Date.now()) { const t = String(text).replace(/\s+/g, ' ').trim().slice(0, 300); if (!t) return null; const m = { id: uid(), t: now, by: 'u', text: t }; post(home, m); return m; }
 /** คำตอบจากโมเดล */
 export function answer(home, text, uid, now = Date.now()) { const t = String(text).replace(/\s+/g, ' ').trim().slice(0, 400); if (!t) return null; const m = { id: uid(), t: now, by: 'c', text: t, ai: 1 }; post(home, m); return m; }
+/** คำตอบจากโมเดลแบบหลายบรรทัด: บรรทัดละหนึ่งฟองข้อความ ไม่เกินสามฟอง */
+export function answers(home, text, uid, now = Date.now()) {
+    const lines = String(text).split(/\n+/).map(t => t.replace(/\s+/g, ' ').replace(/^[-•*"“”'\s]+|["“”'\s]+$/g, '').trim()).filter(Boolean), keep = lines.slice(0, 3); if (lines.length > 3) keep[2] = lines.slice(2).join(' ');
+    return keep.map((t, i) => answer(home, t, uid, now + i)).filter(Boolean);
+}
 /** ข้อความล่าสุดเป็นของเรา และเขายังไม่ได้ตอบ */
 export const owed = (home) => (Array.isArray(home?.phone) ? home.phone : []).at(-1)?.by === 'u';
 /** บทสนทนาช่วงท้ายเป็นข้อความธรรมดา ไว้ส่งให้โมเดล */
-export const tail = (home, who, n = 8) => (Array.isArray(home?.phone) ? home.phone : []).slice(-n).map(m => `${m.by === 'u' ? who.user : who.char}: ${m.pic ? `(sent a photo of the pet, looking ${m.pic.mood === 'sleep' ? 'asleep' : m.pic.mood})` : m.text}`).join('\n');
+export const tail = (home, who, n = 12) => (Array.isArray(home?.phone) ? home.phone : []).slice(-n).map(m => `${m.by === 'u' ? who.user : who.char}: ${m.pic ? `(sent a photo of the pet, looking ${m.pic.mood === 'sleep' ? 'asleep' : m.pic.mood})` : m.text}`).join('\n');
 
 /** กลับถึงบ้าน: น้องดีใจ บางวันมีของฝาก  คืนข้อความสำหรับไดอารี่และแชท แล้วปิดการ์ด */
 export function welcome(home, pets, who) {

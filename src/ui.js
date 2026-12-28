@@ -798,7 +798,7 @@ export function createUI(app) {
         const old = body.querySelector('.talk input'), typed = old && old.dataset.pet === pet?.name ? old.value : '', hadFocus = old && shadow.activeElement === old;
         const view = win.dataset.view;
         win.dataset.view = guide === 'dex' ? 'all' : !who ? 'none' : ['all', 'index'].includes(guide) ? 'all' : guide === 'style' ? 'style' : guide ? 'guide' : !pet ? 'adopt' : tab === 'care' && !picker ? 'care' : tab === 'look' ? 'look' : tab === 'home' ? home.view() : 'panel';
-        scene.hidden = !who || ['all', 'index', 'dex'].includes(guide) || ['camera', 'album'].includes(win.dataset.view);
+        scene.hidden = !who || ['all', 'index', 'dex'].includes(guide) || ['camera', 'album', 'phone'].includes(win.dataset.view);
         $('.iconbtn.all').hidden = !who;
         nav.hidden = !who || !pet;
         nav.innerHTML = [['care', 'เลี้ยง', 'paw'], ['home', 'บ้าน', 'home'], ['diary', 'ไดอารี่', 'diary'], ['shop', 'ร้าน', 'shop'], ['look', 'ภาพ', 'look'], ['settings', 'ตั้งค่า', 'gear']].map(([id, l, ic]) => `<button role="tab" data-tab="${id}" aria-selected="${tab === id}">${ICON[ic]}<span>${l}</span>${id === 'home' && pet && home.waiting() ? '<i class="dot"></i>' : ''}</button>`).join('');
