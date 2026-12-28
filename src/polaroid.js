@@ -38,6 +38,17 @@ export const FRAMES = {
     dots: { label: 'ชมพูจุด', bg: '#F9CFDC', ink: '#6B1F38', sub: '#8A3B55', art: 'dots', c: '#FFFFFF' }, check: { label: 'ตารางฟ้า', bg: '#F4F8FF', ink: '#24406F', sub: '#456292', art: 'check', c: '#A9C6EE' },
     felt: { label: 'ผ้าสักหลาด', bg: '#1F4F4A', ink: '#F3F8F5', sub: '#B9D2CB', art: 'stitch', c: '#9CC4BA' }, night: { label: 'คืนดาว', bg: '#1E2653', ink: '#FCEFC0', sub: '#BCC4EE', art: 'star', c: '#F8D777' },
     love: { label: 'หัวใจ', bg: '#C8466B', ink: '#FFFFFF', sub: '#FFDCE6', art: 'heart', c: '#E27A98' }, xmas: { label: 'คริสต์มาส', bg: '#7D1F2D', ink: '#FFF6E6', sub: '#F0CFC4', art: 'snow', c: '#FFFFFF' },
+    cream: { label: 'ครีม', bg: '#F6EAD8', ink: '#4A3528', sub: '#7D6654' }, kraft: { label: 'กระดาษคราฟต์', bg: '#C9A77C', ink: '#3B2A1C', sub: '#5E4630', art: 'line', c: '#8C6A45' },
+    mintdots: { label: 'มินต์จุด', bg: '#CDEBDD', ink: '#1F5A46', sub: '#3F7A66', art: 'dots', c: '#FFFFFF' }, lemondots: { label: 'เหลืองจุด', bg: '#FFE9A8', ink: '#6B4A0C', sub: '#8A6A1E', art: 'dots', c: '#FFFFFF' },
+    pinkcheck: { label: 'ตารางชมพู', bg: '#FFF6F8', ink: '#7A2E4A', sub: '#96506A', art: 'check', c: '#F6B5C8' }, lilaccheck: { label: 'ตารางม่วง', bg: '#FAF6FF', ink: '#4B3A78', sub: '#6B5A98', art: 'check', c: '#CDBBEE' },
+    greencheck: { label: 'ตารางเขียว', bg: '#F6FBF4', ink: '#2F5E3A', sub: '#4F7E5A', art: 'check', c: '#B4DDB4' }, candy: { label: 'ลูกกวาด', bg: '#FFFFFF', ink: '#8A2846', sub: '#A84A66', art: 'stripe', c: '#F7B7C8' },
+    sailor: { label: 'กะลาสี', bg: '#FFFFFF', ink: '#1F3566', sub: '#3F5586', art: 'stripe', c: '#AFC3EE' }, ribbon: { label: 'ริบบิ้นมินต์', bg: '#F2FBF7', ink: '#1F5A46', sub: '#3F7A66', art: 'diag', c: '#A8DCC6' },
+    graph: { label: 'สมุดกราฟ', bg: '#FDFCF7', ink: '#33424F', sub: '#5A6976', art: 'grid', c: '#B9D3E6' }, gold: { label: 'ขอบทอง', bg: '#FFFBF0', ink: '#5A430F', sub: '#8A6E2A', art: 'line', c: '#D9B14A' },
+    lace: { label: 'ลูกไม้', bg: '#F8C9D6', ink: '#6B1F38', sub: '#8A3B55', art: 'scallop', c: '#FFFFFF' }, bluelace: { label: 'ลูกไม้ฟ้า', bg: '#BFD9F2', ink: '#1F3F6B', sub: '#3F5F8B', art: 'scallop', c: '#FFFFFF' },
+    paws: { label: 'อุ้งเท้า', bg: '#F3E6D3', ink: '#5B3A22', sub: '#7D5A3C', art: 'paw', c: '#D8B48C', size: .85 }, clouds: { label: 'ก้อนเมฆ', bg: '#BEE0F7', ink: '#1F4A73', sub: '#3F6A93', art: 'cloud', c: '#FFFFFF', size: .95 },
+    bows: { label: 'โบว์', bg: '#E9DDF7', ink: '#4B3A78', sub: '#6B5A98', art: 'bow', c: '#C3A7EA', size: .85 }, sparkle: { label: 'ประกาย', bg: '#3A2748', ink: '#FCEFC0', sub: '#D9C6E8', art: 'spark', c: '#F8D777', size: .75 },
+    clover: { label: 'โคลเวอร์', bg: '#DCEFD2', ink: '#2F5E2A', sub: '#4F7E4A', art: 'clover', c: '#8CC57A', size: .85 }, bears: { label: 'หมีน้อย', bg: '#F1DDBE', ink: '#5B3A22', sub: '#7D5A3C', art: 'bear', c: '#C99A62', size: .85 },
+    fishy: { label: 'ปลาน้อย', bg: '#CDEFEF', ink: '#1F5A60', sub: '#3F7A80', art: 'fish', c: '#6FC3C8', size: .85 }, berry: { label: 'เชอร์รี', bg: '#FFF4F1', ink: '#8A2836', sub: '#A84A56', art: 'cherry', c: '#E0607F', size: .8 },
     // กรอบเทศกาล: ใช้ได้เมื่อถึงช่วงนั้น หรือเคยฉลองแล้ว
     newyear: { label: 'ปีใหม่', fest: 'newyear', bg: '#20264A', ink: '#FFF3C4', sub: '#C9CDF0', art: 'burst', c: '#F2C14E' }, cny: { label: 'ตรุษจีน', fest: 'cny', bg: '#B3261E', ink: '#FFE9B0', sub: '#F5C56B', art: 'coin', c: '#F2C14E' },
     songkran: { label: 'สงกรานต์', fest: 'songkran', bg: '#DFF3FA', ink: '#1F5873', sub: '#3F7F9C', art: 'drop', c: '#6FC3E0' }, halloween: { label: 'ฮาโลวีน', fest: 'halloween', bg: '#3A2A52', ink: '#FFE2B8', sub: '#E8A45A', art: 'bat', c: '#E8833A' },
@@ -49,7 +60,7 @@ export const FRAMES = {
     dogday: { label: 'วันหมา', day: 'dogday', bg: '#F3E3CC', ink: '#5B3A22', sub: '#7D5A3C', art: 'bone', c: '#C98B55', cs: ['#FFFFFF', '#C98B55'] }, moon: { label: 'ไหว้พระจันทร์', day: 'moon', bg: '#1F2A5C', ink: '#FCEFC0', sub: '#C9CDF0', art: 'disc', c: '#F8D777', cs: ['#F8D777', '#FCEFC0', '#F2B24C'] },
     father: { label: 'วันพ่อ', day: 'father', bg: '#FFF3B8', ink: '#6B4A0C', sub: '#8A6A1E', art: 'flower', c: '#F2B33D', cs: ['#F2B33D', '#FFFFFF'], size: .75 }, bday: { label: 'วันเกิด', day: 'bday', bg: '#FFF7E6', ink: '#7A2E4A', sub: '#96506A', art: 'confetti', c: '#F26D85', cs: ['#F26D85', '#5CA8F0', '#F8D777', '#6CCB8A', '#C9B6E8'] },
 };
-export const STICKERS = { none: 'ไม่ติด', heart: 'หัวใจ', star: 'ดาว', paw: 'อุ้งเท้า' };
+export const STICKERS = { none: 'ไม่ติด', heart: 'หัวใจ', star: 'ดาว', paw: 'อุ้งเท้า', spark: 'ประกาย', flower: 'ดอกไม้', bow: 'โบว์', clover: 'โคลเวอร์', cloud: 'เมฆ', crown: 'มงกุฎ', bear: 'หมี', fish: 'ปลา', cherry: 'เชอร์รี', butterfly: 'ผีเสื้อ' };
 
 const GAP = 16, FONT = "'Pet Mali', sans-serif";
 const petals = (n, draw) => { const p = new Path2D(); for (let i = 0; i < n; i++) draw(p, i / n * Math.PI * 2); return p; };
@@ -75,6 +86,18 @@ const SHAPE = {
     bow: [new Path2D('M0 0C-4 -6 -10 -7 -11 -4C-12 0 -12 3 -10 5C-8 6 -4 4 0 1C4 4 8 6 10 5C12 3 12 0 11 -4C10 -7 4 -6 0 0Z')],
     spark: [new Path2D('M0 -10C1 -3 3 -1 10 0C3 1 1 3 0 10C-1 3 -3 1 -10 0C-3 -1 -1 -3 0 -10Z')],
     ears: [new Path2D('M-11 4L-8.500 -8L-1.500 -1.500Z'), new Path2D('M11 4L8.500 -8L1.500 -1.500Z'), new Path2D('M-11 5.500Q0 -3 11 5.500L10 2.500Q0 -5.500 -10 2.500Z')],
+    cloud: [new Path2D('M-6.500 6H6.500A4 4 0 0 0 8 -1.600A5.200 5.200 0 0 0 -1.200 -5.200A4.600 4.600 0 0 0 -8.600 -1A3.700 3.700 0 0 0 -6.500 6Z')],
+    leaf: [new Path2D('M0 10C-8 4 -8 -5 0 -10C8 -5 8 4 0 10Z')],
+    clover: [petals(4, (p, a) => { p.moveTo(0, 0); p.ellipse(Math.sin(a + .785) * 4.6, -Math.cos(a + .785) * 4.6 - 1.5, 4, 4.4, a + .785, 0, 7); }), new Path2D('M-.900 2.500h1.800l2 8.500h-2.200Z')],
+    fish: [new Path2D('M-10 0C-6 -6 3 -6 6 0C3 6 -6 6 -10 0ZM4.500 0L11 -5.500V5.500Z')],
+    bear: [(() => { const p = new Path2D(); p.arc(0, 1.5, 7.6, 0, 7); return p; })(), ...[-6.4, 6.4].map(x => { const p = new Path2D(); p.arc(x, -5.4, 3.3, 0, 7); return p; })],
+    bunny: [(() => { const p = new Path2D(); p.ellipse(0, 3.6, 7.2, 6.2, 0, 0, 7); return p; })(), ...[-3.7, 3.7].map(x => { const p = new Path2D(); p.ellipse(x, -5.2, 2.5, 6, x / 22, 0, 7); return p; })],
+    moon: [new Path2D('M4 -9.500A9.800 9.800 0 1 0 9.500 4A7.600 7.600 0 0 1 4 -9.500Z')],
+    cherry: [(() => { const p = new Path2D(); p.arc(-4.6, 5.2, 4.2, 0, 7); return p; })(), (() => { const p = new Path2D(); p.arc(4.8, 6, 4.2, 0, 7); return p; })(), new Path2D('M-4.900 1.800C-3.600 -4 -.500 -8 3 -10.500l1.100 1.100C1.200 -7 -2 -3 -3.300 2.200ZM4.300 2.200C4.500 -2 4.200 -6 3 -10.500l1.500.300C6 -5.500 6.200 -1.500 5.900 2.400Z')],
+    gem: [new Path2D('M-7 -7H7L11 -1.500L0 10L-11 -1.500Z')],
+    sun: [(() => { const p = new Path2D(); p.arc(0, 0, 5.4, 0, 7); return p; })(), new Path2D(Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return `M${(c * 7.2 - s * 1.5).toFixed(2)} ${(s * 7.2 + c * 1.5).toFixed(2)}L${(c * 11).toFixed(2)} ${(s * 11).toFixed(2)}L${(c * 7.2 + s * 1.5).toFixed(2)} ${(s * 7.2 - c * 1.5).toFixed(2)}Z`; }).join(''))],
+    butterfly: [new Path2D('M0 -1C-3 -9 -11 -9 -10 -3C-9.500 0 -6 1 -3 1C-7 2 -9 6 -6 8C-3 10 -1 6 0 2C1 6 3 10 6 8C9 6 7 2 3 1C6 1 9.500 0 10 -3C11 -9 3 -9 0 -1Z')],
+    house: [new Path2D('M0 -10.500L11 0H8V9.500H-8V0H-11Z')],
     paw: [new Path2D('M0 0C4 0 7 3.500 7 6.500C7 10 3 9 0 9C-3 9 -7 10 -7 6.500C-7 3.500 -4 0 0 0Z'), ...[[-7.500, -1.500], [-3, -6], [3, -6], [7.500, -1.500]].map(([x, y]) => { const p = new Path2D(); p.ellipse(x, y, 2.300, 3.100, 0, 0, 7); return p; })],
 };
 export function shape(c, k, x, y, s, fill, rot = 0, edge = '') { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); for (const p of SHAPE[k]) { if (edge) { c.strokeStyle = edge; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(p); } } c.fillStyle = fill; for (const p of SHAPE[k]) c.fill(p); c.restore(); }
@@ -165,11 +188,16 @@ function backdrop(c, f, W, H, top, pad) {
     c.fillStyle = f.bg; c.fillRect(0, 0, W, H); c.save();
     if (f.art === 'dots') { c.fillStyle = f.c; for (let y = 12, r = 0; y < H + 10; y += 24, r++) for (let x = r % 2 ? 24 : 10; x < W + 10; x += 28) { c.beginPath(); c.arc(x, y, 4.500, 0, 7); c.fill(); } }
     if (f.art === 'check') { c.fillStyle = f.c; c.globalAlpha = .55; for (let x = 0; x < W; x += 44) c.fillRect(x, 0, 22, H); for (let y = 0; y < H; y += 44) c.fillRect(0, y, W, 22); }
+    if (f.art === 'stripe') { c.fillStyle = f.c; c.globalAlpha = .7; for (let x = 0; x < W; x += 36) c.fillRect(x, 0, 16, H); }
+    if (f.art === 'diag') { c.strokeStyle = f.c; c.lineWidth = 13; c.globalAlpha = .8; for (let x = -H; x < W + 20; x += 38) { c.beginPath(); c.moveTo(x, H + 10); c.lineTo(x + H + 10, 0); c.stroke(); } }
+    if (f.art === 'grid') { c.strokeStyle = f.c; c.lineWidth = 1.5; c.beginPath(); for (let x = 11; x < W; x += 22) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 11; y < H; y += 22) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke(); }
+    if (f.art === 'line') { c.strokeStyle = f.c; c.lineWidth = 4; c.strokeRect(10, 10, W - 20, H - 20); c.lineWidth = 1.5; c.strokeRect(17, 17, W - 34, H - 34); }
+    if (f.art === 'scallop') { c.fillStyle = f.c; const r = 13, nx = Math.round(W / (r * 2)), ny = Math.round(H / (r * 2)); c.beginPath(); for (let i = 0; i <= nx; i++) { const x = i * W / nx; c.moveTo(x + r, 0); c.arc(x, 0, r, 0, 7); c.moveTo(x + r, H); c.arc(x, H, r, 0, 7); } for (let i = 0; i <= ny; i++) { const y = i * H / ny; c.moveTo(r, y); c.arc(0, y, r, 0, 7); c.moveTo(W + r, y); c.arc(W, y, r, 0, 7); } c.fill(); }
     if (f.art === 'stitch') { c.strokeStyle = f.c; c.lineWidth = 3; c.setLineDash([11, 9]); c.lineCap = 'round'; c.strokeRect(13, 13, W - 26, H - 26); }
     if (SHAPE[f.art] || f.art === 'snow') for (let i = 0; i < W * H / (f.day ? 3400 : 5200); i++) {
         const x = (i * 137.500) % W, y = (i * 89.300 + (i % 7) * 31) % H; if (y > top && x > pad - 14 && x < W - pad + 14) continue;
         if (f.art === 'snow') { c.fillStyle = f.c; c.globalAlpha = .75; c.beginPath(); c.arc(x, y, 2 + i % 3 * 1.300, 0, 7); c.fill(); continue; }
-        const col = f.cs ? f.cs[i % f.cs.length] : i % 2 && f.art === 'burst' ? '#F08FA8' : i % 3 === 0 && f.art === 'bat' ? '#B79CE0' : f.c, turn = ['star', 'heart', 'burst', 'blossom', 'flower', 'confetti'].includes(f.art) ? i : ['bat', 'strip', 'balloon', 'egg', 'cat', 'bone'].includes(f.art) ? (i % 5 - 2) * .14 : 0;
+        const col = f.cs ? f.cs[i % f.cs.length] : i % 2 && f.art === 'burst' ? '#F08FA8' : i % 3 === 0 && f.art === 'bat' ? '#B79CE0' : f.c, turn = ['star', 'heart', 'burst', 'blossom', 'flower', 'confetti', 'spark', 'clover'].includes(f.art) ? i : ['bat', 'strip', 'balloon', 'egg', 'cat', 'bone', 'paw', 'bow', 'bear', 'fish', 'cherry', 'cloud'].includes(f.art) ? (i % 5 - 2) * .14 : 0;
         c.globalAlpha = f.cs ? .92 : ['bat', 'lamp', 'drop'].includes(f.art) ? .8 : 1; shape(c, f.art, x, y, (f.size || (f.day ? .7 : f.art === 'coin' ? .42 : .5)) + i % 3 * .28, col, turn);
     }
     c.restore();
@@ -198,10 +226,14 @@ function maskPath(k, x, y, w, h) {
 
 // ---------- สติกเกอร์ที่วางเองบนรูป ----------
 /** [สีตั้งต้น, ชื่อ] */
-export const STICKER_SET = { heart: ['#E0607F', 'หัวใจ'], star: ['#F2C14E', 'ดาว'], spark: ['#FFFFFF', 'ประกาย'], paw: ['#8A6350', 'อุ้งเท้า'], bow: ['#F28BAA', 'โบว์'], ears: ['#3C3A48', 'หูแมว'], blossom: ['#F7A8C0', 'ซากุระ'], flower: ['#FFFFFF', 'ดอกไม้'], balloon: ['#5CA8F0', 'ลูกโป่ง'], cat: ['#F2A65A', 'หน้าแมว'], bone: ['#FFFFFF', 'กระดูก'], disc: ['#F8D777', 'พระจันทร์'], tape: ['#F4A7B9', 'วาชิเทป'], stamp: ['#C8466B', 'ตราวันที่'], bubble: ['#FFFFFF', 'ฟองคำพูด'], arrow: ['#3A2A2E', 'ลูกศร'], squiggle: ['#E0607F', 'เส้นขีด'] };
-export const STICKER_COLORS = ['#E0607F', '#F2C14E', '#5CA8F0', '#6CCB8A', '#C9B6E8', '#FFFFFF', '#3C3A48'];
+export const STICKER_SET = { heart: ['#E0607F', 'หัวใจ'], star: ['#F2C14E', 'ดาว'], spark: ['#FFFFFF', 'ประกาย'], paw: ['#8A6350', 'อุ้งเท้า'], bow: ['#F28BAA', 'โบว์'], ears: ['#3C3A48', 'หูแมว'], blossom: ['#F7A8C0', 'ซากุระ'], flower: ['#FFFFFF', 'ดอกไม้'], balloon: ['#5CA8F0', 'ลูกโป่ง'], cat: ['#F2A65A', 'หน้าแมว'], bone: ['#FFFFFF', 'กระดูก'], disc: ['#F8D777', 'พระจันทร์'], tape: ['#F4A7B9', 'วาชิเทป'], stamp: ['#C8466B', 'ตราวันที่'], bubble: ['#FFFFFF', 'ฟองคำพูด'], arrow: ['#3A2A2E', 'ลูกศร'], squiggle: ['#E0607F', 'เส้นขีด'],
+    crown: ['#F2C14E', 'มงกุฎ'], medal: ['#F2C14E', 'เหรียญ'], gem: ['#5CA8F0', 'เพชร'], cloud: ['#FFFFFF', 'เมฆ'], sun: ['#F2C14E', 'พระอาทิตย์'], moon: ['#F8D777', 'จันทร์เสี้ยว'], leaf: ['#6CCB8A', 'ใบไม้'], clover: ['#6CCB8A', 'โคลเวอร์'], cherry: ['#E0607F', 'เชอร์รี'], butterfly: ['#C9B6E8', 'ผีเสื้อ'], fish: ['#5CA8F0', 'ปลา'], bear: ['#C99A62', 'หมี'], bunny: ['#FFFFFF', 'กระต่าย'], house: ['#F28BAA', 'บ้าน'], drop: ['#5CA8F0', 'หยดน้ำ'], banner: ['#E0607F', 'ป้ายริบบิ้น'], label: ['#FFFFFF', 'ป้ายชื่อ'] };
+/** สติกเกอร์ที่กว้างกว่าปกติ และที่พิมพ์ข้อความได้ */
+export const WIDE = ['tape', 'stamp', 'bubble', 'arrow', 'squiggle', 'banner', 'label'], TEXTED = ['stamp', 'bubble', 'banner', 'label'];
+export const STICKER_COLORS = ['#E0607F', '#F2C14E', '#5CA8F0', '#6CCB8A', '#C9B6E8', '#FFFFFF', '#3C3A48', '#F28BAA', '#C99A62'];
+const LIGHT = ['#FFFFFF', '#F2C14E', '#C9B6E8', '#6CCB8A', '#F8D777'];
 /** กว้างราวเท่าไรของรูป ใช้ตอนแตะเลือก */
-export const stickerReach = (s) => (s.s || 1) * (s.url || ['tape', 'stamp', 'bubble', 'arrow', 'squiggle'].includes(s.k) ? .12 : .075);
+export const stickerReach = (s) => (s.s || 1) * (s.url || WIDE.includes(s.k) ? .12 : .075);
 /** s = { k หรือ url, x, y (0 ถึง 1), s ขนาด, r มุม, c สี, text } */
 export function drawSticker(c, s, W, H, im = null) {
     const X = s.x * W, Y = s.y * H, u = W * .012 * (s.s || 1);
@@ -212,6 +244,8 @@ export function drawSticker(c, s, W, H, im = null) {
     else if (s.k === 'tape') { const w = u * 18, h = u * 4; c.globalAlpha = .82; c.fillStyle = s.c; c.fillRect(-w / 2, -h / 2, w, h); c.globalAlpha = .35; c.fillStyle = '#fff'; for (let x = -w / 2 + u; x < w / 2 - u; x += u * 2.4) c.fillRect(x, -h / 2, u, h); }
     else if (s.k === 'stamp') { const t = s.text || '', f = u * 2.6; c.font = `700 ${f}px ${FONT}`; const w = c.measureText(t).width + f * 1.4, h = f * 2; c.globalAlpha = .85; c.strokeStyle = c.fillStyle = s.c; c.lineWidth = u * .45; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, f * .4); c.stroke(); c.lineWidth = u * .18; c.beginPath(); c.roundRect(-w / 2 + u * .8, -h / 2 + u * .8, w - u * 1.6, h - u * 1.6, f * .25); c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, f * .06); }
     else if (s.k === 'bubble') { const t = s.text || '', f = u * 2.8; c.font = `700 ${f}px ${FONT}`; const w = Math.max(f * 3, c.measureText(t).width + f * 1.6), h = f * 2.2; c.shadowColor = 'rgba(0,0,0,.28)'; c.shadowBlur = u; c.shadowOffsetY = u * .3; c.fillStyle = s.c; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.moveTo(-w * .18, h / 2 - 1); c.lineTo(-w * .28, h / 2 + f * .8); c.lineTo(-w * .02, h / 2 - 1); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = ['#3C3A48', '#E0607F', '#5CA8F0'].includes(s.c) ? '#fff' : '#3A2A2E'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, f * .06); }
+    else if (s.k === 'banner') { const t = s.text || '', f = u * 2.6; c.font = `700 ${f}px ${FONT}`; const w = Math.max(f * 3.5, c.measureText(t).width + f * 1.2), h = f * 2; c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = u; c.shadowOffsetY = u * .3; c.fillStyle = s.c; c.beginPath(); c.moveTo(-w / 2 - f, -h / 2); c.lineTo(w / 2 + f, -h / 2); c.lineTo(w / 2 + f * .4, 0); c.lineTo(w / 2 + f, h / 2); c.lineTo(-w / 2 - f, h / 2); c.lineTo(-w / 2 - f * .4, 0); c.closePath(); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = LIGHT.includes(s.c) ? '#3A2A2E' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, f * .06); }
+    else if (s.k === 'label') { const t = s.text || '', f = u * 2.5; c.font = `700 ${f}px ${FONT}`; const w = Math.max(f * 3, c.measureText(t).width + f * 2.4), h = f * 2.1; c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = u; c.shadowOffsetY = u * .3; c.fillStyle = s.c; c.beginPath(); c.moveTo(-w / 2 + h * .45, -h / 2); c.lineTo(w / 2, -h / 2); c.lineTo(w / 2, h / 2); c.lineTo(-w / 2 + h * .45, h / 2); c.lineTo(-w / 2, 0); c.closePath(); c.fill(); c.shadowColor = 'transparent'; const ink = LIGHT.includes(s.c) ? '#3A2A2E' : '#fff'; c.fillStyle = ink; c.beginPath(); c.arc(-w / 2 + h * .42, 0, u * .55, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, h * .2, f * .06); }
     else if (s.k === 'arrow' || s.k === 'squiggle') { c.strokeStyle = s.c; c.lineWidth = u * .7; c.lineCap = c.lineJoin = 'round'; c.beginPath(); if (s.k === 'arrow') { c.moveTo(-u * 7, -u * 2); c.quadraticCurveTo(-u, -u * 6, u * 6, u * 2); c.moveTo(u * 6, u * 2); c.lineTo(u * 1.8, u * 1.7); c.moveTo(u * 6, u * 2); c.lineTo(u * 5.6, -u * 2.4); } else { c.moveTo(-u * 8, 0); for (let i = 0; i < 8; i++) c.quadraticCurveTo(-u * 7 + i * u * 2, i % 2 ? u * 1.6 : -u * 1.6, -u * 6 + i * u * 2, 0); } c.stroke(); }
     c.restore();
 }
