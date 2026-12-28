@@ -32,7 +32,7 @@ export function contents(s, nick = 'ตัวละคร', sendLabel = '') {
         { title: 'แท็บบ้าน', rows: [
             { name: 'เขียนโน้ตแปะตู้เย็นเอง', use: 'none', go: 'home:notes' },
             { name: `เปิดอ่านโน้ตที่${nick}แปะไว้ หรือให้ตอบโน้ต`, use: 'call', go: 'home:notes' },
-            { name: `${nick}ไปทำงาน ทักมาในมือถือ และข้อความสำเร็จรูปของเรา`, use: 'none', note: 'ข้อความที่ทักมาเองเป็นข้อความสำเร็จรูปทั้งหมด', go: 'home:phone' },
+            { name: `มือถือ: ${nick}ทักมาตอนไปทำงาน และข้อความสำเร็จรูปของเรา`, use: 'none', note: 'ข้อความที่ทักมาเองเป็นข้อความสำเร็จรูปทั้งหมด', go: 'home:phone' },
             { name: `ให้${nick}ตอบข้อความที่เราพิมพ์เองในมือถือ`, use: 'call', note: 'ส่งข้อมูลน้องกับ 8 ข้อความล่าสุด', go: 'home:phone' },
             { name: 'กิจวัตรเช้าและก่อนนอน', use: w, note: wn, go: 'home' },
             { name: 'ออกเดต แต่งบ้าน', use: w, note: wn, go: 'home:dates' },

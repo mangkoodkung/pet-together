@@ -111,8 +111,10 @@ export const markRead = (home, now = Date.now()) => { const n = unread(home); if
 
 /** ข้อความสำเร็จรูปของผู้เล่น เขาตอบกลับทันทีโดยไม่เรียกโมเดล */
 export const QUICK = {
-    fed: { label: 'ป้อนข้าวแล้ว', th: 'ป้อนข้าว{p}แล้วนะ', re: ['ดีมาก ฝากลูบหัวให้ด้วย', 'ขอบคุณนะ กินเก่งไหม', 'เก่งทั้งคู่เลย'] },
-    miss: { label: 'คิดถึง', th: 'คิดถึงนะ', re: ['คิดถึงเหมือนกัน เดี๋ยวรีบกลับ', 'เหมือนกันเลย อีกแป๊บเดียวก็เจอกันแล้ว', 'รู้แล้ว รอที่บ้านนะ'] },
+    fed: { label: 'ป้อนข้าวแล้ว', th: 'ป้อนข้าว{p}แล้วนะ', re: ['ดีมาก ฝากลูบหัวให้ด้วย', 'ขอบคุณนะ กินเก่งไหม', 'เก่งทั้งคู่เลย'], home: ['เห็นแล้ว กินเก่งมาก', 'ขอบคุณนะ มื้อหน้าเดี๋ยวป้อนเอง', 'เก่งทั้งคู่เลย'] },
+    miss: { label: 'คิดถึง', th: 'คิดถึงนะ', re: ['คิดถึงเหมือนกัน เดี๋ยวรีบกลับ', 'เหมือนกันเลย อีกแป๊บเดียวก็เจอกันแล้ว', 'รู้แล้ว รอที่บ้านนะ'], home: ['อยู่บ้านเดียวกันแท้ ๆ เดินมาหาสิ', 'คิดถึงเหมือนกัน ทั้งที่อยู่ใกล้แค่นี้', 'มานั่งด้วยกันไหม {p}ก็อยู่ตรงนี้'] },
+    eat: { label: 'กินอะไรดี', th: 'มื้อนี้กินอะไรดี', re: ['อะไรก็ได้ที่ได้กินด้วยกัน', 'เดี๋ยวซื้อเข้าไป อยากกินอะไรบอกมา', 'สั่งมากินที่บ้านไหม จะได้อยู่กับ{p}'], home: ['อะไรก็ได้ที่ได้กินด้วยกัน', 'เดี๋ยวทำให้ อยากกินอะไรบอกมา', 'สั่งมากินที่บ้านไหม จะได้อยู่กับ{p}'] },
+    love: { label: 'รักนะ', th: 'รักนะ', re: ['รักเหมือนกัน', 'รู้แล้ว รักมากกว่าอีก', 'พิมพ์มาแบบนี้ ทำงานต่อไม่ได้เลย'], home: ['รักเหมือนกัน', 'รู้แล้ว รักมากกว่าอีก', 'พูดต่อหน้าก็ได้นะ อยู่ตรงนี้เอง'] },
     work: { label: 'งานเป็นไง', th: 'งานเป็นไงบ้าง', re: ['ยุ่งนิดหน่อย แต่ไหว', 'เรื่อย ๆ อยากกลับบ้านแล้ว', 'ประชุมยาวมาก ขอกำลังใจหน่อย'] },
     when: { label: 'กลับกี่โมง', th: 'กลับกี่โมง', re: ['น่าจะถึงบ้านราว {t}', 'ราว {t} นะ จะรีบกลับ'] },
     pic: { label: 'ส่งรูปน้อง', th: '', re: [] },
@@ -122,14 +124,20 @@ const PIC_RE = {
     happy: ['น่ารักเกิน อยากกลับไปกอด', 'ยิ้มแบบนี้หายเหนื่อยเลย'], sleep: ['หลับปุ๋ยเลย อย่าปลุกนะ', 'นอนน่ารักจัง เก็บรูปไว้ให้ด้วย'],
     sad: ['ทำไมหน้าหงอยแบบนั้น ฝากกอดแทนที', 'โธ่ เดี๋ยวรีบกลับไปหานะ'], normal: ['คิดถึงหน้านี้ที่สุด', 'ตั้งเป็นรูปหน้าจอแล้ว'],
 };
-/** ผู้เล่นกดข้อความสำเร็จรูป: ลงข้อความของเรา แล้วตามด้วยคำตอบของเขา */
+const PIC_HOME = {
+    happy: ['น่ารักเกิน เดี๋ยวเดินไปกอด', 'ยิ้มแบบนี้ต้องเก็บรูปไว้'], sleep: ['หลับปุ๋ยเลย อย่าปลุกนะ', 'นอนน่ารักจัง เก็บรูปไว้ให้ด้วย'],
+    sad: ['ทำไมหน้าหงอยแบบนั้น เดี๋ยวไปดูให้', 'โธ่ เดี๋ยวไปกอดเอง'], normal: ['มุมนี้น่ารักดี', 'ตั้งเป็นรูปหน้าจอแล้ว'],
+};
+/** ปุ่มข้อความสำเร็จรูปที่ใช้ได้ตอนนี้: บางปุ่มมีเฉพาะตอนเขาไปทำงาน */
+export function quickKeys(home, now = Date.now()) { const s = away(home, now), m = missOf(home); return s ? ['fed', 'pic', 'miss', 'work', 'when', 'eat', 'love', ...(m && m.id === s.id && !m.told ? ['door'] : [])] : ['fed', 'pic', 'miss', 'eat', 'love']; }
+/** ผู้เล่นกดข้อความสำเร็จรูป: ลงข้อความของเรา แล้วตามด้วยคำตอบของเขา (ตอนเขาอยู่บ้านคำตอบเป็นอีกชุด) */
 export function quick(home, k, pet, uid, now = Date.now(), pic = null) {
-    const q = Object.hasOwn(QUICK, k) ? QUICK[k] : null, s = away(home, now), w = obj(home.work); if (!q || !s || !pet) return null;
-    const miss = missOf(home); if (k === 'door' && (!miss || miss.id !== s.id)) return null;
-    const v = { p: pet.name, t: hm(eta(s, now)), m: miss ? miss.me : '' }, seed = `${k}:${s.id}:${(home.phone || []).length}`;
+    const q = Object.hasOwn(QUICK, k) ? QUICK[k] : null, s = away(home, now), w = obj(home.work); if (!q || !pet || !quickKeys(home, now).includes(k)) return null;
+    const miss = missOf(home);
+    const v = { p: pet.name, t: s ? hm(eta(s, now)) : '', m: miss ? miss.me : '' }, seed = `${k}:${s ? s.id : dayOf(now)}:${(home.phone || []).length}`;
     const mine = { id: uid(), t: now, by: 'u', text: fill(q.th, v), ...(k === 'pic' ? { pic: { pack: String(pet.pack || ''), species: String(pet.species || ''), color: Number(pet.color) || 0, stage: Number(pic?.stage) || 0, mood: String(pic?.mood || 'normal') } } : {}) };
     const mood = k === 'pic' ? (Object.hasOwn(PIC_RE, mine.pic.mood) ? mine.pic.mood : 'normal') : '';
-    const re = { id: uid(), t: now + 1, by: 'c', text: fill(pick(k === 'pic' ? PIC_RE[mood] : q.re, seed), v) };
+    const re = { id: uid(), t: now + 1, by: 'c', text: fill(pick(k === 'pic' ? (s ? PIC_RE : PIC_HOME)[mood] : s ? q.re : q.home, seed), v) };
     post(home, mine); post(home, re); if (k === 'door' && w.miss) w.miss.told = true;
     return { mine, re };
 }

@@ -206,11 +206,11 @@ export async function sitStory(pets, who, set, facts) {
         `[Task]\n${who.user} has just come home. In ${who.char}'s own voice, speaking directly to ${who.user}, tell them how the time with ${pets.map(p => p.name).join(' and ')} went, in 2 to 4 sentences. Stay consistent with the facts above; one or two small invented details are welcome. Plain text only: no asterisks, no quotation marks around it.`, languageRule(set, who.user)].join('\n\n');
     return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*/g, '').replace(/^["“”']+|["“”']+$/g, '').trim().slice(0, 700);
 }
-/** ตอบข้อความในมือถือระหว่างที่ตัวละครไปทำงาน  thread = บทสนทนาช่วงท้าย  back = เวลาที่คาดว่าจะถึงบ้าน */
+/** ตอบข้อความในมือถือ  thread = บทสนทนาช่วงท้าย  back = เวลาที่คาดว่าจะถึงบ้าน (ว่าง = ไม่ได้ไปทำงาน) */
 export async function textBack(pets, who, set, thread, back) {
     const names = pets.map(p => p.name).join(' and ');
     const prompt = [`[The pet${pets.length > 1 ? 's' : ''}]\n${pets.slice(0, 2).map(p => describePet(p, who)).join('\n\n')}`,
-        `[Situation]\n${who.char} is away at work right now and expects to be home around ${back}. ${who.user} is at home with ${names}. The two of them are texting each other on their phones.`, `[Text messages so far]\n${thread}`,
+        `[Situation]\n${back ? `${who.char} is away at work right now and expects to be home around ${back}. ${who.user} is at home with ${names}.` : `${who.char} and ${who.user} are not in the same room at the moment; ${names} ${pets.length > 1 ? 'are' : 'is'} at home.`} The two of them are texting each other on their phones.`, `[Text messages so far]\n${thread}`,
         `[Task]\nWrite the next text message ${who.char} sends back, in ${who.char}'s own voice: 1 or 2 short sentences, typed the way people really text. Answer what ${who.user} just said. Plain text only: no narration, no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
     return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*/g, '').replace(/^["“”']+|["“”']+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);
 }

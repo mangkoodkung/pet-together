@@ -43,7 +43,7 @@ export function createUI(app) {
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML = `<link rel="stylesheet" href="${app.base}window.css${V}"><div class="root" hidden>
         <div class="wrap" hidden><section class="win" role="dialog" aria-label="เลี้ยงน้องด้วยกัน" tabindex="-1">
-            <span class="grip" aria-hidden="true"></span><span class="edge" title="ลากเพื่อปรับความกว้าง ดับเบิลคลิกเพื่อกลับค่าเดิม"></span><header class="bar"><div class="who"><h2></h2><small></small></div><span class="coins" title="เหรียญ ได้เพิ่มเมื่อคุยในแชท"></span><button class="iconbtn style" title="หน้าตาหน้าต่าง" aria-label="หน้าตาหน้าต่าง">${ICON.palette}</button><button class="iconbtn size" hidden></button><button class="iconbtn all" title="น้องทั้งหมด" aria-label="น้องทั้งหมด">${ICON.all}</button><button class="iconbtn close" aria-label="ปิดหน้าต่าง">${ICON.close}</button></header>
+            <span class="grip" aria-hidden="true"></span><span class="edge" title="ลากเพื่อปรับความกว้าง ดับเบิลคลิกเพื่อกลับค่าเดิม"></span><header class="bar"><div class="who"><h2></h2><small></small></div><span class="coins" title="เหรียญ ได้เพิ่มเมื่อคุยในแชท"></span><button class="iconbtn chat" title="มือถือ" aria-label="มือถือ แชทกับตัวละคร" hidden>${ICON.chat}</button><button class="iconbtn style" title="หน้าตาหน้าต่าง" aria-label="หน้าตาหน้าต่าง">${ICON.palette}</button><button class="iconbtn size" hidden></button><button class="iconbtn all" title="น้องทั้งหมด" aria-label="น้องทั้งหมด">${ICON.all}</button><button class="iconbtn close" aria-label="ปิดหน้าต่าง">${ICON.close}</button></header>
             <div class="scene"><div class="room"></div><div class="back"></div><button class="guest" data-do="guest" hidden></button><button class="pet"></button><div class="front"></div><div class="tint"></div><div class="dim"></div><div class="fx"></div><span class="status"></span><div class="mates"></div></div>
             <div class="say"></div>
             <div class="body"></div>
@@ -466,6 +466,7 @@ export function createUI(app) {
         const said = notice || (pet?.line?.kind === 'note' && pet.line.text) || (pet && G.status(pet).th);
         $('.bar small').textContent = pet && (formNow() === 'bar' || low()) ? said : pet ? `${G.STAGES[G.stageOf(pet)].label} ${G.TRAITS[pet.trait]?.label || ''} อยู่ด้วยกันมา ${G.petDays(pet)} วัน${E.palOf(pet) ? ` เพื่อนซี้ของ${E.palOf(pet).name}` : ''}` : who ? G.space(`กับ${who.nick}`) : '';
         $('.coins').hidden = !pet; if (pet) $('.coins').innerHTML = `${ICON.coin}<span>${pet.coins}</span>`;
+        { const cb = $('.iconbtn.chat'), n = pet && who ? home.unread() : 0; cb.hidden = !pet || !who || formNow() === 'bar'; cb.classList.toggle('new', n > 0); cb.setAttribute('aria-label', n ? `มือถือ ${n} ข้อความใหม่` : 'มือถือ แชทกับตัวละคร'); }
         const tag = $('.status'); tag.hidden = !pet;
         const pv = pet && preview(pet);
         if (pv) { tag.textContent = `ตัวอย่าง ${G.STAGES[pv.stage].label} ${P.SLOTS[pv.slot]}`; tag.classList.remove('bad'); }
@@ -948,6 +949,7 @@ export function createUI(app) {
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset, pet = app.pet();
         if (b.classList.contains('close')) return toggle(false);
+        if (b.classList.contains('chat')) { adding = false; doing.phone(); return; }
         if (b.classList.contains('all')) { guide = guide === 'all' ? '' : 'all'; picker = ''; adding = false; render(); return; }
         if (b.classList.contains('style')) { guide = guide === 'style' ? '' : 'style'; picker = ''; adding = false; render(); return; }
         if (b.classList.contains('size')) { big = !big; picker = ''; render(); return; }
