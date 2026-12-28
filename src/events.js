@@ -2,6 +2,7 @@
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
 const G = await import(`./game.js${V}`);
+const { quirkEvents, QUIRK_ID } = await import(`./quirks.js${V}`);
 const HOUR = 3600e3;
 
 /** fx = ค่าที่เปลี่ยน  th/en = สิ่งที่เกิดขึ้น ใช้จดไดอารี่และเล่าต่อในแชท ({p} น้อง {c} ตัวละคร) */
@@ -19,13 +20,27 @@ export const EVENTS = {
     bath: { when: (pet) => pet.stats.clean < 45, text: 'วันนี้วันอาบน้ำ {p}ได้ยินเสียงเปิดก๊อกแล้ววิ่งหนีไปใต้เตียง', a: { label: 'ต้อนคนละฝั่งกับ{c}', fx: { clean: 60, fun: -4, bondUser: 3, bondChar: 3 }, th: 'วันอาบน้ำ ต้อน{p}คนละฝั่งกับ{c}จนจับได้ เปียกกันทั้งสามคน', en: 'bath day: {u} and {c} cornered {p} from both sides and all three ended up soaked' }, b: { label: 'ล่อด้วยขนม', fx: { clean: 55, food: 8, bondUser: 4 }, th: 'วันอาบน้ำ ล่อ{p}ด้วยขนมจนยอมลงอ่าง {c}เป็นคนเป่าขน', en: 'bath day: {u} lured {p} into the tub with a treat and {c} did the blow-drying' } },
     dream: { asleep: true, text: '{p}ละเมอขยับขาไปมา เหมือนกำลังวิ่งอยู่ในฝัน', a: { label: 'ห่มผ้าให้', fx: { energy: 10, bondUser: 3 }, th: 'ห่มผ้าให้{p}ตอนละเมอ', en: '{p} was running in its dreams and {u} tucked the blanket back around it' }, b: { label: 'แอบถ่ายรูป', fx: { bondUser: 2, bondChar: 2, xp: 2 }, th: 'แอบถ่ายรูป{p}ตอนละเมอ', en: '{p} was running in its dreams and {u} secretly took a photo to show {c}' } },
 };
+Object.assign(EVENTS, quirkEvents()); // นิสัยประจำชนิด: เกิดได้เฉพาะน้องชนิดนั้น
+/** เรื่องของน้องสองตัวในบ้านเดียวกัน ({o} = น้องอีกตัว) เกิดได้เมื่อบ้านมีน้องมากกว่าหนึ่งตัว ตอบครบ 3 ครั้งกับตัวเดิมจะเป็นเพื่อนซี้กัน */
+Object.assign(EVENTS, {
+    d_nap: { duo: true, text: '{p}กับ{o}นอนซุกกันเป็นก้อนเดียวบนโซฟา', a: { label: 'แอบถ่ายรูปไว้', fx: { fun: 6, bondUser: 3 }, th: '{p}กับ{o}นอนซุกกันเป็นก้อนเดียว คุณแอบถ่ายรูปไว้', en: '{p} and {o} dozed off cuddled into one ball, and {u} quietly took a photo' }, b: { label: 'ห่มผ้าให้ทั้งคู่', fx: { energy: 8, bondUser: 3 }, th: 'ห่มผ้าให้{p}กับ{o}ที่นอนซุกกัน', en: '{u} tucked a blanket over {p} and {o}, who were cuddled up together' } },
+    d_toy: { duo: true, text: '{p}กับ{o}แย่งของเล่นชิ้นเดียวกัน ไม่มีใครยอมใคร', a: { label: 'เอาชิ้นที่สองมาให้', fx: { fun: 10 }, th: '{p}แย่งของเล่นกับ{o} จนต้องหาชิ้นที่สองมาให้', en: '{p} and {o} squabbled over one toy until {u} fetched a second one' }, b: { label: 'ให้{c}ตัดสิน', fx: { bondChar: 5, fun: 4 }, th: '{p}แย่งของเล่นกับ{o} {c}เป็นคนตัดสิน', en: '{p} and {o} fought over a toy and {c} had to play referee' } },
+    d_nuzzle: { duo: true, text: '{p}เอาหัวถูไถ{o}เบา ๆ แล้ว{o}ก็ถูกลับ', a: { label: 'ดูอยู่ห่าง ๆ', fx: { fun: 6, bondUser: 2 }, th: '{p}กับ{o}เอาหัวถูไถกัน', en: '{p} and {o} gently nuzzled each other while {u} watched from a distance' }, b: { label: 'เรียก{c}มาดู', fx: { bondChar: 4, fun: 4 }, th: '{p}กับ{o}เอาหัวถูไถกัน คุณเรียก{c}มาดูด้วย', en: '{p} and {o} gently nuzzled each other, and {u} called {c} over to see' } },
+    d_chase: { duo: true, text: '{p}กับ{o}วิ่งไล่กันรอบบ้าน ผลัดกันเป็นฝ่ายไล่', a: { label: 'ร่วมวงด้วย', fx: { fun: 14, energy: -8, bondUser: 4 }, th: 'วิ่งไล่จับกับ{p}และ{o}รอบบ้าน', en: '{p} and {o} chased each other around the house and {u} joined in' }, b: { label: 'หลบให้พ้นทาง', fx: { fun: 8, energy: -5 }, th: '{p}กับ{o}วิ่งไล่กันรอบบ้าน', en: '{p} and {o} tore around the house chasing each other, taking turns' } },
+    d_share: { duo: true, text: '{p}ดันชามขนมไปตรงหน้า{o} เหมือนจะแบ่งให้', a: { label: 'ชมว่าใจดี', fx: { bondUser: 4, fun: 5 }, th: '{p}แบ่งขนมให้{o} เลยได้คำชม', en: '{p} nudged its treat bowl over to share with {o}, and {u} praised it' }, b: { label: 'เติมขนมให้ทั้งคู่', fx: { food: 8, fun: 4 }, th: '{p}แบ่งขนมให้{o} เลยได้ขนมเพิ่มทั้งคู่', en: '{p} tried to share its treats with {o}, so {u} topped up both bowls' } },
+    d_copy: { duo: true, text: '{o}ทำอะไร {p}ก็ทำตามทุกอย่าง เหมือนเงาตามตัว', a: { label: 'หัวเราะ', fx: { fun: 8, bondUser: 3 }, th: '{p}ทำตาม{o}ทุกอย่างเหมือนเงา', en: '{p} copied everything {o} did like a little shadow, and {u} could not stop laughing' }, b: { label: 'ให้{c}ทำท่าให้ดูบ้าง', fx: { bondChar: 5, fun: 5 }, th: '{p}ทำตาม{o}ทุกอย่าง {c}เลยลองทำท่าให้ดูบ้าง', en: '{p} was copying everything {o} did, so {c} tried showing it a move too' } },
+});
+export const PAL_AT = 3;
+/** เพื่อนซี้ของน้อง { id, name, n } หรือ null */
+export const palOf = (pet) => { const l = Object.entries(pet?.pals && typeof pet.pals === 'object' ? pet.pals : {}).filter(([, v]) => v && v.n >= PAL_AT).sort((a, b) => b[1].n - a[1].n)[0]; return l ? { id: l[0], name: String(l[1].name || ''), n: l[1].n } : null; };
 export const MEDICINE = 12, NURSE_GAP = 10 * 60e3;
-const fill = (s, pet, who) => s.replaceAll('{p}', pet.name).replaceAll('{c}', who.nick).replaceAll('{u}', who.user);
-const fillEn = (s, pet, who) => s.replaceAll('{p}', pet.name).replaceAll('{c}', who.char).replaceAll('{u}', who.user);
+const other = (pet) => String(pet.event?.o || 'เพื่อน');
+const fill = (s, pet, who) => s.replaceAll('{p}', pet.name).replaceAll('{o}', other(pet)).replaceAll('{c}', who.nick).replaceAll('{u}', who.user);
+const fillEn = (s, pet, who) => s.replaceAll('{p}', pet.name).replaceAll('{o}', other(pet)).replaceAll('{c}', who.char).replaceAll('{u}', who.user);
 export const eventView = (pet, who) => { const e = EVENTS[pet.event?.id]; return e && { text: G.space(fill(e.text, pet, who)), a: G.space(fill(e.a.label, pet, who)), b: G.space(fill(e.b.label, pet, who)) }; };
 
 /** เรียกได้บ่อย ตัวฟังก์ชันคุมเองว่าไม่ถี่เกินไป คืน 'event' | 'sick' | '' */
-export function roll(pet, now = Date.now(), rnd = Math.random) {
+export function roll(pet, now = Date.now(), rnd = Math.random, mates = []) {
     if (pet.event || now - (pet.eventCheck || 0) < 0.5 * HOUR) return '';
     pet.eventCheck = now;
     if (now - pet.adoptedAt < HOUR) return '';
@@ -34,9 +49,14 @@ export function roll(pet, now = Date.now(), rnd = Math.random) {
         G.log(pet, 'event', `${pet.name}ไม่ค่อยสบาย`, '', now); return 'sick';
     }
     if (now - (pet.lastEvent || pet.adoptedAt) < 4 * HOUR || rnd() > 0.4) return '';
-    const pool = Object.entries(EVENTS).filter(([id, e]) => !!e.asleep === !!pet.asleep && id !== pet.lastEventId && (!e.when || e.when(pet)));
-    if (!pool.length) return '';
-    const [id] = pool[Math.floor(rnd() * pool.length)];
+    const ok = ([id, e]) => !!e.asleep === !!pet.asleep && id !== pet.lastEventId && (!e.when || e.when(pet)) && (!e.pack || (e.pack === pet.pack && !pet.image));
+    // น้องสองตัวในบ้านเดียวกัน: ราวหนึ่งในสี่ของเหตุการณ์เป็นเรื่องของทั้งคู่
+    const awake = mates.filter(m => m && m.id && m.name && !m.asleep), duo = awake.length ? Object.entries(EVENTS).filter(x => x[1].duo && ok(x)) : [];
+    if (duo.length && rnd() < 0.26) { const [id] = duo[Math.floor(rnd() * duo.length)], m = awake[Math.floor(rnd() * awake.length)]; pet.event = { id, t: now, o: m.name, oid: m.id }; pet.lastEvent = now; pet.lastEventId = id; return 'event'; }
+    const own = Object.entries(EVENTS).filter(x => x[1].pack && ok(x)), pool = Object.entries(EVENTS).filter(x => !x[1].pack && !x[1].duo && ok(x));
+    if (!pool.length && !own.length) return '';
+    // นิสัยประจำชนิดมีเหตุการณ์เดียว จึงให้น้ำหนักมากกว่าเหตุการณ์ทั่วไปหนึ่งเรื่อง (ราวหนึ่งในสาม)
+    const [id] = own.length && (!pool.length || rnd() < 0.34) ? own[0] : pool[Math.floor(rnd() * pool.length)];
     pet.event = { id, t: now }; pet.lastEvent = now; pet.lastEventId = id;
     return 'event';
 }
@@ -44,9 +64,10 @@ export function roll(pet, now = Date.now(), rnd = Math.random) {
 export function answer(pet, which, who, now = Date.now()) {
     const e = EVENTS[pet.event?.id], o = e?.[which]; if (!o) { pet.event = null; return null; }
     for (const [k, v] of Object.entries(o.fx)) { if (k in pet.stats) pet.stats[k] = G.clamp(pet.stats[k] + v); else pet[k] = G.clamp(pet[k] + v, 0, k.startsWith('bond') ? 100 : 1e9); }
-    pet.event = null; pet.lastCare = now;
-    const th = G.space(fill(o.th, pet, who)); G.log(pet, 'event', th, '', now);
-    return { actor: '', th, en: fillEn(o.en, pet, who) };
+    const th = G.space(fill(o.th, pet, who)), en = fillEn(o.en, pet, who), ev = pet.event;
+    pet.event = null; pet.lastCare = now; G.log(pet, 'event', th, '', now);
+    if (e.duo && ev.oid) { const pals = pet.pals && typeof pet.pals === 'object' ? pet.pals : (pet.pals = {}), v = pals[ev.oid] && typeof pals[ev.oid] === 'object' ? pals[ev.oid] : (pals[ev.oid] = { n: 0 }); v.n = (Number(v.n) || 0) + 1; v.name = ev.o; if (v.n === PAL_AT) G.log(pet, 'event', `${pet.name}กับ${ev.o}กลายเป็นเพื่อนซี้กันแล้ว`, '', now + 1); }
+    return { actor: '', th, en };
 }
 export function nurse(pet, how, who, now = Date.now()) {
     if (!pet.sick) return { no: `${pet.name}หายดีแล้ว` };

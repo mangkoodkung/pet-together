@@ -16,7 +16,7 @@ const Season = await import(`./season.js${V}`);
 const { detect, detectReply, actorOf, mentions } = await import(`./detect.js${V}`);
 const { convert } = await import(`./polaroid.js${V}`);
 const { autoNick, renameIn } = await import(`./names.js${V}`);
-const { SPECIES, favOf, isFantasy, isPack, packFor, PACKS } = await import(`./pet-art.js${V}`);
+const { SPECIES, favOf, isFantasy, isPack, packFor, PACKS, artOpts } = await import(`./pet-art.js${V}`);
 
 const KEY = 'pet_together';
 const COINS_PER_MESSAGE = 6;
@@ -25,13 +25,14 @@ const ctx = () => SillyTavern.getContext();
 
 const DEFAULTS = {
     reply: 'chat', together: true, lang: 'auto', profile: '', maxTokens: 1000, context: 6, note: '',
-    send: 'mid', season: 'auto', invites: true, askNew: true, bday: '', depth: 4, helper: true, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
+    send: 'mid', season: 'auto', invites: true, askNew: true, habitat: true, bday: '', depth: 4, helper: true, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
     skin: 'felt', mine: {}, form: { wide: 'float', narrow: 'sheet' }, side: 'right', dock: 0, sheet: 70, mini_size: 64, mini_look: '',
     win: null, bar: null, win_n: null, bar_n: null, mini: null, partner: {}, pets: {},
 };
 const all = ctx().extensionSettings;
 const before = all[KEY];
 const settings = all[KEY] = Object.assign(structuredClone(DEFAULTS), all[KEY]);
+artOpts.habitat = () => settings.habitat !== false; // ที่อยู่ตามชนิด เปิดปิดได้ในตั้งค่า
 
 settings.form = { ...DEFAULTS.form, ...settings.form };
 // ผู้ใช้เดิมเห็นปุ่มแบบที่เคยใช้ ผู้ใช้ใหม่เริ่มที่ปุ่มข้างช่องพิมพ์
@@ -114,6 +115,10 @@ function modernize() {
     let n = 0;
     for (const p of Object.values(data.pets)) if (p && !p.image && !isPack(p)) { p.pack = packFor(p.species, p.color); p.species = PACKS[p.pack].base; p.color = 0; renewed.push(p.name); n++; }
     if (n) { store.save(); setTimeout(tellRenewed, 1500); }
+    // สมุดสะสม: จำว่าเคยเลี้ยงชนิดไหนแล้ว (เก็บในตั้งค่า จึงยังอยู่แม้ส่งน้องไปบ้านใหม่)
+    const dex = settings.dex && typeof settings.dex === 'object' ? settings.dex : (settings.dex = {}); let add = 0;
+    for (const p of Object.values(data.pets)) if (p && !p.image && isPack(p) && !dex[p.pack]) { dex[p.pack] = p.adoptedAt || Date.now(); add++; }
+    if (add) ctx().saveSettingsDebounced();
     return n;
 }
 function tellRenewed() { if (!renewed.length || !ui) { if (renewed.length) setTimeout(tellRenewed, 1500); return; } const names = [...new Set(renewed.splice(0))]; toastr.info(`${names.slice(0, 4).join(' ')}${names.length > 4 ? ` และอีก ${names.length - 4} ตัว` : ''} ได้รูปใหม่แบบสติกเกอร์แล้ว ชื่อ ของแต่งตัว และความทรงจำยังอยู่ครบ`, 'เลี้ยงน้องด้วยกัน', { timeOut: 12000, extendedTimeOut: 6000 }); ui.refresh(); }
@@ -169,7 +174,7 @@ const app = {
         for (const pet of list) {
             app.syncNick(pet);
             const n = pet.diary.length, ev = G.tick(pet, { helper: settings.helper ? who().nick : '' });
-            const rolled = settings.events ? E.roll(pet) : '';
+            const rolled = settings.events ? E.roll(pet, undefined, undefined, list.filter(x => x !== pet)) : '';
             if (!ev.length && !rolled) continue;
             happened = true;
             if (pet === list[0] && pet.diary.length > n) ui?.note(pet.diary[pet.diary.length - 1].text);
@@ -234,6 +239,8 @@ const app = {
         app.changed();
     },
     trash: () => data.trash.filter(t => Date.now() - t.t < 30 * 86400e3),
+    /** สมุดสะสม: { ชนิด: เวลาที่เลี้ยงครั้งแรก } */
+    dex() { modernize(); return settings.dex || {}; },
     restore(id) {
         const t = data.trash.find(x => x.id === id); if (!t || data.pets[id]) return;
         const pet = copy(t.pet); pet.lastTick = pet.lastCare = Date.now();

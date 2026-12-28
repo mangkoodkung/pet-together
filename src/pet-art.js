@@ -216,7 +216,22 @@ const STAGE = [{ all: 0.74, body: 0.74 }, { all: 0.88, body: 0.88 }, { all: 1, b
 /**
  * @param {{species:string,color:number,stage:number,mood?:string,wear?:object,dirty?:boolean,image?:string,pack?:string}} o
  */
-export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null, pack = '' }) {
+/** ที่อยู่ตามชนิด: ปลาอยู่ในโหล นกเกาะคอน สัตว์เลื้อยคลานอยู่บนหิน วาดติดไปกับตัวน้องทุกที่ (ปิดได้ในตั้งค่า) */
+export const artOpts = { habitat: () => true };
+const HABITAT = { goldfish: 'bowl', betta: 'bowl', crayfish: 'bowl', axolotl: 'bowl', hermitcrab: 'sand', cockatiel: 'perch', budgie: 'perch', lovebird: 'perch', conure: 'perch', cockatoo: 'perch', owl: 'perch', phoenix: 'perch', hong: 'perch', chameleon: 'perch', beardie: 'rock', gecko: 'rock', tortoise: 'rock', python: 'rock', frog: 'pad' };
+export const habitatOf = (pack) => (Object.hasOwn(HABITAT, pack) ? HABITAT[pack] : '');
+const BOWL = 'M38 76C20 100 18 150 44 176C58 188 142 188 156 176C182 150 180 100 162 76Z';
+// [หลังตัวน้อง, หน้าตัวน้อง, การจัดวางตัวน้อง]
+const HAB = {
+    bowl: [`<path d="${BOWL}" fill="#BFE6F2" opacity=".6"/><path d="M52 176q-6 -22 4 -40q4 20 -2 40M62 178q8 -16 2 -30" stroke="#6DBE8B" stroke-width="4" stroke-linecap="round" fill="none"/><g stroke="#B7996A" stroke-width="1"><circle cx="74" cy="179" r="5" fill="#E8C9A0"/><circle cx="92" cy="181" r="6" fill="#F1D9B5"/><circle cx="112" cy="181" r="5" fill="#D8BE94"/><circle cx="128" cy="179" r="6" fill="#EAD0A6"/><circle cx="143" cy="176" r="4" fill="#F1D9B5"/></g>`,
+        `<path d="${BOWL}" fill="#9ED8EC" opacity=".16"/><path d="M41 81Q100 91 159 81" stroke="#fff" stroke-width="2.500" opacity=".75" fill="none"/><path d="${BOWL}" fill="none" stroke="#7FBFD4" stroke-width="5" opacity=".55"/><path d="${BOWL}" fill="none" stroke="#fff" stroke-width="2.500" opacity=".9"/><path d="M36 76Q100 63 164 76Q100 89 36 76Z" fill="#fff" fill-opacity=".3" stroke="#7FBFD4" stroke-width="1.800"/><path d="M33 108C31 126 35 146 45 160" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65" fill="none"/>`,
+        'translate(100 175) scale(.7) translate(-100 -186)'],
+    perch: [`<rect x="34" y="180" width="132" height="11" rx="5.500" fill="#B98552" stroke="#8A5A30" stroke-width="2"/><path d="M50 186h16M94 186h20M134 186h12" stroke="#8A5A30" stroke-width="1.500" stroke-linecap="round" opacity=".5"/><path d="M162 181c7 -9 15 -10 20 -5c-5 7 -12 9 -20 5Z" fill="#7CC08E" stroke="#4E9565" stroke-width="1.500"/><path d="M38 181c-7 -8 -14 -8 -18 -3c5 6 11 7 18 3Z" fill="#8CCB9B" stroke="#4E9565" stroke-width="1.500"/>`, '', 'translate(0 -5)'],
+    rock: [`<path d="M26 188C26 176 50 169 100 169C150 169 174 176 174 188C174 197 26 197 26 188Z" fill="#CFC2AE" stroke="#9C8C76" stroke-width="2"/><path d="M48 180q20 -5 46 -5M120 176q20 0 34 5" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".5" fill="none"/>`, '', 'translate(0 -8)'],
+    pad: [`<path d="M100 173C140 173 172 179 172 187C172 195 140 200 100 200C60 200 28 195 28 187C28 179 60 173 100 173ZM100 187L160 176L150 174Z" fill="#7CC08E" fill-rule="evenodd" stroke="#4E9565" stroke-width="2"/><path d="M100 187L44 182M100 187L60 196M100 187L132 197" stroke="#4E9565" stroke-width="1.500" opacity=".5"/>`, '', 'translate(0 -7)'],
+    sand: [`<path d="M26 189C26 178 54 172 100 172C146 172 174 178 174 189C174 197 26 197 26 189Z" fill="#EFD9AE" stroke="#CFAF78" stroke-width="2"/><g fill="#D9BB85"><circle cx="50" cy="184" r="1.800"/><circle cx="70" cy="190" r="1.500"/><circle cx="132" cy="189" r="1.800"/><circle cx="152" cy="183" r="1.500"/></g><path d="M160 180l2.500 5l5.500 .8l-4 3.900l.9 5.500l-4.900 -2.600l-4.900 2.600l.9 -5.500l-4 -3.900l5.500 -.8Z" fill="#F4A9A0" stroke="#D97B73" stroke-width="1"/>`, '', 'translate(0 -6)'],
+};
+export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null, pack = '', bare = false }) {
     const tn = (id, art) => (tint && typeof tint === 'object' && id ? tintArt(art, id, tint[id]) : art), wHead = (id, y) => tn(id, wearHead(id, y)), wFace = (id, y) => tn(id, wearFace(id, y)), wNeck = (id, y) => tn(id, wearNeck(id, y)), wBack = (id) => tn(id, wearBack(id));
     const st = STAGE[stage] || STAGE[2];
     if (!isPack({ pack })) pack = packFor(species, color); // น้องแบบวาดรุ่นเก่า: ใช้ชุดสติกเกอร์ที่ใกล้ที่สุดแทน
@@ -232,6 +247,8 @@ export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = 
         // ขอบขาวรอบของที่ยื่นพ้นตัว ให้กลืนกับขอบสติกเกอร์ของรูป
         const halo = back || front ? `<filter id="pk-halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="9"/><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><g filter="url(#pk-halo)">${back}${front}</g>` : '';
         inner = `<g class="squish"><g transform="translate(${(100 - a.w * k / 2).toFixed(2)} ${(186 - a.h * k).toFixed(2)}) scale(${k.toFixed(4)})">${halo}${back}<image href="${a.url}" x="0" y="0" width="${a.w}" height="${a.h}" preserveAspectRatio="none"/>${front}</g>${dirty ? dirt : ''}</g>`;
+        const hab = !bare && artOpts.habitat() ? HAB[habitatOf(pack)] : null;
+        if (hab) inner = `${hab[0]}<g transform="${hab[2]}">${inner}</g>${hab[1]}`;
     }
     return `<svg class="pet-svg" viewBox="0 -14 200 214" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="100" cy="186" rx="${54 * st.all}" ry="7" fill="#1B1722" opacity=".22"/><g transform="translate(100 186) scale(${st.all}) translate(-100 -186)">${inner}</g></svg>`;
 }

@@ -10,6 +10,7 @@ const S = await import(`./story.js${V}`);
 const E = await import(`./events.js${V}`);
 const K = await import(`./skins.js${V}`);
 const O = await import(`./origin.js${V}`);
+const Q = await import(`./quirks.js${V}`);
 const { dateSVG } = await import(`./home-art.js${V}`);
 const H = await import(`./home.js${V}`);
 const { createHome } = await import(`./home-ui.js${V}`);
@@ -66,7 +67,7 @@ export function createUI(app) {
     // เกาะที่ <html> เพราะ <body> ของ SillyTavern เป็นชั้นซ้อนของตัวเอง ปุ่มลอยที่อยู่นอก body จะทับหน้าต่างเสมอ
     document.documentElement.append(host);
 
-    let open = false, tab = 'care', picker = '', guide = '', adding = false, big = false, entry = '', editing = '', onlyPins = false, parcel = null, backups = null, note = '', draft = null, notice = '', confirmLeave = false, way = '', from = 'char', walking = false, missed = '', roomKey = '', decoKey = '', artKey = '', action = '';
+    let open = false, dexFrom = '', tab = 'care', picker = '', guide = '', adding = false, big = false, entry = '', editing = '', onlyPins = false, parcel = null, backups = null, note = '', draft = null, notice = '', confirmLeave = false, way = '', from = 'char', walking = false, missed = '', roomKey = '', decoKey = '', artKey = '', action = '';
     const jobs = []; let writing = null, running = null, failed = null, flushTimer = 0;
     const set = () => app.settings;
     /** น้องที่กำลังแสดง ระหว่างรับตัวใหม่ถือว่ายังไม่มี */
@@ -162,7 +163,7 @@ export function createUI(app) {
         const pv = pet && preview(pet);
         const mood = pv ? pv.slot : Date.now() < moodUntil && !pet?.asleep ? moodNow : pet ? G.status(pet).mood : p.mood || 'normal';
         const dirty = pet ? !pv && pet.stats.clean < 30 : !!p.dirty, stage = pv ? pv.stage : G.stageOf(p);
-        const k = JSON.stringify([p.species, p.color, p.pack, P.isPhoto(p) && P.photoOf(p, mood, stage), stage, p.wear, p.tint, mood, dirty]);
+        const k = JSON.stringify([p.species, p.color, p.pack, set().habitat, P.isPhoto(p) && P.photoOf(p, mood, stage), stage, p.wear, p.tint, mood, dirty]);
         if (k !== artKey) { artKey = k; petEl.innerHTML = petArt(p, { mood, dirty, stage }); petEl.classList.toggle('real', P.isPhoto(p)); }
         petEl.style.setProperty('--size', (p.petSize || 100) / 100);
         petEl.setAttribute('aria-label', pet ? `ลูบหัว${pet.name}` : 'ตัวอย่างน้อง'); petEl.disabled = !pet;
@@ -174,7 +175,7 @@ export function createUI(app) {
     }
     /** แถวน้องตัวอื่นในบ้านเดียวกัน กดเพื่อสลับ */
     function drawMates(pet) {
-        const box = $('.mates'), list = pet && tab === 'care' ? app.pets() : [], k = JSON.stringify([list.map(p => [p.id, p.species, p.color, p.pack, P.isPhoto(p) && P.photoOf(p), G.needsCare(p), p.name]), pet?.id]);
+        const box = $('.mates'), list = pet && tab === 'care' ? app.pets() : [], k = JSON.stringify([set().habitat, list.map(p => [p.id, p.species, p.color, p.pack, P.isPhoto(p) && P.photoOf(p), G.needsCare(p), p.name]), pet?.id]);
         if (box.dataset.k === k) return; box.dataset.k = k;
         box.innerHTML = list.slice(1).map(p => `<button data-mate="${esc(p.id)}" title="สลับไปหา${nm(p.name)}" aria-label="สลับไปหา${nm(p.name)}">${petArt(p, { stage: 2, photoStage: G.stageOf(p) })}${G.needsCare(p) ? '<span class="dot"></span>' : ''}</button>`).join('') + (list.length && list.length < app.MAX_PETS ? `<button class="plus" data-do="add" title="รับน้องอีกตัว" aria-label="รับน้องอีกตัว">${ICON.plus}</button>` : '');
     }
@@ -382,7 +383,7 @@ export function createUI(app) {
         if (!on) { sendBtn.remove(); return; }
         if (sendBtn.parentElement !== bar) bar.append(sendBtn); // order 9 = ต่อจากไม้กายสิทธิ์ ก่อน Quick Persona (10)
         const label = pet ? `${pet.name}: ${G.status(pet).th}` : 'เลี้ยงน้องด้วยกัน'; if (sendBtn.title !== label) { sendBtn.title = label; sendBtn.setAttribute('aria-label', label); }
-        const photo = pet && P.isPhoto(pet), k = pet ? JSON.stringify([pet.species, pet.color, pet.pack, photo && P.photoOf(pet, G.status(pet).mood), pet.wear, pet.tint, G.stageOf(pet), G.status(pet).mood, care]) : 'none';
+        const photo = pet && P.isPhoto(pet), k = pet ? JSON.stringify([pet.species, pet.color, pet.pack, set().habitat, photo && P.photoOf(pet, G.status(pet).mood), pet.wear, pet.tint, G.stageOf(pet), G.status(pet).mood, care]) : 'none';
         if (k === chipKey) return; chipKey = k;
         chipBox.innerHTML = `<style>:host{position:relative!important;opacity:1!important}span{position:relative;display:block;width:92%;height:92%}svg,img{width:100%;height:100%;object-fit:contain;display:block}.paw{width:62%;height:62%;opacity:.75}.b{position:absolute;right:-1px;top:-1px;width:9px;height:9px;border-radius:50%;background:#e0405f;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(10,12,18,.7)}</style><span class="${pet ? '' : 'paw'}">${pet ? photo ? `<img src="${esc(P.photoOf(pet, G.status(pet).mood))}" alt="">` : petSVG({ species: pet.species, color: pet.color, stage: 2, wear: pet.wear, mood: G.status(pet).mood }) : ICON.paw}${care ? '<i class="b"></i>' : ''}</span>`;
         // ตัดที่ว่างรอบตัวออก ให้เห็นชัดในปุ่มเล็ก
@@ -441,7 +442,7 @@ export function createUI(app) {
         chip(pet, care); mini.classList.toggle('call', !!care);
         if (!mini.hidden) {
             const look = MINI_LOOKS[set().mini_look] ? set().mini_look : 'sticker', want = pet ? wants(pet) : '';
-            const k = JSON.stringify(pet ? [look, pet.species, pet.color, pet.pack, P.isPhoto(pet) && P.photoOf(pet, G.status(pet).mood), pet.wear, G.status(pet).mood, pet.asleep, want] : [look]);
+            const k = JSON.stringify(pet ? [look, pet.species, pet.color, pet.pack, set().habitat, P.isPhoto(pet) && P.photoOf(pet, G.status(pet).mood), pet.wear, G.status(pet).mood, pet.asleep, want] : [look]);
             if (mini.dataset.k !== k) {
                 mini.dataset.k = k; mini.dataset.look = look;
                 mini.innerHTML = `${look === 'bed' ? BED[0] : ''}<span class="me">${sticker(pet)}</span>${look === 'bed' ? BED[1] : ''}${pet?.asleep ? '<span class="zz1">z</span><span class="zz1 b">z</span>' : ''}${want ? `<span class="want">${want}</span>` : ''}`;
@@ -675,6 +676,13 @@ export function createUI(app) {
         return `${back('สารบัญ')}<p class="muted" style="margin:0 0 4px">โหมดตอนนี้: <b>${s.reply === 'chat' ? 'ตอบในแชทหลัก' : 'ตอบเป็นบทสั้นในหน้าต่าง'}</b> มี ${calls} จุดที่เรียกโมเดล และเรียกเฉพาะตอนที่คุณกดเอง ที่เหลือ ${rows.length - calls} เรื่องไม่เรียก</p>
             ${list.map(g => `<h3>${g.title}</h3><div class="ixs">${g.rows.map(row).join('')}</div>`).join('')}<p class="muted" style="margin-top:12px">แตะแถวเพื่อไปที่เรื่องนั้น เปลี่ยนโหมดการตอบแล้วรายการนี้เปลี่ยนตาม</p>`;
     }
+    /** สมุดสะสม: น้องทุกชนิด ตัวที่เคยเลี้ยงแล้วเห็นรูปกับนิสัย ตัวที่ยังไม่เคยเป็นเงา */
+    function dexHTML() {
+        const got = app.dex(), ids = Object.keys(PACKS), n = ids.filter(id => got[id]).length;
+        const tile = (id) => { const k = PACKS[id], has = !!got[id]; return `<div class="it ${has ? '' : 'unk'}"><span class="ic">${petSVG({ species: k.base, color: 0, stage: 2, pack: id, bare: true })}</span>${has ? `${esc(k.label)}<small>${esc(Q.QUIRKS[id]?.h || '')}</small>` : '???'}</div>`; };
+        return `${back('สมุดสะสม')}<p class="muted" style="margin:0 0 6px">เลี้ยงมาแล้ว <b>${n}</b> จาก ${ids.length} ชนิด นับรวมทุกตัวละคร ชนิดที่เคยเลี้ยงจะได้ตราไว้ตลอด</p>
+            ${Object.keys(GROUPS).map(g => [g, packsOf(g)]).filter(([, l]) => l.length).map(([g, l]) => `<div class="grp">${GROUPS[g]} <small>${l.filter(id => got[id]).length}/${l.length}</small></div><div class="species dex">${l.map(tile).join('')}</div>`).join('')}`;
+    }
     function allHTML(hasBack) {
         listed = app.allPets();
         const cards = listed.map((a, i) => {
@@ -689,7 +697,8 @@ export function createUI(app) {
         }).join('');
         const gone = app.trash();
         const bin = gone.length ? `<h3>ส่งไปบ้านใหม่แล้ว</h3><p class="muted">เรียกกลับได้ภายใน 30 วัน</p><div class="list">${gone.map(t => `<div class="row still"><span class="ic">${petArt(t.pet, { stage: 2, photoStage: G.stageOf(t.pet) })}</span><span><b>${esc(t.pet.name)}</b><small>เลี้ยงกับ${nm(Object.values(t.pet.called || {})[0] || t.pet.with?.char || '')}</small></span><button class="btn plain" data-back="${esc(t.id)}">เรียกกลับ</button></div>`).join('')}</div>` : '';
-        return `${hasBack ? back('น้องทั้งหมด') : ''}${listed.length ? `<div class="list">${cards}</div>` : '<p class="muted">ยังไม่มีน้องสักตัว เปิดแชทกับตัวละครแล้วรับมาเลี้ยงได้เลย</p>'}${bin}`;
+        const dexBtn = `<div class="ver"><button class="btn plain" data-do="dex">สมุดสะสม ${Object.keys(app.dex()).filter(id => Object.hasOwn(PACKS, id)).length}/${Object.keys(PACKS).length} ชนิด</button></div>`;
+        return `${hasBack ? back('น้องทั้งหมด') : ''}${listed.length ? `<div class="list">${cards}</div>` : '<p class="muted">ยังไม่มีน้องสักตัว เปิดแชทกับตัวละครแล้วรับมาเลี้ยงได้เลย</p>'}${dexBtn}${bin}`;
     }
 
     function settingsHTML(pet) {
@@ -714,6 +723,7 @@ export function createUI(app) {
             ${sw('invites', 'ให้แฟนเป็นฝ่ายชวนบ้าง', 'ชวนไปเดต ถ่ายรูป หรือวางของขวัญไว้ให้ ราววันละครั้ง ไม่ใช้โทเคน')}
             ${sw('events', 'เหตุการณ์สุ่ม', 'น้องคาบของมาให้ เพื่อนแวะมาเล่น หรือป่วยบ้างเป็นบางวัน ไม่ใช้โทเคน')}
             <label class="f">แยกน้องตาม<select class="field" data-set="scope">${opt('char', 'ตัวละคร (ทุกแชทใช้น้องตัวเดียวกัน)', s.scope)}${opt('chat', 'แชท (แต่ละแชทมีน้องของตัวเอง)', s.scope)}</select></label>
+            ${sw('habitat', 'ที่อยู่ตามชนิด', 'ปลาอยู่ในโหล นกเกาะคอน สัตว์เลื้อยคลานอยู่บนหิน')}
             ${s.scope === 'char' ? sw('askNew', 'ถามตอนเริ่มแชทใหม่', 'เริ่มแชทใหม่กับตัวละครที่มีน้องอยู่แล้ว จะถามว่าพาน้องมาด้วยหรือเริ่มใหม่ ไม่ใช้โทเคน') : ''}
             ${chatRow()}
             <label class="switch"><span>สัตว์แฟนตาซีในบ้านนี้<small>เปิดเมื่อโลกของตัวละครนี้มีเวทมนตร์ ปิดไว้ มังกร สไลม์ และสัตว์ในตำนานจะไม่โผล่ในร้าน ศูนย์พักพิง ข้างทาง และของขวัญ ตัวที่เลี้ยงอยู่ไม่หายไปไหน</small></span><input type="checkbox" data-fantasy ${app.fantasy() ? 'checked' : ''}></label>
@@ -750,6 +760,7 @@ export function createUI(app) {
         const fan = app.fantasy(), groups = Object.keys(GROUPS).filter(g => fan || !FANTASY.includes(g)).map(g => [g, packsOf(g)]).filter(([, l]) => l.length);
         const fanSw = `<label class="switch fan"><span>สัตว์แฟนตาซี<small>มังกร ยูนิคอร์น นาค และสัตว์ในตำนาน สำหรับโลกที่มีเวทมนตร์</small></span><input type="checkbox" data-fantasy ${fan ? 'checked' : ''}></label>`;
         const picker4 = () => `${groups.map(([g, l]) => `<div class="grp">${GROUPS[g]}</div><div class="species">${l.map(packBtn).join('')}</div>`).join('')}${groups.length ? `<div class="grp">${Object.keys(SPECIES).some(id => !RETIRED.includes(id)) ? 'ตัวอื่น ๆ' : 'ใช้รูปของตัวเอง'}</div>` : ''}<div class="species">${Object.entries(SPECIES).filter(([id]) => !RETIRED.includes(id) && (fan || !FANTASY.includes(id))).map(([id, s]) => `<button data-sp="${id}" aria-pressed="${!d.image && !d.pack && d.species === id}"><span class="ic">${petSVG({ species: id, color: 0, stage: 2 })}</span>${s.label}${tag({ species: id })}</button>`).join('')}<button data-do="upload" aria-pressed="${!!d.image}"><span class="ic ${d.image ? '' : 'paw'}">${d.image ? `<img src="${esc(d.image)}" alt="">` : ICON.paw}</span>${d.cutting ? 'กำลังตัด…' : 'รูปของฉัน'}</button></div>
+            ${d.pack && Q.habitOf(d) ? `<p class="muted habit">นิสัยประจำตัวของ${esc(PACKS[d.pack].label)}: <b>${esc(Q.habitOf(d).th)}</b></p>` : ''}
             ${fanSw}
             ${d.image ? kind() : d.pack ? '' : `<div class="swatches" style="margin:2px 0">${SPECIES[d.species].colors.map((c, i) => `<button data-color="${i}" style="--c:${c.base};--d:${c.dark}" aria-label="สีที่ ${i + 1}" aria-pressed="${d.color === i}"></button>`).join('')}</div>`}
             <select class="field" data-trait aria-label="นิสัย">${[['', 'นิสัย: ให้รู้เองตอนอยู่ด้วยกัน'], ...Object.entries(G.TRAITS).map(([k, t]) => [k, `นิสัย: ${t.label}`])].map(([k, l]) => `<option value="${k}" ${(d.trait || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -782,12 +793,13 @@ export function createUI(app) {
         const pet = cur(), who = app.who(), top = body.scrollTop;
         const old = body.querySelector('.talk input'), typed = old && old.dataset.pet === pet?.name ? old.value : '', hadFocus = old && shadow.activeElement === old;
         const view = win.dataset.view;
-        win.dataset.view = !who ? 'none' : ['all', 'index'].includes(guide) ? 'all' : guide === 'style' ? 'style' : guide ? 'guide' : !pet ? 'adopt' : tab === 'care' && !picker ? 'care' : tab === 'look' ? 'look' : tab === 'home' ? home.view() : 'panel';
-        scene.hidden = !who || ['all', 'index'].includes(guide) || ['camera', 'album'].includes(win.dataset.view);
+        win.dataset.view = guide === 'dex' ? 'all' : !who ? 'none' : ['all', 'index'].includes(guide) ? 'all' : guide === 'style' ? 'style' : guide ? 'guide' : !pet ? 'adopt' : tab === 'care' && !picker ? 'care' : tab === 'look' ? 'look' : tab === 'home' ? home.view() : 'panel';
+        scene.hidden = !who || ['all', 'index', 'dex'].includes(guide) || ['camera', 'album'].includes(win.dataset.view);
         $('.iconbtn.all').hidden = !who;
         nav.hidden = !who || !pet;
         nav.innerHTML = [['care', 'เลี้ยง', 'paw'], ['home', 'บ้าน', 'home'], ['diary', 'ไดอารี่', 'diary'], ['shop', 'ร้าน', 'shop'], ['look', 'ภาพ', 'look'], ['settings', 'ตั้งค่า', 'gear']].map(([id, l, ic]) => `<button role="tab" data-tab="${id}" aria-selected="${tab === id}">${ICON[ic]}<span>${l}</span>${id === 'home' && pet && home.waiting() ? '<i class="dot"></i>' : ''}</button>`).join('');
-        if (guide === 'index') body.innerHTML = indexHTML();
+        if (guide === 'dex') body.innerHTML = dexHTML();
+        else if (guide === 'index') body.innerHTML = indexHTML();
         else if (!who && guide === 'style') body.innerHTML = styleHTML();
         else if (!who && formNow() === 'bar') {
             listed = app.allPets();
@@ -826,6 +838,7 @@ export function createUI(app) {
         'drop-photo'() { const pet = app.pet(); delete P.album(pet)[stageNow(pet)]?.[look.slot]; if (P.sourceStage(pet, 0) < 0) pet.look = 'draw'; app.changed(); render(true); },
         'drop-bg'() { const pet = app.pet(); pet.placeDraft = pet.bg.place; pet.bg = null; app.changed(); render(true); },
         back() {
+            if (guide === 'dex') { guide = dexFrom === 'all' ? 'all' : ''; dexFrom = ''; render(); return; }
             const adopting = !cur() && !guide; if (adopting && way === 'born') { way = ''; draft = null; adding = false; render(); return; } if (guide === 'adopt' && draft?.blank && way === 'gift') { guide = ''; render(); return; }
             if (adopting && draft && ['shelter', 'gift'].includes(way)) draft = null; else if (adopting && way) { way = ''; draft = null; missed = ''; } else if (adopting && adding) { adding = false; draft = null; }
             picker = guide = ''; render();
@@ -878,6 +891,7 @@ export function createUI(app) {
             r.busy = false; if (recall === r) { render(true); body.querySelector('[data-edit]')?.focus({ preventScroll: true }); }
         },
         index() { guide = 'index'; picker = ''; adding = false; render(); },
+        dex() { dexFrom = guide; guide = 'dex'; picker = ''; adding = false; render(); },
         'new-memo'() { memo = ''; editing = 'new'; entry = ''; render(); body.querySelector('textarea').focus({ preventScroll: true }); },
         'cancel-edit'() { editing = ''; memo = ''; recall = null; render(true); },
         'save-edit'() {

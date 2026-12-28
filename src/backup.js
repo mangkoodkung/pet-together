@@ -41,6 +41,7 @@ export function cleanPet(raw) {
     const w = obj(p.with); out.with = { char: str(w.char, 120), avatar: str(w.avatar, 200), group: str(String(w.group || ''), 60), ...(w.chat ? { chat: str(w.chat, 200) } : {}) };
     for (const [k, v] of Object.entries(obj(p.called)).slice(0, 20)) (out.called ||= {})[str(k, 200)] = str(v, 24);
     // ท่าที่ฝึก สมุดสุขภาพ ภูมิคุ้มกัน และวันที่ตัดขน
+    for (const [k, v] of Object.entries(obj(p.pals)).slice(0, 12)) { const n = Math.round(num(obj(v).n, 0, 999, 0)), nm = str(obj(v).name, 24); if (n > 0 && nm && k.length <= 200 && !/[\u0000-\u001f]/.test(k)) (out.pals ||= {})[k] = { n, name: nm }; } // เพื่อนซี้ในบ้านเดียวกัน
     const tr = obj(p.tricks), dk = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x); for (const k of Object.keys(G.TRICKS)) { const n = Math.round(num(tr[k], 0, 20, 0)); if (n > 0) (out.tricks ||= {})[k] = n; } if (out.tricks && dk(tr.day)) out.tricks.day = tr.day;
     const hl = obj(p.health), keep = (m, ok, val) => Object.fromEntries(Object.entries(obj(m)).filter(([k]) => ok(k)).slice(-40).map(([k, v]) => [k, val(v)]));
     out.health = { ck: keep(hl.ck, dk, () => 1), ill: keep(hl.ill, dk, () => 1), vac: keep(hl.vac, k => /^(s[12]|y\d{1,2})$/.test(k), time), size: keep(hl.size, dk, v => [num(Array.isArray(v) ? v[0] : 0, 0, 400, 0), num(Array.isArray(v) ? v[1] : 0, 0, 400, 0)]), paws: keep(hl.paws, k => /^[012]$/.test(k), time) };
