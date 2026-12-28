@@ -406,7 +406,7 @@ export function createUI(app) {
         win.append(box); const svg = box.firstChild; trim(svg); const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number); svg.setAttribute('width', Math.round(w * 2.4)); svg.setAttribute('height', Math.round(h * 2.4)); svg.style.overflow = 'visible'; box.remove();
         const out = new XMLSerializer().serializeToString(svg); petCache.set(k, out); return out;
     }
-    const home = createHome({ app, esc, nm, price: (n) => price(n), body, scene, shadow, set, inChat, flash, feel, puff, share, petSrc, petArt, showPhoto, tellNow: () => tellInChat(''), meet: () => doing.meet(), goHome() { tab = 'home'; picker = guide = ''; adding = false; }, render: (k) => render(k), isOpen: () => open, active: () => open && tab === 'home' && !guide });
+    const home = createHome({ app, esc, nm, price: (n) => price(n), body, scene, shadow, set, inChat, flash, feel, puff, share, petSrc, petArt, showPhoto, tellNow: () => tellInChat(''), refresh: () => refresh(), meet: () => doing.meet(), goHome() { tab = 'home'; picker = guide = ''; adding = false; }, render: (k) => render(k), isOpen: () => open, active: () => open && tab === 'home' && !guide });
 
     setInterval(() => { if (app.who() && app.pet()) home.clock(); }, 1000);
 

@@ -10,6 +10,9 @@ const { originLine } = await import(`./origin.js${V}`);
 const { TRAITS, STAGES, stageOf, status, petDays, pins, TRICKS, knows } = await import(`./game.js${V}`);
 const { habitOf } = await import(`./quirks.js${V}`);
 const { choreView } = await import(`./extras.js${V}`);
+const { recentLines } = await import(`./work.js${V}`);
+/** ข้อความในมือถือที่คุยกันนอกแชทหลัก ให้ตัวละครในแชทหลักรู้ด้วย */
+const phoneLines = (home, who, full) => { const l = recentLines(home, who, Date.now(), full ? 6 : 3); return l.length ? [`Recent texts between ${who.user} and ${who.char} in their private chat app (already sent and read): ${l.join(' / ')}`] : []; };
 const { palOf } = await import(`./events.js${V}`);
 const { careLines } = await import(`./care.js${V}`);
 const TINT_EN = { red: 'red', orange: 'orange', yellow: 'yellow', green: 'green', blue: 'blue', purple: 'purple', pink: 'pink' };
@@ -53,7 +56,7 @@ export function injection(pets, who, home, level = 'full') {
     if (level === 'brief') return `[Shared pet of ${who.user} and ${who.char}: ${pet.name}, a ${STAGES[stageOf(pet)].en} ${kindOf(pet)}, ${TRAITS[pet.trait]?.en || 'sweet'}, currently ${status(pet).en}.${rest.length ? ` They also keep ${rest.map(p => p.name).join(', ')}.` : ''}${mem ? `\nShared memories:\n${mem}` : ''}\nBackground only; mention it when it fits.]`;
     const recent = pet.diary.filter(d => !['say', 'memo'].includes(d.kind) && !d.pin && Date.now() - d.t < 86400e3).slice(-3).map(d => named(d.text, who)).join('; ');
     const others = rest.map(p => `- ${p.name}: a ${STAGES[stageOf(p)].en} ${kindOf(p)}, ${TRAITS[p.trait]?.en || 'sweet'}, currently ${status(p).en}.${p.parents?.includes(pet.id) ? ` ${pet.name}'s baby.` : ''}${full && pins(p).length ? ` Remembered: ${cut(named(pins(p).at(-1).text, who), 120)}` : ''}`).join('\n');
-    const house = home ? [homeLines(home, pets, who, Date.now(), !full), ...togetherLines(home, pets, who), ...careLines(home, pets, who)].filter(Boolean).join('\n') : '';
+    const house = home ? [homeLines(home, pets, who, Date.now(), !full), ...togetherLines(home, pets, who), ...careLines(home, pets, who), ...phoneLines(home, who, full)].filter(Boolean).join('\n') : '';
     return `[Shared pet${rest.length ? 's' : ''} of ${who.user} and ${who.char}:\n${describePet(pet, who)}${mem ? `\nImportant shared memories:\n${mem}` : ''}${recent ? `\nRecently: ${recent}.` : ''}${others ? `\nThey also keep:\n${others}` : ''}${house ? `\n${house}` : ''}\nThis is background knowledge. Mention the pet${rest.length ? 's' : ''} only when it fits the scene naturally.]`;
 }
 
@@ -207,10 +210,16 @@ export async function sitStory(pets, who, set, facts) {
     return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*/g, '').replace(/^["“”']+|["“”']+$/g, '').trim().slice(0, 700);
 }
 /** ตอบข้อความในมือถือ  thread = บทสนทนาช่วงท้าย  back = เวลาที่คาดว่าจะถึงบ้าน (ว่าง = ไม่ได้ไปทำงาน)  clock = เวลาตอนนี้ */
+/** ข้อความล่าสุดของแชทหลัก ย่อไว้ให้แชทในมือถือไม่หลุดจากเรื่องที่เล่นอยู่ */
+export function storyTail(n = 4, each = 280) {
+    const chat = (st().chat || []).filter(m => !m.is_system && typeof m.mes === 'string' && m.mes.trim()).slice(-n);
+    return chat.map(m => `${m.name}: ${cut(strip(m.mes).replace(/\s+/g, ' '), each)}`).join('\n');
+}
 export async function textBack(pets, who, set, thread, back, clock = '') {
-    const names = pets.map(p => p.name).join(' and ');
+    const names = pets.map(p => p.name).join(' and '), story = storyTail();
     const prompt = [`[The pet${pets.length > 1 ? 's' : ''} they raise together]\n${pets.slice(0, 2).map(p => describePet(p, who)).join('\n\n')}`,
         `[Situation]\n${who.char} and ${who.user} are a couple who live together${clock ? `. It is ${clock} now` : ''}. ${back ? `${who.char} is away at work and expects to be home around ${back}; ${who.user} is at home with ${names}.` : `They are not in the same room at the moment; ${names} ${pets.length > 1 ? 'are' : 'is'} at home.`} They are chatting in their private messaging app.`,
+        ...(story ? [`[Latest moments of their ongoing story, for continuity only]\n${story}`] : []),
         `[Chat so far]\n${thread}`,
         `[Task]\nWrite what ${who.char} sends next, in ${who.char}'s own voice and personality, the way a partner really texts: casual, warm in ${who.char}'s own way, reacting to what ${who.user} just said (answer any of ${who.user}'s messages that are still unanswered) and keeping the conversation going. Send 1 to 3 short chat messages, each on its own line, most of them under 15 words. Emoji only if they suit ${who.char}. Plain text only: no narration, no actions, no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
     return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*[^*\n]*\*/g, '').replace(/\*/g, '').split('\n').map(l => l.replace(/^["“”']+|["“”']+$/g, '').trim()).filter(Boolean).join('\n').slice(0, 500);

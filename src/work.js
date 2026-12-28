@@ -150,6 +150,37 @@ export function answers(home, text, uid, now = Date.now()) {
     const lines = String(text).split(/\n+/).map(t => t.replace(/\s+/g, ' ').replace(/^[-•*"“”'\s]+|["“”'\s]+$/g, '').trim()).filter(Boolean), keep = lines.slice(0, 3); if (lines.length > 3) keep[2] = lines.slice(2).join(' ');
     return keep.map((t, i) => answer(home, t, uid, now + i)).filter(Boolean);
 }
+/** ข้อความของเราที่ยังไม่ได้ส่งเข้าแชทหลัก (โหมดเล่นในแชท) */
+export const unsent = (home) => { const l = Array.isArray(home?.phone) ? home.phone : [], i = l.findLastIndex(m => m.by === 'c' || m.via); return l.slice(i + 1).filter(m => m.by === 'u'); };
+/** ประกอบข้อความของเราเป็นบทสำหรับแชทหลัก แล้วทำเครื่องหมายว่าส่งแล้ว */
+export function toChat(home, who, petName, english) {
+    const list = unsent(home); if (!list.length) return null;
+    const pics = list.filter(m => m.pic).length, texts = list.filter(m => !m.pic).map(m => `"${m.text}"`);
+    const lead = english ? (texts.length ? `*texts ${who.nick}${pics ? ` and sends a photo of ${petName}` : ''}*` : `*sends ${who.nick} a photo of ${petName} by text*`) : (texts.length ? `*พิมพ์ข้อความหา${who.nick}ทางมือถือ${pics ? ` พร้อมส่งรูป${petName}ไปด้วย` : ''}*` : `*ส่งรูป${petName}ให้${who.nick}ทางมือถือ*`);
+    for (const m of list) m.via = 'chat';
+    return { text: [lead, ...texts].join('\n'), n: list.length, facts: list.map(m => (m.pic ? `${who.user} sent ${who.char} a photo of ${petName} (${m.pic.mood === 'sleep' ? 'asleep' : `looking ${m.pic.mood}`}) by text message` : '')).filter(Boolean) };
+}
+/** คืนสถานะยังไม่ได้ส่ง เมื่อส่งเข้าแชทหลักไม่สำเร็จ */
+export const untell = (home, n) => { const l = (Array.isArray(home?.phone) ? home.phone : []).filter(m => m.by === 'u' && m.via === 'chat').slice(-n); for (const m of l) delete m.via; };
+/** ดึงข้อความที่ตัวละครพิมพ์ตอบ ออกจากบทในแชทหลัก: บรรทัดที่ขึ้นต้นด้วย > ก่อน ไม่มีก็ใช้คำพูดในเครื่องหมายคำพูด */
+export function textsFrom(mes) {
+    const t = String(mes || '').replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, '');
+    const clean = (x) => x.replace(/^[>\s]+/, '').replace(/[*_`]/g, '').replace(/^["“«「']+|["”»」']+$/g, '').replace(/\s+/g, ' ').trim();
+    const quoted = t.split('\n').filter(l => /^\s*>/.test(l)).map(clean).filter(x => x.length > 0 && x.length <= 300);
+    if (quoted.length) return quoted.slice(0, 4);
+    return [...t.matchAll(/["“«「]([^"“”«»「」\n]{2,220})["”»」]/g)].map(m => clean(m[1])).filter(Boolean).slice(0, 3);
+}
+/** เก็บคำตอบจากแชทหลักลงมือถือ (แทนที่ของเดิมจากข้อความเดียวกัน เมื่อ swipe หรือเขียนใหม่) */
+export function fromChat(home, src, texts, uid, now = Date.now()) {
+    const l = Array.isArray(home.phone) ? home.phone : [], had = l.some(m => m.src === src); home.phone = l.filter(m => m.src !== src);
+    const out = texts.map((t, i) => { const m = answer(home, t, uid, now + i); if (m) m.src = src; return m; }).filter(Boolean);
+    return { out, had };
+}
+/** ข้อความในมือถือช่วงล่าสุดที่แชทหลักยังไม่เคยเห็น ไว้แนบให้ตัวละครรู้ */
+export function recentLines(home, who, now = Date.now(), n = 6, hours = 12) {
+    const l = (Array.isArray(home?.phone) ? home.phone : []).filter(m => !m.via && !m.src && now - m.t < hours * HOUR).slice(-n);
+    return l.map(m => `${m.by === 'u' ? who.user : who.char}: ${m.pic ? '(photo of the pet)' : m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text}`);
+}
 /** ข้อความล่าสุดเป็นของเรา และเขายังไม่ได้ตอบ */
 export const owed = (home) => (Array.isArray(home?.phone) ? home.phone : []).at(-1)?.by === 'u';
 /** บทสนทนาช่วงท้ายเป็นข้อความธรรมดา ไว้ส่งให้โมเดล */

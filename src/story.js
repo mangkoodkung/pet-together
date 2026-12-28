@@ -48,6 +48,9 @@ export function useEnglish(lang, chat) {
 
 /** คำสั่งที่แทรกเฉพาะตอนตอบข้อความเรื่องน้อง ใช้ซ้ำได้เมื่อ swipe หรือ regenerate */
 export function scenePrompt(scene, who, state) {
+    if (scene.phone) return `[Phone scene. ${who.user}'s latest message is what they just sent to ${who.char}'s phone in the couple's private chat app. ${scene.where === 'work' ? `${who.char} is away at work${scene.back ? ` and expects to be home around ${scene.back}` : ''}; ${who.user} is at home with ${scene.name}.` : `${who.char} and ${who.user} are not in the same room right now.`}
+${state}
+${scene.facts.length ? `Keep in mind: ${scene.facts.join('; ')}.\n` : ''}Continue the roleplay from the current moment as a narrative reply in the same style, point of view, formatting and language as earlier replies in this chat: show ${who.char} noticing the message, how they take it and what they do. ${who.char} answers by text. Write every message ${who.char} sends back on its own line that starts with "> " (a quote line), exactly as typed on the phone, 1 to 3 short messages. Do not write ${who.user}'s words, thoughts or decisions.]`;
     const lead = scene.typed
         ? `In their latest message ${who.user} does something with ${scene.name}, the pet they are raising together with ${who.char}. Answer everything in that message, not only the pet.`
         : scene.photo ? `${who.user}'s latest message shows ${who.char} a photo from their life together. Let ${who.char} look at it and react to what is in it. ${scene.name} is the pet they are raising together.`

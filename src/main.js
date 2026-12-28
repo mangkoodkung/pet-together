@@ -16,7 +16,7 @@ const Season = await import(`./season.js${V}`);
 const { detect, detectReply, actorOf, mentions } = await import(`./detect.js${V}`);
 const { convert } = await import(`./polaroid.js${V}`);
 const { autoNick, renameIn } = await import(`./names.js${V}`);
-const { away: atWork } = await import(`./work.js${V}`);
+const { away: atWork, textsFrom, fromChat: phoneFromChat } = await import(`./work.js${V}`);
 const { SPECIES, favOf, isFantasy, isPack, packFor, PACKS, artOpts } = await import(`./pet-art.js${V}`);
 
 const KEY = 'pet_together';
@@ -438,7 +438,10 @@ function readReply(id) {
     const list = petsHere(), m = ctx().chat[id], w = who(); if (!list.length || !m || !w || m.is_user || m.is_system) return;
     let touched = false; for (const p of list) touched = revert(p, msgKey(id)) || touched; // swipe หรือเขียนใหม่: ถอนผลของคำตอบเดิมก่อน
     const scene = lastScene(), name = m.name === w.char ? w.nick : autoNick(m.name), told = []; let shown = [];
-    if (scene) {
+    if (scene?.phone) { // เล่นมือถือในแชทหลัก: ข้อความที่เขาพิมพ์ตอบในบท กลับไปโผล่ในมือถือ
+        const h = app.house(), texts = textsFrom(m.mes); if (h) { const r = phoneFromChat(h, msgKey(id), texts, H.uid); if (r.out.length || r.had) touched = true; }
+        list[0].line = { kind: 'note', text: texts.length ? `${name}ตอบข้อความแล้ว` : 'เขียนต่อในแชทหลักแล้ว', scene: true }; touched = true;
+    } else if (scene) {
         const pet = list.find(p => scene.ids?.includes(p.id)) || list[0], said = quoteFrom(m.mes);
         if (said) record(pet, msgKey(id), () => G.log(pet, 'say', said, name));
         pet.line = said ? { kind: 'char', who: name, text: said, scene: true } : { kind: 'note', text: 'เขียนต่อในแชทหลักแล้ว', scene: true }; touched = true;
