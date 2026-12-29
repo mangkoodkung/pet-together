@@ -69,13 +69,14 @@ export function openGift(home, pet, who, now = Date.now(), r = Math.random) {
 }
 
 // ---------- เพื่อนมาเที่ยวบ้าน ----------
+/** pack = น้องชุดสติกเกอร์ที่ใช้วาดเพื่อนตัวนี้ (ต้องมีใน packs.js) */
 export const FRIENDS = {
-    momo: { name: 'โมโม่', species: 'cat', color: 3, trait: 'proud', wear: { neck: 'bell' }, owner: 'คุณป้าข้างบ้าน', en: 'the lady next door' },
-    butter: { name: 'เนย', species: 'dog', color: 1, trait: 'glutton', wear: { neck: 'bow' }, owner: 'ร้านขนมปังหัวมุม', en: 'the corner bakery' },
-    taro: { name: 'เผือก', species: 'bunny', color: 2, trait: 'shy', wear: {}, owner: 'ร้านดอกไม้', en: 'the flower shop' },
-    ginger: { name: 'ขิง', species: 'fox', color: 0, trait: 'rascal', wear: { neck: 'scarf' }, owner: 'คนส่งจดหมาย', en: 'the mail carrier' },
-    jelly: { name: 'เยลลี่', species: 'slime', color: 1, trait: 'clingy', wear: {}, owner: 'ร้านน้ำแข็งไส', en: 'the shaved ice stall' },
-    salt: { name: 'เกลือ', species: 'dragon', color: 2, trait: 'lazy', wear: { face: 'glasses' }, owner: 'คุณตาร้านหนังสือ', en: 'the old man at the bookshop' },
+    momo: { name: 'โมโม่', species: 'cat', pack: 'persian', color: 3, trait: 'proud', wear: { neck: 'bell' }, owner: 'คุณป้าข้างบ้าน', en: 'the lady next door' },
+    butter: { name: 'เนย', species: 'dog', pack: 'corgi', color: 1, trait: 'glutton', wear: { neck: 'bow' }, owner: 'ร้านขนมปังหัวมุม', en: 'the corner bakery' },
+    taro: { name: 'เผือก', species: 'bunny', pack: 'lop', color: 2, trait: 'shy', wear: {}, owner: 'ร้านดอกไม้', en: 'the flower shop' },
+    ginger: { name: 'ขิง', species: 'fox', pack: 'redfox', color: 0, trait: 'rascal', wear: { neck: 'scarf' }, owner: 'คนส่งจดหมาย', en: 'the mail carrier' },
+    jelly: { name: 'เยลลี่', species: 'slime', pack: 'slime', color: 1, trait: 'clingy', wear: {}, owner: 'ร้านน้ำแข็งไส', en: 'the shaved ice stall' },
+    salt: { name: 'เกลือ', species: 'dragon', pack: 'dragon', color: 2, trait: 'lazy', wear: { face: 'glasses' }, owner: 'คุณตาร้านหนังสือ', en: 'the old man at the bookshop' },
 };
 export const PLAYS = {
     chase: { label: 'วิ่งเล่นกัน', fx: { fun: 22, energy: -14, clean: -6 }, th: '{p}วิ่งไล่จับกับ{f}รอบบ้าน {u}กับ{c}ต้องคอยหลบ', en: '{p} and the visiting {f} chased each other all over the house while {u} and {c} dodged out of the way' },

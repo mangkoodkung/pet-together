@@ -200,19 +200,24 @@ const linesOf2 = (c, text, w, max) => wrapText(c, text.replace(/\s+/g, ' '), w, 
 
 // ---------- การ์ดอวยพร ----------
 /** [คำบนการ์ด, สีพื้น, สีเน้น, สีตัวหนังสือ, ลาย] */
+const CARDROOT = new URL('../cards/', import.meta.url).href;
 export const CARDS = { love: ['รักนะ', '#F9CFDC', '#C8466B', '#6B1F38', 'heart'], bday: ['สุขสันต์วันเกิด', '#FFF1D6', '#E0607F', '#5A3A22', 'balloon'], anniv: ['สุขสันต์วันครบรอบ', '#FBE1EA', '#94304E', '#6B1F38', 'blossom'], newyear: ['สวัสดีปีใหม่', '#20264A', '#F2C14E', '#FFF3C4', 'burst'], thanks: ['ขอบคุณนะ', '#DDF3E4', '#2F6450', '#234B3B', 'flower'], miss: ['คิดถึงนะ', '#DCEBFA', '#2B3F73', '#24406F', 'star'] };
 /** o = { kind, msg, photo (ที่อยู่รูป), from, to, load } */
 export async function drawCard(canvas, o) {
     await document.fonts?.load(font(30, 700), 'กA').catch(() => {}); await document.fonts?.load(font(30, 500), 'กA').catch(() => {});
     const [title, bg, pop, ink, art] = Object.hasOwn(CARDS, o.kind) ? CARDS[o.kind] : CARDS.love, c = steady(canvas.getContext('2d')), im = o.photo ? await o.load(o.photo) : null; canvas.width = W; canvas.height = HT;
+    // พื้นการ์ดแบบรูปวาด (โฟลเดอร์ cards) ลายอยู่ที่ขอบ กลางว่าง  โหลดไม่ได้ใช้ลายที่วาดด้วยโค้ดแทน
+    const kind = Object.hasOwn(CARDS, o.kind) ? o.kind : 'love', back = await Promise.resolve(o.load(`${CARDROOT}${kind}.webp${V}`)).catch(() => null);
     c.fillStyle = bg; c.fillRect(0, 0, W, HT); const cols = [pop, '#FFFFFF', '#F2C14E', pop];
-    for (let i = 0; i < 46; i++) { const x = (i * 197.3) % W, y = (i * 331.7 + (i % 5) * 60) % HT; if (x > 70 && x < W - 70 && y > 70 && y < HT - 70) continue; shape(c, art, x, y, 1.3 + i % 3 * .7, cols[i % 4], i, art === 'burst' ? '' : '#fff'); } c.globalAlpha = 1;
-    c.strokeStyle = pop; c.lineWidth = 4; c.lineCap = 'round'; c.setLineDash([16, 14]); c.beginPath(); c.roundRect(46, 46, W - 92, HT - 92, 30); c.stroke(); c.setLineDash([]);
-    c.textBaseline = 'top'; c.textAlign = 'left'; c.fillStyle = ink; c.font = font(34, 700); if (o.to) c.fillText(wrapText(c, `ถึง ${o.to}`, 700, 1)[0], 96, 92);
+    if (back) c.drawImage(back, 0, 0, W, HT); else {
+        for (let i = 0; i < 46; i++) { const x = (i * 197.3) % W, y = (i * 331.7 + (i % 5) * 60) % HT; if (x > 70 && x < W - 70 && y > 70 && y < HT - 70) continue; shape(c, art, x, y, 1.3 + i % 3 * .7, cols[i % 4], i, art === 'burst' ? '' : '#fff'); } c.globalAlpha = 1;
+        c.strokeStyle = pop; c.lineWidth = 4; c.lineCap = 'round'; c.setLineDash([16, 14]); c.beginPath(); c.roundRect(46, 46, W - 92, HT - 92, 30); c.stroke(); c.setLineDash([]);
+    }
+    c.textBaseline = 'top'; c.textAlign = back ? 'center' : 'left'; c.fillStyle = ink; c.font = font(34, 700); if (o.to) c.fillText(wrapText(c, `ถึง ${o.to}`, back ? 560 : 700, 1)[0], back ? W / 2 : 96, back ? 100 : 92);
     let y = 160;
     if (im) { const s = Math.min(690 / im.width, 470 / im.height), w = Math.round(im.width * s), h = Math.round(im.height * s); c.save(); c.translate(W / 2, y + h / 2 + 16); c.rotate(-.025); c.shadowColor = 'rgba(30,20,40,.35)'; c.shadowBlur = 18; c.shadowOffsetY = 7; c.fillStyle = '#fff'; c.fillRect(-w / 2 - 16, -h / 2 - 16, w + 32, h + 32); c.shadowColor = 'transparent'; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); tape(c, W / 2, y + 6, 1, -.06); y += h + 70; } else y += 120;
     c.textAlign = 'center'; c.fillStyle = pop; let ts = 76; c.font = font(ts, 700); while (ts > 46 && c.measureText(title).width > 720) c.font = font(ts -= 4, 700); c.fillText(title, W / 2, y); y += ts * 1.42;
     c.fillStyle = ink; c.font = font(34, 500); for (const l of wrapText(c, (o.msg || '').replace(/\s+/g, ' '), 700, Math.max(1, Math.floor((HT - 190 - y) / 50)))) { c.fillText(l, W / 2, y); y += 50; }
-    c.textAlign = 'right'; c.font = font(34, 700); if (o.from) c.fillText(wrapText(c, `จาก ${o.from}`, 600, 1)[0], W - 96, HT - 148); shape(c, 'heart', W - 96 - 14, HT - 86, 1.5, pop);
+    c.textAlign = back ? 'center' : 'right'; c.font = font(34, 700); if (o.from) c.fillText(wrapText(c, `จาก ${o.from}`, back ? 560 : 600, 1)[0], back ? W / 2 : W - 96, back ? HT - 162 : HT - 148); if (!back) shape(c, 'heart', W - 96 - 14, HT - 86, 1.5, pop);
     return canvas;
 }
