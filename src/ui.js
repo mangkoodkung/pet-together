@@ -177,7 +177,7 @@ export function createUI(app) {
     /** น้องตัวอื่นของบ้านเดียวกัน ยืนอยู่ในฉากข้างตัวที่เลือก แตะเพื่อสลับ (ปิดได้ในตั้งค่า) */
     const crowdOn = () => set().crowd !== false && formNow() !== 'bar';
     function drawCrowd(pet) {
-        const box = $('.crowd'), on = pet && crowdOn() && cur() === pet && ['care', 'home'].includes(tab) && !guide, g = on ? home.guest() : null;
+        const box = $('.crowd'), on = pet && crowdOn() && cur() === pet && !guide, g = on && ['care', 'home'].includes(tab) && !picker ? home.guest() : null; // ทุกแท็บที่เห็นฉาก
         const list = on ? app.pets().filter(p => p !== pet).slice(0, 4) : [], look = (p) => { const mood = G.status(p).mood; return [p.id, p.species, p.color, p.pack, G.stageOf(p), mood, p.stats.clean < 30, p.wear, p.tint, P.isPhoto(p) && P.photoOf(p, mood, G.stageOf(p)), G.needsCare(p), p.name]; };
         const k = JSON.stringify([set().habitat, g ? g.side || 'r' : '', list.map(look)]); if (box.dataset.k === k) return; box.dataset.k = k;
         const slots = ['r1', 'l1', 'r2', 'l2'].filter(s => !(g && s === (g.side ? 'l1' : 'r1'))); // ขวาก่อน เพราะมุมซ้ายล่างมีการ์ดตัวละครทับ
