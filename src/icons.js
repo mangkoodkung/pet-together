@@ -50,5 +50,8 @@ export const ITEM = {
     walk: c('<path d="M20 36C20 28 8 28 10 20S28 16 26 6" stroke="#C8466B" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="6 5"/><path d="M4 36h32" stroke="#4C8A63" stroke-width="5" stroke-linecap="round"/><path d="M31 26v9" stroke="#5B3A2A" stroke-width="3"/><circle cx="31" cy="21" r="7" fill="#4C8A63"/>'),
     trick: c('<circle cx="20" cy="17" r="12" fill="none" stroke="#7F2336" stroke-width="5"/><circle cx="20" cy="16" r="12" fill="none" stroke="#C8466B" stroke-width="5" stroke-dasharray="9 6"/><path d="M20 30v7M12 37h16" stroke="#5B3A2A" stroke-width="3.500" stroke-linecap="round"/>'),
 };
+// ของดูแลน้องแบบรูปวาด (โฟลเดอร์ items) ห่อด้วย <svg> เพื่อให้ขนาดตามกติกา CSS เดิมของไอคอน
+const IROOT = new URL('../items/', import.meta.url).href, IV = new URL(import.meta.url).search;
+for (const k of ['kibble', 'berry', 'fish', 'meat', 'cake', 'ball', 'hide', 'walk', 'trick', 'cards', 'sock', 'coin']) ITEM[k] = `<svg viewBox="0 0 40 40" aria-hidden="true"><image href="${IROOT}${k}.webp${IV}" width="40" height="40"/></svg>`;
 export const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2.500 12.500 2.500 8.800A4.900 4.900 0 0 1 12 6.600a4.900 4.900 0 0 1 9.500 2.200C21.500 12.500 19 16 12 21Z" fill="#C8466B"/></svg>';
 export const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l2.800 6.700l7.200 .6l-5.500 4.700l1.700 7L12 17.200L5.800 21l1.700-7L2 9.300l7.200-.6Z" fill="#EDB93B"/></svg>';

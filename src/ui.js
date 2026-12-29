@@ -155,7 +155,7 @@ export function createUI(app) {
     // ---------- ภาพน้อง ----------
     const petArt = (p, o = {}) => P.isPhoto(p)
         ? `<span class="photo s${o.stage ?? G.stageOf(p)}"><span class="fitbox"><img src="${esc(P.photoOf(p, o.mood, o.photoStage ?? o.stage))}" alt=""><i></i></span></span>`
-        : petSVG({ species: p.species, color: p.color, pack: p.pack, stage: o.stage ?? G.stageOf(p), wear: p.wear, tint: p.tint, mood: o.mood || 'normal', dirty: o.dirty });
+        : petSVG({ species: p.species, color: p.color, pack: p.pack, stage: o.stage ?? G.stageOf(p), wear: p.wear, tint: p.tint, mood: o.mood || 'normal', dirty: o.dirty, sick: !!p.sick });
     let moodUntil = 0, moodNow = '', memo = '', recall = null;
     function drawPet() {
         const pet = cur(), p = pet || (draft && app.who() ? { ...draft, xp: draft.xp || 0, wear: draft.wear ? { [WEAR[draft.wear].slot]: draft.wear } : {} } : null);
@@ -164,7 +164,7 @@ export function createUI(app) {
         const pv = pet && preview(pet);
         const mood = pv ? pv.slot : Date.now() < moodUntil && !pet?.asleep ? moodNow : pet ? G.status(pet).mood : p.mood || 'normal';
         const dirty = pet ? !pv && pet.stats.clean < 30 : !!p.dirty, stage = pv ? pv.stage : G.stageOf(p);
-        const k = JSON.stringify([p.species, p.color, p.pack, set().habitat, set().paintWear, P.isPhoto(p) && P.photoOf(p, mood, stage), stage, p.wear, p.tint, mood, dirty]);
+        const k = JSON.stringify([p.species, p.color, p.pack, set().habitat, set().paintWear, P.isPhoto(p) && P.photoOf(p, mood, stage), stage, p.wear, p.tint, mood, dirty, !!p.sick]);
         if (k !== artKey) { artKey = k; petEl.innerHTML = petArt(p, { mood, dirty, stage }); petEl.classList.toggle('real', P.isPhoto(p)); }
         petEl.style.setProperty('--size', (p.petSize || 100) / 100);
         petEl.setAttribute('aria-label', pet ? `ลูบหัว${pet.name}` : 'ตัวอย่างน้อง'); petEl.disabled = !pet;
@@ -537,7 +537,7 @@ export function createUI(app) {
             const fav = favOf(pet);
             return back(`ให้${nm(pet.name)}กินอะไรดี`) + `<div class="list">${Object.entries(G.FOODS).map(([id, f]) => `<button class="row" data-feed="${id}" ${f.price > pet.coins ? 'disabled' : ''}>${ITEM[id]}<span><b>${f.label}</b><small>${id === fav ? 'ของโปรดเลย ' : ''}อิ่ม +${f.food}${f.fun ? ` สนุก +${f.fun + (id === fav ? 12 : 0)}` : ''}</small></span>${price(f.price)}</button>`).join('')}</div>`;
         }
-        if (picker === 'play') return back(`เล่นอะไรกับ${nm(pet.name)}ดี`) + `<div class="list"><button class="row star" data-do="match">${ITEM.hide}<span><b>เกมจับคู่</b><small>เปิดการ์ดหาน้องที่เหมือนกัน 6 คู่</small></span>${ICON.coin.replace('<svg','<svg class="cn"')}</button><button class="row star" data-do="game">${ITEM.cake}<span><b>มินิเกมรับขนม</b><small>30 วินาที วันนี้เก็บได้อีก ${gameLeft(pet)} เหรียญ</small></span>${ICON.coin.replace('<svg','<svg class="cn"')}</button>${Object.entries(G.GAMES).map(([id, g]) => `<button class="row" data-play="${id}">${ITEM[id]}<span><b>${g.label}</b><small>สนุก +${g.fun} พลัง ${g.energy}${g.xp ? ' โตไวขึ้น' : ''}</small></span></button>`).join('')}</div>`;
+        if (picker === 'play') return back(`เล่นอะไรกับ${nm(pet.name)}ดี`) + `<div class="list"><button class="row star" data-do="match">${ITEM.cards}<span><b>เกมจับคู่</b><small>เปิดการ์ดหาน้องที่เหมือนกัน 6 คู่</small></span>${ICON.coin.replace('<svg','<svg class="cn"')}</button><button class="row star" data-do="game">${ITEM.cake}<span><b>มินิเกมรับขนม</b><small>30 วินาที วันนี้เก็บได้อีก ${gameLeft(pet)} เหรียญ</small></span>${ICON.coin.replace('<svg','<svg class="cn"')}</button>${Object.entries(G.GAMES).map(([id, g]) => `<button class="row" data-play="${id}">${ITEM[id]}<span><b>${g.label}</b><small>สนุก +${g.fun} พลัง ${g.energy}${g.xp ? ' โตไวขึ้น' : ''}</small></span></button>`).join('')}</div>`;
         const ev = E.eventView(pet, who);
         const banner = pet.sick ? `<div class="ev sick"><p>${esc(G.space(`${pet.name}ตัวรุม ๆ ไม่ค่อยสบาย`))}${pet.sick.care ? ` เฝ้าไข้แล้ว ${pet.sick.care}/3 ครั้ง` : ''}</p><div class="two"><button class="btn berry" data-nurse="medicine">ให้ยา ${E.MEDICINE} เหรียญ</button><button class="btn plain" data-nurse="nurse">เฝ้าไข้</button></div></div>`
             : home.urgent() ? home.banners(who) : ev ? `<div class="ev"><p>${esc(ev.text)}</p><div class="two"><button class="btn berry" data-ev="a">${esc(ev.a)}</button><button class="btn plain" data-ev="b">${esc(ev.b)}</button></div></div>` : '';

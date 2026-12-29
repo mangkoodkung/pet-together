@@ -292,6 +292,23 @@ const HABITAT = { goldfish: 'bowl', betta: 'bowl', crayfish: 'bowl', axolotl: 'b
 export const habitatOf = (pack) => (Object.hasOwn(HABITAT, pack) ? HABITAT[pack] : '');
 const BOWL = 'M38 76C20 100 18 150 44 176C58 188 142 188 156 176C182 150 180 100 162 76Z';
 // [หลังตัวน้อง, หน้าตัวน้อง, การจัดวางตัวน้อง]
+// --- ที่อยู่ของน้องและของบอกอาการแบบรูปวาด (สร้างจากเครื่องมือ) ---
+const SPOTP = { bowl: [300, 286], perch: [300, 146], rock: [300, 148], pad: [300, 129], sand: [300, 133], mudsplat: [150, 119], dustpuff: [150, 122], bubbles: [150, 144], sparkles: [138, 150], icebag: [150, 138], thermometer: [107, 150], plaster: [150, 148] };
+// --- จบที่อยู่ของน้องแบบรูปวาด ---
+const SPOTROOT = new URL('../spot/', import.meta.url).href, s1 = (v) => Math.round(v * 10) / 10;
+/** รูปวาดในโฟลเดอร์ spot: cx = กึ่งกลาง, by = ขอบล่าง, w = กว้าง, h = สูง (ไม่ใส่ = ตามสัดส่วนรูป), rot = องศา  พิกัดระบบเดียวกับตัวน้อง (กว้าง 200 พื้นอยู่ที่ y=186) */
+const spotImg = (id, cx, by, w, h = 0, rot = 0) => { const [pw, ph] = SPOTP[id], hh = h || w * ph / pw; return `<image href="${SPOTROOT}${id}.webp${V}" x="${s1(cx - w / 2)}" y="${s1(by - hh)}" width="${s1(w)}" height="${s1(hh)}" preserveAspectRatio="none"${rot ? ` transform="rotate(${rot} ${cx} ${s1(by - hh / 2)})"` : ''}/>`; };
+/** ที่อยู่แบบรูปวาด [วาดหลังตัวน้อง, วาดทับตัวน้อง, ย่อและยกตัวน้องขึ้นไปนั่งบนที่อยู่]  โหลแก้ว: น้องอยู่ในโหล มีน้ำสีฟ้าจางกับแสงสะท้อนทับ */
+const HABP = {
+    bowl: () => [spotImg('bowl', 100, 198, 150), '<ellipse cx="100" cy="132" rx="60" ry="52" fill="#9ED8EC" opacity=".2"/><path d="M52 104C48 122 52 142 62 156" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6" fill="none"/>', 'translate(100 178) scale(.6) translate(-100 -186)'],
+    perch: () => [spotImg('perch', 100, 200, 146, 60), '', 'translate(100 160) scale(.88) translate(-100 -186)'],
+    rock: () => [spotImg('rock', 100, 200, 150, 66), '', 'translate(100 160) scale(.88) translate(-100 -186)'],
+    pad: () => [spotImg('pad', 100, 200, 152, 60), '', 'translate(100 172) scale(.92) translate(-100 -186)'],
+    sand: () => [spotImg('sand', 100, 200, 150, 62), '', 'translate(100 164) scale(.9) translate(-100 -186)'],
+};
+const habArt = (kind) => (Object.hasOwn(HABP, kind) && Object.hasOwn(SPOTP, kind) ? HABP[kind]() : HAB[kind] || null);
+/** คราบมอมแมมแบบรูปวาด (ตอนค่าสะอาดต่ำ) และถุงน้ำแข็งตอนไม่สบาย */
+const dirtArt = () => (Object.hasOwn(SPOTP, 'mudsplat') && Object.hasOwn(SPOTP, 'dustpuff') ? `${spotImg('mudsplat', 72, 162, 30, 0, -12)}${spotImg('dustpuff', 132, 172, 32)}${spotImg('mudsplat', 126, 82, 17, 0, 40)}` : dirt);
 const HAB = {
     bowl: [`<path d="${BOWL}" fill="#BFE6F2" opacity=".6"/><path d="M52 176q-6 -22 4 -40q4 20 -2 40M62 178q8 -16 2 -30" stroke="#6DBE8B" stroke-width="4" stroke-linecap="round" fill="none"/><g stroke="#B7996A" stroke-width="1"><circle cx="74" cy="179" r="5" fill="#E8C9A0"/><circle cx="92" cy="181" r="6" fill="#F1D9B5"/><circle cx="112" cy="181" r="5" fill="#D8BE94"/><circle cx="128" cy="179" r="6" fill="#EAD0A6"/><circle cx="143" cy="176" r="4" fill="#F1D9B5"/></g>`,
         `<path d="${BOWL}" fill="#9ED8EC" opacity=".16"/><path d="M41 81Q100 91 159 81" stroke="#fff" stroke-width="2.500" opacity=".75" fill="none"/><path d="${BOWL}" fill="none" stroke="#7FBFD4" stroke-width="5" opacity=".55"/><path d="${BOWL}" fill="none" stroke="#fff" stroke-width="2.500" opacity=".9"/><path d="M36 76Q100 63 164 76Q100 89 36 76Z" fill="#fff" fill-opacity=".3" stroke="#7FBFD4" stroke-width="1.800"/><path d="M33 108C31 126 35 146 45 160" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65" fill="none"/>`,
@@ -301,7 +318,7 @@ const HAB = {
     pad: [`<path d="M100 173C140 173 172 179 172 187C172 195 140 200 100 200C60 200 28 195 28 187C28 179 60 173 100 173ZM100 187L160 176L150 174Z" fill="#7CC08E" fill-rule="evenodd" stroke="#4E9565" stroke-width="2"/><path d="M100 187L44 182M100 187L60 196M100 187L132 197" stroke="#4E9565" stroke-width="1.500" opacity=".5"/>`, '', 'translate(0 -7)'],
     sand: [`<path d="M26 189C26 178 54 172 100 172C146 172 174 178 174 189C174 197 26 197 26 189Z" fill="#EFD9AE" stroke="#CFAF78" stroke-width="2"/><g fill="#D9BB85"><circle cx="50" cy="184" r="1.800"/><circle cx="70" cy="190" r="1.500"/><circle cx="132" cy="189" r="1.800"/><circle cx="152" cy="183" r="1.500"/></g><path d="M160 180l2.500 5l5.500 .8l-4 3.900l.9 5.500l-4.900 -2.600l-4.900 2.600l.9 -5.500l-4 -3.900l5.500 -.8Z" fill="#F4A9A0" stroke="#D97B73" stroke-width="1"/>`, '', 'translate(0 -6)'],
 };
-export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null, pack = '', bare = false }) {
+export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null, pack = '', bare = false, sick = false }) {
     const tk = (id) => (tint && typeof tint === 'object' ? tint[id] : ''), tn = (id, art) => (tint && typeof tint === 'object' && id ? tintArt(art, id, tint[id]) : art), pt = (id) => id && wearPainted(id);
     const wHead = (id, y) => (pt(id) ? wearImg(id, tk(id)) : tn(id, wearHead(id, y))), wNeck = (id, y) => (pt(id) ? wearImg(id, tk(id)) : tn(id, wearNeck(id, y))), wBack = (id) => (pt(id) ? wearImg(id, tk(id)) : tn(id, wearBack(id)));
     const st = STAGE[stage] || STAGE[2];
@@ -317,8 +334,8 @@ export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = 
         const front = at(a.neck, a.s, a.r, 100, 128, wNeck(on('neck'), 128)) + at(a.e, a.s, a.r, 100, 86, on('face') ? (pt(on('face')) ? wearImg(on('face'), tk(on('face')), a.ed / a.s) : tn(on('face'), wearFace(on('face'), 86, a.ed / a.s))) : '') + at(a.top, a.s, a.r, 100, 52, wHead(on('head'), 52));
         // ขอบขาวรอบของที่ยื่นพ้นตัว ให้กลืนกับขอบสติกเกอร์ของรูป
         const halo = back || front ? `<filter id="pk-halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="9"/><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><g filter="url(#pk-halo)">${back}${front}</g>` : '';
-        inner = `<g class="squish"><g transform="translate(${(100 - a.w * k / 2).toFixed(2)} ${(186 - a.h * k).toFixed(2)}) scale(${k.toFixed(4)})">${halo}${back}<image href="${a.url}" x="0" y="0" width="${a.w}" height="${a.h}" preserveAspectRatio="none"/>${front}</g>${dirty ? dirt : ''}</g>`;
-        const hab = !bare && artOpts.habitat() ? HAB[habitatOf(pack)] : null;
+        inner = `<g class="squish"><g transform="translate(${(100 - a.w * k / 2).toFixed(2)} ${(186 - a.h * k).toFixed(2)}) scale(${k.toFixed(4)})">${halo}${back}<image href="${a.url}" x="0" y="0" width="${a.w}" height="${a.h}" preserveAspectRatio="none"/>${front}${sick && Object.hasOwn(SPOTP, 'icebag') ? at(a.top, a.s, a.r, 100, 52, spotImg('icebag', 100, 70, 60)) : ''}</g>${dirty ? dirtArt() : ''}</g>`;
+        const hab = !bare && artOpts.habitat() ? habArt(habitatOf(pack)) : null;
         if (hab) inner = `${hab[0]}<g transform="${hab[2]}">${inner}</g>${hab[1]}`;
     }
     return `<svg class="pet-svg" viewBox="0 -14 200 214" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="100" cy="186" rx="${54 * st.all}" ry="7" fill="#1B1722" opacity=".22"/><g transform="translate(100 186) scale(${st.all}) translate(-100 -186)">${inner}</g></svg>`;

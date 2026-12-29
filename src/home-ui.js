@@ -8,7 +8,7 @@ const G = await import(`./game.js${V}`);
 const AI = await import(`./ai.js${V}`);
 const { readImage, fit } = await import(`./cutout.js${V}`);
 const C = await import(`./care.js${V}`);
-const GROOT = new URL('../garden/', import.meta.url).href, TROOT = new URL('../tiles/', import.meta.url).href;
+const GROOT = new URL('../garden/', import.meta.url).href, TROOT = new URL('../tiles/', import.meta.url).href, AROOT = new URL('../apps/', import.meta.url).href, BROOT = new URL('../badges/', import.meta.url).href, FROOT = new URL('../food/', import.meta.url).href;
 const { roomSVG, daypart, nest: nestArt, WALLS, PAPERS, FLOORS, roomView, roomOpts, wallOwn } = await import(`./rooms.js${V}`);
 const T = await import(`./together.js${V}`);
 const S = await import(`./season.js${V}`);
@@ -29,7 +29,9 @@ const thDate = (t, o = { day: 'numeric', month: 'short', year: '2-digit' }) => n
 
 /** u = เครื่องมือจากหน้าต่างหลัก */
 export function createHome(u) {
-    let cookSel = []; // วัตถุดิบที่เลือกไว้ในครัวของน้อง
+    let cookSel = [], cookLast = null; // วัตถุดิบที่เลือกไว้ในครัวของน้อง และจานที่เพิ่งทำ { key, burnt, th }
+    /** รูปวาดของครัว (โฟลเดอร์ food): วัตถุดิบ in-<ชนิด> จานอาหาร dish-<ก>-<ข> */
+    const fimg = (name, cls = '') => `<img${cls ? ` class="${cls}"` : ''} src="${FROOT}${name}.webp${V}" alt="">`, dishOf = (k) => `dish-${k.replace('+', '-')}`;
     let greeting = false, capWipe = '', mg = null; const capDraft = { days: 30 };
     let toEnd = false, lastSync = 0, wipe = false, smsAgain = false, smsMark = '', smsTimer = 0, selMsg = '', tray = false, trayPet = '';
     let decorTab = 'all', fromApps = false, workBack = 'phone', trayAlbum = false, call = null, memoWipe = false; // มาจากหน้าจอหลักของมือถือ / แถบเลือกรูปจากอัลบั้ม / สายที่กำลังโทร
@@ -176,11 +178,11 @@ export function createHome(u) {
                 <p class="muted">${cv.prev ? `สัปดาห์ก่อน คุณ ${cv.prev.u} ครั้ง ${nick} ${cv.prev.c} ครั้ง ${esc(X.choreVerdict(cv.prev, who.nick))} ` : ''}นับการป้อน เล่น พาเดินเล่น อาบน้ำ และพาเข้านอน ทั้งที่กดในหน้าต่างและที่เกิดในแชท เริ่มนับใหม่ทุกวันจันทร์</p></section>
             <section><h4>คำขอวันนี้</h4><div class="row trk ${wish.done ? 'done' : ''}"><b>${esc(pet.name)}${esc(wish.th.replace('{c}', who.nick))}</b><small>${wish.done ? 'ทำให้แล้ว' : `ทำให้ได้ ${X.WISH_COINS} เหรียญ`}</small></div><p class="muted">วันละหนึ่งอย่าง ทำตามคำขอมาแล้ว ${Number(pet.wishN) || 0} ครั้ง</p></section>
             ${pals.length ? `<section><h4>เพื่อนในบ้าน</h4><div class="list">${pals.sort((a, b) => b.n - a.n).map(v => `<div class="row trk ${v.n >= 3 ? 'done' : ''}"><b>${esc(v.name)}</b><small>${v.n >= 3 ? `เพื่อนซี้ เล่นด้วยกัน ${v.n} ครั้ง` : `เริ่มสนิท ${v.n}/3`}</small></div>`).join('')}</div></section>` : ''}
-            <section><h4>ครัวของน้อง</h4><p class="muted">เลือกวัตถุดิบสองอย่าง ได้ขนมหนึ่งสูตร ทำแล้ว ${made.length} จาก ${all} สูตร</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${v[0]}</button>`).join('')}</div>
+            <section><h4>ครัวของน้อง</h4>${cookLast ? `<div class="cooked">${fimg(cookLast.burnt ? 'dish-burnt' : dishOf(cookLast.key))}<p>${esc(cookLast.th)}</p></div>` : ''}<p class="muted">เลือกวัตถุดิบสองอย่าง ได้ขนมหนึ่งสูตร ทำแล้ว ${made.length} จาก ${all} สูตร</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${fimg(`in-${k}`)}<span>${v[0]}</span></button>`).join('')}</div>
                 <div class="two" style="margin-top:8px"><button class="btn berry" data-h="cook-go" data-v="user" ${cookSel.length === 2 ? '' : 'disabled'}>ทำเอง ${cookSel.length === 2 ? GD.useBag(home(), cookSel[0], cookSel[1], X.COOK_PRICE).price : X.COOK_PRICE} เหรียญ</button><button class="btn" data-h="cook-go" data-v="char" ${cookSel.length === 2 ? '' : 'disabled'}>ให้${nick}ทำ</button></div>
-                ${made.length ? `<p class="muted" style="margin-top:8px">สูตรที่ทำเป็น: ${made.map(k => esc(X.RECIPES[k])).join(' ')}</p>` : ''}</section>
+                <div class="dishes" aria-label="สมุดสูตร">${Object.keys(X.RECIPES).map(k => (made.includes(k) ? `<span>${fimg(dishOf(k))}<small>${esc(X.RECIPES[k])}</small></span>` : `<span class="no">${fimg('pot')}<small>ยังไม่เคยทำ</small></span>`)).join('')}</div></section>
             <section><h4>บัตรประจำตัว</h4><button class="btn plain wide" data-h="go" data-v="idcard">ทำบัตรประจำตัวของ${nm(pet.name)}เป็นรูป</button></section>
-            <section><h4>ตราความสำเร็จ ${bd.filter(b => b.on).length}/${bd.length}</h4><div class="badges">${bd.map(b => `<div class="${b.on ? 'on' : ''}">${ribbonIcon(b.on ? 'gold' : 'silver')}<small>${b.label}</small></div>`).join('')}</div></section>`;
+            <section><h4>ตราความสำเร็จ ${bd.filter(b => b.on).length}/${bd.length}</h4><div class="badges">${bd.map(b => `<div class="${b.on ? 'on' : ''}"><img src="${BROOT}${b.k}.webp${V}" alt=""><small>${b.label}</small></div>`).join('')}</div></section>`;
     }
     /** มือถือ: แชทกับตัวละครตอนเขาไปทำงาน */
     /** ส่วนของหน้าแชทที่เปลี่ยนเมื่อมีข้อความใหม่ แยกไว้เพื่อวาดเฉพาะส่วน ช่องพิมพ์จะได้ไม่หลุดโฟกัส */
@@ -223,7 +225,7 @@ export function createHome(u) {
         return `<div class="phone scr" style="${lookCss()}"><div class="scrtop"><button class="iconbtn" data-h="go" data-v="" title="กลับหน้าบ้าน" aria-label="กลับหน้าบ้าน">${ICON.back}</button><b class="scrclock" role="timer" aria-label="เวลาตอนนี้">${W.hm(Date.now())}</b><small>${thDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
             <button class="scrnote" data-h="go" data-v="phone" aria-label="เปิดแชทกับ${nick}${un ? ` มี ${un} ข้อความใหม่` : ''}"><i class="av big">${face}</i><span><b>${nick}</b><small>${esc(peek)}</small></span><em>${last ? W.hm(last.t) : ''}${un ? `<i class="bdg">${un}</i>` : ''}</em></button>
             <div class="scrhome"><div class="scrpets">${pets.slice(0, 4).map(p => `<span>${u.petArt(p, { mood: G.status(p).mood })}</span>`).join('')}</div><p><b>${esc(H.andTh(pets.map(p => p.name)))}</b><small>${esc(G.space(aw ? `${who.nick}อยู่ที่ทำงาน กลับราว ${W.hm(W.eta(aw))}` : C.sitting(h) ? `${who.nick}ดูแลอยู่ที่บ้าน` : `อยู่บ้านกับ${who.nick}`))} · ${esc(pets.map(p => `${p.name}${G.status(p).th}`).join(' '))}</small></p></div>
-            <div class="appgrid" role="group" aria-label="แอป">${APPS.map(([v, l, ic, col]) => `<button data-h="go" data-v="${v}"><i style="--app:${col}">${ic === 'heart' ? HEART : ICON[ic]}${badge[v] ? `<b class="bdg">${badge[v]}</b>` : ''}</i><span>${l}</span></button>`).join('')}</div></div>`;
+            <div class="appgrid" role="group" aria-label="แอป">${APPS.map(([v, l, ic, col]) => `<button data-h="go" data-v="${v}"><i class="pic"><img src="${AROOT}${v}.webp${V}" alt="">${badge[v] ? `<b class="bdg">${badge[v]}</b>` : ''}</i><span>${l}</span></button>`).join('')}</div></div>`;
     }
     /** โทรคุยกัน: ก่อนโทร สายเรียกเข้า กำลังต่อสาย และระหว่างคุย */
     function callPage(pet, who) {
@@ -395,7 +397,7 @@ export function createHome(u) {
             ${aw ? `<div class="ev"><p>${esc(G.space(`ตอนนี้${who.nick}อยู่ที่ทำงาน กลับราว ${W.hm(W.eta(aw))}`))}</p><button class="btn berry" data-h="work-back">เรียกกลับบ้านเลย</button></div>`
             : `<p class="muted" style="margin-bottom:6px">หรือส่ง${nick}ไปทำงานตอนนี้</p><div class="two">${[2, 4, 8].map(n2 => `<button class="btn plain" data-h="work-out" data-v="${n2}">${n2} ชั่วโมง</button>`).join('')}</div>`}
             ${p.on ? (C2.offToday(h) ? `<p class="muted" style="margin-top:10px">วันนี้${nick}ลางาน อยู่บ้านทั้งวัน</p>` : `<button class="btn plain wide" data-h="work-off" style="margin-top:10px" ${C2.canOff(h) ? '' : 'disabled'}>${C2.canOff(h) ? `ให้${nick}ลางานวันนี้ (เดือนละครั้ง)` : 'เดือนนี้ลางานไปแล้ว'}</button>`) : ''}
-            <h4 style="margin:14px 0 6px">ข้าวกล่องของ${nick}</h4>${box ? `<p class="muted">เตรียม${esc(box.name)}ไว้แล้ว ${nick}จะหยิบไปตอนออกไปทำงานครั้งหน้า</p>` : aw ? `<p class="muted">${nick}ออกไปแล้ว ทำข้าวกล่องได้อีกทีตอนอยู่บ้าน</p>` : `<p class="muted">เลือกวัตถุดิบสองอย่าง ทำไว้ก่อน${nick}ออกไปทำงาน ช่วงพักจะทักมาบอกว่าเป็นไง</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${v[0]}</button>`).join('')}</div><button class="btn berry wide" data-h="box-make" style="margin-top:8px" ${cookSel.length === 2 ? '' : 'disabled'}>ทำข้าวกล่อง ${cookSel.length === 2 ? GD.useBag(h, cookSel[0], cookSel[1], W.BOX_PRICE).price : W.BOX_PRICE} เหรียญ</button>`}
+            <h4 class="withpic" style="margin:14px 0 6px">${fimg('bento')}ข้าวกล่องของ${nick}</h4>${box ? `<p class="muted">เตรียม${esc(box.name)}ไว้แล้ว ${nick}จะหยิบไปตอนออกไปทำงานครั้งหน้า</p>` : aw ? `<p class="muted">${nick}ออกไปแล้ว ทำข้าวกล่องได้อีกทีตอนอยู่บ้าน</p>` : `<p class="muted">เลือกวัตถุดิบสองอย่าง ทำไว้ก่อน${nick}ออกไปทำงาน ช่วงพักจะทักมาบอกว่าเป็นไง</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${fimg(`in-${k}`)}<span>${v[0]}</span></button>`).join('')}</div><button class="btn berry wide" data-h="box-make" style="margin-top:8px" ${cookSel.length === 2 ? '' : 'disabled'}>ทำข้าวกล่อง ${cookSel.length === 2 ? GD.useBag(h, cookSel[0], cookSel[1], W.BOX_PRICE).price : W.BOX_PRICE} เหรียญ</button>`}
             <p class="muted" style="margin-top:10px">ใช้เวลาจริงของเครื่องนี้ ไปทำงานครบกะได้ค่าแรงชั่วโมงละ ${W.PAY} เหรียญ บางวัน${nick}อาจทำโอทีหรือเลิกเร็ว ระหว่างที่ไปทำงาน ปุ่มฝากดูแลกับทำด้วยกันจะพักไว้ ข้อความที่${nick}ทักมาเองตอนไปทำงานเป็นข้อความสำเร็จรูป ไม่ใช้โทเคน</p>
             ${n ? `<button class="btn plain wide" data-h="sms-clear" style="margin-top:10px">${wipe ? 'กดอีกครั้งเพื่อลบข้อความทั้งหมด' : `ล้างแชท (${n} ข้อความ)`}</button>` : ''}`;
     }
@@ -630,6 +632,7 @@ export function createHome(u) {
     function stick() { const h = home(), v = txt.note.trim(); if (!v) { err = 'เขียนอะไรสักหน่อยก่อนนะ'; u.render(true); return ''; } H.addNote(h, 'user', app.who().user, v); txt.note = ''; err = ''; save(); return v; }
     function item(fn) { const l = H.itemsIn(home(), app.pet()), it = l.find(i => i.id === picked); if (!it) return; fn(it, l); H.clampItem(it); save(); u.render(true); }
     const enter = (p) => { if (page === 'call' && p !== 'call') hangUp(); if (!p || p === 'apps') fromApps = false; else if (page === 'apps') fromApps = true; if (p === 'call') { call = freshCall(); txt.calltopic = txt.callsay = ''; } if (p === 'work') { delete txt.memo; if (page !== 'work') workBack = page === 'apps' ? 'apps' : 'phone'; }
+        if (p !== page) cookLast = null;
         wipe = memoWipe = false; selMsg = ''; tray = trayAlbum = false; if (p === 'phone') toEnd = true; if (p === 'recapm' || p === 'recap') { rc.mode = p === 'recapm' ? 'month' : 'year'; p = 'recap'; rc.key = defKey(rc.mode); } if (p !== 'camera' && p !== 'date') finale = null; page = p; err = ''; busy = ['mail', 'reply', 'snap', 'zip', 'journal', 'letter'].includes(busy) ? busy : ''; if (p !== 'photo' && p !== 'card') picked = ''; if (p === 'book') { bk.at = 0; bk.pages = null; } if (p === 'camera') { txt.cap = txt.desc = null; cam.own = []; cam.stk = []; cam.sel = -1; cam.at = 0; cam.tab = 'grid'; const b = booth(); if (b.cells.length === 1 && b.cells[0] === 'own') { delete app.settings.booth.cells.one; } } seen = p === 'notes' ? seen : ''; };
     const go = (p) => { enter(p); u.render(); };
     const acts = {
@@ -754,7 +757,7 @@ export function createHome(u) {
             const ing = pair.map(k => X.INGR[k][1]).join(' and ');
             const th = r.burnt ? `${who.nick}ลองทำ${r.name}ให้${pet.name} แต่ไหม้ไปหน่อย ${pet.name}ก็ยังกินจนหมด` : `${by === 'char' ? who.nick : 'คุณ'}ทำ${r.name}ให้${pet.name}${r.loved ? ' ถูกใจมาก' : ''}${r.first ? ' เป็นสูตรใหม่' : ''}`;
             const en = r.burnt ? `${who.char} tried cooking a homemade treat (${ing}) for ${pet.name} and burnt it a little, but ${pet.name} ate it all anyway` : `${by === 'char' ? who.char : who.user} cooked a homemade treat (${ing}) for ${pet.name}${r.loved ? ', and it absolutely loved it' : ''}`;
-            G.log(pet, by === 'char' ? 'care' : 'act', th, by === 'char' ? who.nick : ''); cookSel = []; u.share(pet, { th, en }); u.render(true); u.feel('happy', 2000, 'hop'); u.flash(G.space(th));
+            G.log(pet, by === 'char' ? 'care' : 'act', th, by === 'char' ? who.nick : ''); cookLast = { key: X.recipeKey(pair[0], pair[1]), burnt: !!r.burnt, th: G.space(th) }; cookSel = []; u.share(pet, { th, en }); u.render(true); u.feel('happy', 2000, 'hop'); u.flash(G.space(th));
         },
         'vet-shot': (v) => { const pet = app.pet(), r = C.shot(pet, String(v), app.who()); if (!r) { u.flash(C.cantShot(pet, String(v))); return; } u.share(pet, r); u.render(true); },
         measure: () => { const pet = app.pet(), m = C.measure(pet); if (!m) { u.flash('วันนี้ขีดไปแล้ว พรุ่งนี้มาวัดใหม่นะ'); return; } save(); u.render(true); u.flash(`${pet.name}สูง ${m.cm} ซม. หนัก ${m.kg} กก.`); },

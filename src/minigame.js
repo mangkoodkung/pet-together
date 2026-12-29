@@ -5,8 +5,7 @@ const { ITEM, ICON } = await import(`./icons.js${V}`);
 
 export const DAILY = 40; // เหรียญสูงสุดต่อวันจากมินิเกม
 const LENGTH = 30;
-const SOCK = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 4h13v17l7 6q4 4 0 8q-4 3-9 0L13 26Z" fill="#463750"/><path d="M13 3h13v17l7 6q4 4 0 8q-4 3-9 0L13 25Z" fill="#8D7A9B"/><path d="M13 3h13v6H13Z" fill="#C8466B"/></svg>';
-const DROPS = [['berry', ITEM.berry, 1, 34], ['fish', ITEM.fish, 2, 22], ['cake', ITEM.cake, 3, 10], ['coin', ICON.coin, 2, 14], ['sock', SOCK, -2, 20]];
+const DROPS = [['berry', ITEM.berry, 1, 34], ['fish', ITEM.fish, 2, 22], ['cake', ITEM.cake, 3, 10], ['coin', ITEM.coin, 2, 14], ['sock', ITEM.sock, -2, 20]];
 
 /** mount = กล่องที่จะวางเกม, pet = HTML ของน้อง คืน Promise ของคะแนน หรือ null ถ้าออกกลางคัน */
 export function playCatch({ mount, pet, name, left }) {
