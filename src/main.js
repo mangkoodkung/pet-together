@@ -585,6 +585,12 @@ function addMenus() {
         else if ((m = v.match(/^(?:สลับ|เลือก|switch)\s*(.*)$/i))) { const l = petsHere(), t = l.find(p => m[1] && p.name.includes(m[1].trim())) || (m[1] ? null : l[1]); if (t) { app.activate(t.id); ui.switched(); ui.command('status'); } else toastr.info(l.length > 1 ? `มี ${l.map(p => p.name).join(', ')}` : 'บ้านนี้มีน้องตัวเดียว'); }
         else if (/^(?:อัปเดต|อัปเดท|อัพเดต|อัพเดท|update|มีอะไรใหม่)/i.test(v)) checkUpdate(true);
         else if (/^(?:มือถือ|โทรศัพท์|แชท|ทักหา|phone|chat)/i.test(v)) ui.openHome('phone');
+        else if (/^(?:สวน|ปลูก|garden)/i.test(v)) ui.openHome('garden');
+        else if (/^(?:คำถาม|question)/i.test(v)) ui.openHome('qa');
+        else if (/^(?:จับคู่|match)/i.test(v)) ui.openHome('match');
+        else if (/^(?:กระปุก|ออม|jar)/i.test(v)) ui.openHome('jar');
+        else if (/^(?:จดหมาย|capsule)/i.test(v)) ui.openHome('capsule');
+        else if (/^(?:ไทม์ไลน์|ฟีด|feed)/i.test(v)) ui.openHome('feed');
         else if (/^(?:สารบัญ|โทเคน|index|tokens?)/i.test(v)) ui.index();
         else if (/^(?:จำ|เก็บความทรงจำ|remember)/i.test(v)) ui.recall();
         else if (/^(?:ดู|สถานะ|เป็นไง|status)/i.test(v)) ui.command('status');

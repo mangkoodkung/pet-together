@@ -224,6 +224,27 @@ export async function textBack(pets, who, set, thread, back, clock = '', out = '
         `[Task]\nWrite what ${who.char} sends next, in ${who.char}'s own voice and personality, the way a partner really texts: casual, warm in ${who.char}'s own way, reacting to what ${who.user} just said (answer any of ${who.user}'s messages that are still unanswered) and keeping the conversation going. Send 1 to 3 short chat messages, each on its own line, most of them under 15 words. Emoji only if they suit ${who.char}. Plain text only: no narration, no actions, no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
     return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*[^*\n]*\*/g, '').replace(/\*/g, '').split('\n').map(l => l.replace(/^["“”']+|["“”']+$/g, '').trim()).filter(Boolean).join('\n').slice(0, 500);
 }
+/** ทักเช้าหรือบอกฝันดีในมือถือด้วยคำของตัวละครเอง  kind = 'am' | 'pm' */
+export async function greeting(pets, who, set, kind, clock) {
+    const names = pets.map(p => p.name).join(' and ');
+    const prompt = [`[The pet${pets.length > 1 ? 's' : ''} they raise together]\n${pets.slice(0, 2).map(p => describePet(p, who)).join('\n\n')}`,
+        `[Task]\nIt is ${clock}. ${who.char} and ${who.user} are a couple who live together with ${names}. Write the one short text message ${who.char} sends ${who.user} in their private chat app ${kind === 'am' ? 'to say good morning' : 'to say good night'}, in ${who.char}'s own voice, under 20 words, mentioning something small and concrete about ${names} or the day. Plain text only: no narration, no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
+    return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*/g, '').replace(/^["“”']+|["“”']+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+/** คำตอบของตัวละครต่อคำถามประจำวัน  q = คำถาม (อังกฤษ)  mine = คำตอบของผู้เล่น */
+export async function answerQuestion(pets, who, set, q, mine) {
+    const prompt = [`[The pet${pets.length > 1 ? 's' : ''} they raise together]\n${pets.slice(0, 2).map(p => describePet(p, who)).join('\n\n')}`,
+        `[The question of the day]\n${who.user} and ${who.char} each answer one small question a day in a notebook they share. Today's question: ${q}\n${who.user} wrote: "${cut(mine, 400)}"`,
+        `[Task]\nWrite ${who.char}'s own answer to the same question, in ${who.char}'s voice, 1 to 3 sentences, honest and specific to their life together. ${who.char} may react briefly to what ${who.user} wrote. Plain text only: no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
+    return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*/g, '').replace(/^["“”']+|["“”']+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 500);
+}
+/** จดหมายถึงอนาคตที่ตัวละครเขียน เปิดอ่านอีก days วัน */
+export async function capsuleLetter(pets, who, set, days) {
+    const names = pets.map(p => p.name).join(' and ');
+    const prompt = [`[The pet${pets.length > 1 ? 's' : ''} they raise together]\n${pets.slice(0, 2).map(p => describePet(p, who)).join('\n\n')}`,
+        `[Task]\n${who.user} and ${who.char} are sealing letters to their future selves, to be opened together in ${days} day(s). Write ${who.char}'s letter to ${who.user}, in ${who.char}'s own voice: 3 to 6 sentences about how things are right now with ${names} and at home, one hope for the day the letter is opened, and something ${who.char} rarely says aloud. Plain text only: no asterisks, no headings.`, languageRule(set, who.user)].join('\n\n');
+    return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*/g, '').replace(/^["“”']+|["“”']+$/g, '').trim().slice(0, 1500);
+}
 /** คอมเมนต์สั้น ๆ ของตัวละครใต้โพสต์ในไทม์ไลน์ของน้อง */
 export async function feedNote(pet, who, set, post) {
     const prompt = [`[The pet]\n${describePet(pet, who)}`, `[The post]\nOn the little photo feed ${who.user} and ${who.char} keep for ${pet.name}, there is this post: "${cut(post, 300)}"`,

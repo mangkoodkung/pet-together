@@ -49,6 +49,8 @@ export const FRAMES = {
     bows: { label: 'โบว์', bg: '#E9DDF7', ink: '#4B3A78', sub: '#6B5A98', art: 'bow', c: '#C3A7EA', size: .85 }, sparkle: { label: 'ประกาย', bg: '#3A2748', ink: '#FCEFC0', sub: '#D9C6E8', art: 'spark', c: '#F8D777', size: .75 },
     clover: { label: 'โคลเวอร์', bg: '#DCEFD2', ink: '#2F5E2A', sub: '#4F7E4A', art: 'clover', c: '#8CC57A', size: .85 }, bears: { label: 'หมีน้อย', bg: '#F1DDBE', ink: '#5B3A22', sub: '#7D5A3C', art: 'bear', c: '#C99A62', size: .85 },
     fishy: { label: 'ปลาน้อย', bg: '#CDEFEF', ink: '#1F5A60', sub: '#3F7A80', art: 'fish', c: '#6FC3C8', size: .85 }, berry: { label: 'เชอร์รี', bg: '#FFF4F1', ink: '#8A2836', sub: '#A84A56', art: 'cherry', c: '#E0607F', size: .8 },
+    // กรอบจากกระปุกออม: ใช้ได้หลังออกทริปค้างคืนแล้ว
+    trip: { label: 'ทริปของเรา', jar: 'trip', bg: '#FDE9C9', ink: '#5A3A1C', sub: '#8A6A3E', art: 'sun', c: '#F2A65A', size: .8 },
     // กรอบเทศกาล: ใช้ได้เมื่อถึงช่วงนั้น หรือเคยฉลองแล้ว
     newyear: { label: 'ปีใหม่', fest: 'newyear', bg: '#20264A', ink: '#FFF3C4', sub: '#C9CDF0', art: 'burst', c: '#F2C14E' }, cny: { label: 'ตรุษจีน', fest: 'cny', bg: '#B3261E', ink: '#FFE9B0', sub: '#F5C56B', art: 'coin', c: '#F2C14E' },
     songkran: { label: 'สงกรานต์', fest: 'songkran', bg: '#DFF3FA', ink: '#1F5873', sub: '#3F7F9C', art: 'drop', c: '#6FC3E0' }, halloween: { label: 'ฮาโลวีน', fest: 'halloween', bg: '#3A2A52', ink: '#FFE2B8', sub: '#E8A45A', art: 'bat', c: '#E8833A' },

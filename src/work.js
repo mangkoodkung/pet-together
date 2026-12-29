@@ -36,7 +36,8 @@ export function shiftOf(home, now = Date.now()) {
             const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back);
             if (!p.days.includes(d.getDay())) continue;
             const from = +d + p.s * MIN; if (from > now) continue;
-            const id = dayOf(from), dr = drift(id, len), plan = from + len * MIN;
+            const id = dayOf(from); if (w.off === id) continue; // วันลา
+            const dr = drift(id, len), plan = from + len * MIN;
             list.push({ id, from, plan, until: plan + dr * MIN, drift: dr, manual: false }); break;
         }
     }

@@ -521,7 +521,7 @@ export function createUI(app) {
             const fav = favOf(pet);
             return back(`ให้${nm(pet.name)}กินอะไรดี`) + `<div class="list">${Object.entries(G.FOODS).map(([id, f]) => `<button class="row" data-feed="${id}" ${f.price > pet.coins ? 'disabled' : ''}>${ITEM[id]}<span><b>${f.label}</b><small>${id === fav ? 'ของโปรดเลย ' : ''}อิ่ม +${f.food}${f.fun ? ` สนุก +${f.fun + (id === fav ? 12 : 0)}` : ''}</small></span>${price(f.price)}</button>`).join('')}</div>`;
         }
-        if (picker === 'play') return back(`เล่นอะไรกับ${nm(pet.name)}ดี`) + `<div class="list"><button class="row star" data-do="game">${ITEM.cake}<span><b>มินิเกมรับขนม</b><small>30 วินาที วันนี้เก็บได้อีก ${gameLeft(pet)} เหรียญ</small></span>${ICON.coin.replace('<svg','<svg class="cn"')}</button>${Object.entries(G.GAMES).map(([id, g]) => `<button class="row" data-play="${id}">${ITEM[id]}<span><b>${g.label}</b><small>สนุก +${g.fun} พลัง ${g.energy}${g.xp ? ' โตไวขึ้น' : ''}</small></span></button>`).join('')}</div>`;
+        if (picker === 'play') return back(`เล่นอะไรกับ${nm(pet.name)}ดี`) + `<div class="list"><button class="row star" data-do="match">${ITEM.hide}<span><b>เกมจับคู่</b><small>เปิดการ์ดหาน้องที่เหมือนกัน 6 คู่</small></span>${ICON.coin.replace('<svg','<svg class="cn"')}</button><button class="row star" data-do="game">${ITEM.cake}<span><b>มินิเกมรับขนม</b><small>30 วินาที วันนี้เก็บได้อีก ${gameLeft(pet)} เหรียญ</small></span>${ICON.coin.replace('<svg','<svg class="cn"')}</button>${Object.entries(G.GAMES).map(([id, g]) => `<button class="row" data-play="${id}">${ITEM[id]}<span><b>${g.label}</b><small>สนุก +${g.fun} พลัง ${g.energy}${g.xp ? ' โตไวขึ้น' : ''}</small></span></button>`).join('')}</div>`;
         const ev = E.eventView(pet, who);
         const banner = pet.sick ? `<div class="ev sick"><p>${esc(G.space(`${pet.name}ตัวรุม ๆ ไม่ค่อยสบาย`))}${pet.sick.care ? ` เฝ้าไข้แล้ว ${pet.sick.care}/3 ครั้ง` : ''}</p><div class="two"><button class="btn berry" data-nurse="medicine">ให้ยา ${E.MEDICINE} เหรียญ</button><button class="btn plain" data-nurse="nurse">เฝ้าไข้</button></div></div>`
             : home.urgent() ? home.banners(who) : ev ? `<div class="ev"><p>${esc(ev.text)}</p><div class="two"><button class="btn berry" data-ev="a">${esc(ev.a)}</button><button class="btn plain" data-ev="b">${esc(ev.b)}</button></div></div>` : '';
@@ -868,6 +868,7 @@ export function createUI(app) {
         reroll,
         swap() { app.nextPartner(); render(); },
         phone() { tab = 'home'; picker = guide = ''; home.go('phone'); render(); },
+        match() { const pet = app.pet(), no = pet.asleep ? `${pet.name}หลับอยู่ ปลุกก่อนนะ` : pet.sick ? `${pet.name}ไม่ค่อยสบาย ให้พักก่อนนะ` : ''; if (no) { flash(no); return; } tab = 'home'; picker = guide = ''; home.go('match'); render(); },
         care() {
             if (home.away()) { flash(`${app.who().nick}ไปทำงานอยู่`); return; }
             if (!inChat()) { tell('', { kind: 'care', now: true }); refresh(); return; }

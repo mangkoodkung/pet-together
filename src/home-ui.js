@@ -13,10 +13,13 @@ const T = await import(`./together.js${V}`);
 const S = await import(`./season.js${V}`);
 const SA = await import(`./season-art.js${V}`);
 const BK = await import(`./book.js${V}`);
-const { petSVG, wearIcon, WEAR, favOf } = await import(`./pet-art.js${V}`);
+const { petSVG, wearIcon, WEAR, favOf, PACKS, habitatOf } = await import(`./pet-art.js${V}`);
 const X = await import(`./extras.js${V}`);
 const W = await import(`./work.js${V}`);
 const ST = await import(`./story.js${V}`);
+const C2 = await import(`./couple.js${V}`);
+const GD = await import(`./garden.js${V}`);
+const { DAILY } = await import(`./minigame.js${V}`);
 const { ICON, HEART, STAR } = await import(`./icons.js${V}`);
 
 const PAPER = ['#FFF0A8', '#FFD3DC', '#CFF0DC', '#D5E5FF'];
@@ -26,6 +29,7 @@ const thDate = (t, o = { day: 'numeric', month: 'short', year: '2-digit' }) => n
 /** u = เครื่องมือจากหน้าต่างหลัก */
 export function createHome(u) {
     let cookSel = []; // วัตถุดิบที่เลือกไว้ในครัวของน้อง
+    let greeting = false, capWipe = '', mg = null; const capDraft = { days: 30 };
     let toEnd = false, lastSync = 0, wipe = false, smsAgain = false, smsMark = '', smsTimer = 0, selMsg = '', tray = false;
     const autoSms = () => app.settings.phoneAuto !== false; // ส่งข้อความแล้วให้โมเดลตอบเลย
     const viaChat = () => app.settings.phoneWhere === 'chat'; // เล่นมือถือในแชทหลัก: ข้อความเข้าแชท ตัวละครเขียนต่อเป็นบท // มือถือ: เลื่อนไปข้อความล่าสุด และเวลาที่ตรวจข้อความครั้งก่อน
@@ -73,7 +77,7 @@ export function createHome(u) {
         const left = S.countdown(), d = new Date(), wy = +defKey('year');
         const seenDays = app.settings.days_seen || [], lim = limited().filter(x => !seenDays.includes(x.key)).map(x => `<div class="ev frm"><p>กรอบรูป${esc(x.label)} ใช้ได้ถึง ${thDate(x.until, { day: 'numeric', month: 'short' })}</p><div class="two"><button class="btn berry" data-h="frame-go" data-v="${x.id}">ไปถ่ายรูป</button><button class="btn plain" data-h="frame-skip" data-v="${esc(x.key)}">ไว้ก่อน</button></div></div>`).join('');
         return `${sit ? `<div class="ev"><p>${esc(G.space(`ฝาก${who.nick}ดูแล${H.andTh(app.pets().map(p => p.name))}อยู่ ${Math.max(1, Math.round((Date.now() - sit.t) / 3600e3))} ชั่วโมงแล้ว`))}</p><div class="two"><button class="btn berry" data-h="sit-end">กลับมาแล้ว</button><button class="btn plain" data-h="go" data-v="cam">ดูกล้องที่บ้าน</button></div></div>` : ''}${banners(who, true)}${lim}${left > 0 ? '<div class="ev"><p>คืนนี้นับถอยหลังเข้าปีใหม่ด้วยกันนะ เปิดหน้าต่างนี้ไว้ตอนเที่ยงคืน</p></div>' : ''}${cel.map(celHTML).join('')}
-            ${W.backView(h, app.pets()) ? banners(who) : ''}${h.date ? `<div class="ev"><p>กำลังอยู่ที่${H.PLACES[h.date.place]?.label || ''}</p><button class="btn berry" data-h="go" data-v="date">ไปต่อ</button></div>` : ''}
+            ${W.backView(h, app.pets()) ? banners(who) : ''}${C2.offToday(h) ? `<div class="ev"><p>${esc(G.space(`วันนี้${who.nick}ลางาน อยู่บ้านด้วยกันทั้งวัน`))}</p><div class="chips">${Object.entries(C2.OFF_ACTS).map(([k, a]) => `<button data-h="off-act" data-v="${k}" ${C2.offDone(h).includes(k) ? 'disabled aria-pressed="true"' : ''}>${a.label}</button>`).join('')}</div></div>` : ''}${C2.dueCount(h) ? `<div class="ev"><p>จดหมายถึงอนาคตถึงวันเปิดแล้ว ${C2.dueCount(h)} ฉบับ</p><button class="btn berry" data-h="go" data-v="capsule">ไปเปิดอ่าน</button></div>` : ''}${h.date ? `<div class="ev"><p>กำลังอยู่ที่${H.PLACES[h.date.place]?.label || ''}</p><button class="btn berry" data-h="go" data-v="date">ไปต่อ</button></div>` : ''}
             <div class="fridge"><i class="hd"></i><div class="door">
                 ${h.mail ? `<button class="slip fold" data-h="mail" style="--pp:#fffaf0;--r:-2deg" ${busy ? 'disabled' : ''}><i class="mg"></i><span>${busy ? thinking : `<b>ถึง${nm(who.user)}</b>${nm(who.nick)}แปะโน้ตไว้ แตะเพื่อเปิดอ่าน`}</span></button>` : ''}
                 ${notes.slice(0, h.mail ? 1 : 2).map(n => paper(n)).join('')}
@@ -92,12 +96,16 @@ export function createHome(u) {
                 ${tile('book', bookIcon(h.book?.cover), 'สมุดความทรงจำ', 'เรื่องของเราเรียงเป็นเล่ม')}
                 ${tile('friends', friendsIcon(), 'เพื่อนและครอบครัว', h.nest ? (T.born(h) ? 'ลูกเกิดแล้ว' : 'กำลังรอลูกน้อย') : T.guestOf(h) ? `${T.FRIENDS[T.guestOf(h).k].name}มาเที่ยว` : 'ชวนเพื่อนมาเล่น ทำรัง')}
                 ${tile('phone', phoneIcon(), `มือถือ`, W.unread(h) ? `${W.unread(h)} ข้อความใหม่จาก${nm(who.nick)}` : aw ? `${nm(who.nick)}ไปทำงานอยู่` : `แชทกับ${nm(who.nick)}`)}
+                ${tile('us', usIcon(), 'ของเราสองคน', C2.qaToday(h) ? 'คำถามวันนี้ตอบแล้ว' : 'คำถามวันนี้ จดหมายถึงอนาคต กระปุกออม')}
+                ${tile('garden', gardenIcon(), 'สวนหลังบ้าน', GD.thirsty(h).length ? `รอรดน้ำ ${GD.thirsty(h).length} แปลง` : GD.gardenOf(h).plots.some(GD.ready) ? 'มีของให้เก็บ' : 'ปลูกวัตถุดิบไว้ทำอาหาร')}
                 ${tile('feed', feedIcon(), `ไทม์ไลน์ของ${nm(pet.name)}`, 'รูป วันสำคัญ และเรื่องเด่นของน้อง')}
                 ${tile('petbook', A.dateSVG('groom'), `สมุดของ${nm(pet.name)}`, 'หมอ ส่วนสูง รอยเท้า ท่าที่ทำเป็น')}
                 ${tile('goals', A.dateSVG('camp'), 'อยากทำด้วยกัน', `ทำแล้ว ${gd} จาก ${Object.keys(C.GOALS).length} ข้อ`)}
                 ${tile('journal', leafIcon(), `ไดอารี่ของ${nm(who.nick)}`, h.journal?.length ? `เขียนไว้ ${h.journal.length} หน้า` : 'ให้เขียนถึงวันนี้')}
                 ${tile('recap', recapIcon(wy, h.book?.cover), 'สรุปของเรา', d.getMonth() === 11 && d.getDate() >= 20 ? `ปี ${wy + 543} ใกล้จบแล้ว` : wy < d.getFullYear() ? `ปี ${wy + 543} จบแล้ว มาดูกัน` : 'รายปีและรายเดือน')}</div>`;
     }
+    const usIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#FBE4D8"/><g transform="rotate(-6 100 40)"><rect x="54" y="14" width="92" height="62" rx="5" fill="#FFFDF6"/><path d="M54 18l46 30l46-30" fill="none" stroke="#E6CDBF" stroke-width="3"/><path d="M100 60c-7-5.500-11-9.500-11-14a6 6 0 0 1 11-3.500a6 6 0 0 1 11 3.500c0 4.500-4 8.500-11 14Z" fill="#E0607F"/></g></svg>`;
+    const gardenIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#D6EEF8"/><rect y="46" width="200" height="28" fill="#B98B5E"/><rect y="44" width="200" height="6" fill="#8CC57A"/>${[40, 82, 124, 166].map((x, i) => `<path d="M${x} 46v-${10 + i % 2 * 6}" stroke="#4F9A52" stroke-width="3" stroke-linecap="round"/><ellipse cx="${x - 6}" cy="${34 - i % 2 * 6}" rx="6" ry="3.500" fill="#6CCB8A" transform="rotate(-25 ${x - 6} ${34 - i % 2 * 6})"/><ellipse cx="${x + 6}" cy="${32 - i % 2 * 6}" rx="6" ry="3.500" fill="#6CCB8A" transform="rotate(25 ${x + 6} ${32 - i % 2 * 6})"/>`).join('')}</svg>`;
     const feedIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#F7E3EA"/><g transform="rotate(4 100 40)"><rect x="62" y="4" width="76" height="84" rx="7" fill="#FFFDF6"/><circle cx="75" cy="16" r="6" fill="#F2A65A"/><rect x="85" y="12" width="34" height="7" rx="3.500" fill="#E6DFD2"/><rect x="69" y="27" width="62" height="34" rx="4" fill="#BEE0F7"/><path d="M76 71c-3-2.500-5-4.300-5-6.600a2.900 2.900 0 0 1 5-1.900a2.900 2.900 0 0 1 5 1.900c0 2.300-2 4.100-5 6.600Z" fill="#E0607F"/></g></svg>`;
     const phoneIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#DCE9F2"/><g transform="rotate(-8 100 40)"><rect x="70" y="-6" width="62" height="100" rx="10" fill="#3A3340"/><rect x="75" y="2" width="52" height="86" rx="5" fill="#FFFDF6"/><rect x="80" y="10" width="30" height="11" rx="5.500" fill="#E6DFD2"/><rect x="92" y="26" width="30" height="11" rx="5.500" fill="#8FC6A4"/><rect x="80" y="42" width="24" height="11" rx="5.500" fill="#E6DFD2"/><rect x="98" y="58" width="24" height="11" rx="5.500" fill="#8FC6A4"/></g></svg>`;
     const small = (f, x, y, w) => petSVG({ species: f.species, color: f.color, stage: 2, wear: f.wear, mood: 'happy' }).replace('<svg class="pet-svg"', `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.07}"`);
@@ -165,8 +173,9 @@ export function createHome(u) {
             <section><h4>คำขอวันนี้</h4><div class="row trk ${wish.done ? 'done' : ''}"><b>${esc(pet.name)}${esc(wish.th.replace('{c}', who.nick))}</b><small>${wish.done ? 'ทำให้แล้ว' : `ทำให้ได้ ${X.WISH_COINS} เหรียญ`}</small></div><p class="muted">วันละหนึ่งอย่าง ทำตามคำขอมาแล้ว ${Number(pet.wishN) || 0} ครั้ง</p></section>
             ${pals.length ? `<section><h4>เพื่อนในบ้าน</h4><div class="list">${pals.sort((a, b) => b.n - a.n).map(v => `<div class="row trk ${v.n >= 3 ? 'done' : ''}"><b>${esc(v.name)}</b><small>${v.n >= 3 ? `เพื่อนซี้ เล่นด้วยกัน ${v.n} ครั้ง` : `เริ่มสนิท ${v.n}/3`}</small></div>`).join('')}</div></section>` : ''}
             <section><h4>ครัวของน้อง</h4><p class="muted">เลือกวัตถุดิบสองอย่าง ได้ขนมหนึ่งสูตร ทำแล้ว ${made.length} จาก ${all} สูตร</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${v[0]}</button>`).join('')}</div>
-                <div class="two" style="margin-top:8px"><button class="btn berry" data-h="cook-go" data-v="user" ${cookSel.length === 2 ? '' : 'disabled'}>ทำเอง ${X.COOK_PRICE} เหรียญ</button><button class="btn" data-h="cook-go" data-v="char" ${cookSel.length === 2 ? '' : 'disabled'}>ให้${nick}ทำ</button></div>
+                <div class="two" style="margin-top:8px"><button class="btn berry" data-h="cook-go" data-v="user" ${cookSel.length === 2 ? '' : 'disabled'}>ทำเอง ${cookSel.length === 2 ? GD.useBag(home(), cookSel[0], cookSel[1], X.COOK_PRICE).price : X.COOK_PRICE} เหรียญ</button><button class="btn" data-h="cook-go" data-v="char" ${cookSel.length === 2 ? '' : 'disabled'}>ให้${nick}ทำ</button></div>
                 ${made.length ? `<p class="muted" style="margin-top:8px">สูตรที่ทำเป็น: ${made.map(k => esc(X.RECIPES[k])).join(' ')}</p>` : ''}</section>
+            <section><h4>บัตรประจำตัว</h4><button class="btn plain wide" data-h="go" data-v="idcard">ทำบัตรประจำตัวของ${nm(pet.name)}เป็นรูป</button></section>
             <section><h4>ตราความสำเร็จ ${bd.filter(b => b.on).length}/${bd.length}</h4><div class="badges">${bd.map(b => `<div class="${b.on ? 'on' : ''}">${ribbonIcon(b.on ? 'gold' : 'silver')}<small>${b.label}</small></div>`).join('')}</div></section>`;
     }
     /** มือถือ: แชทกับตัวละครตอนเขาไปทำงาน */
@@ -193,7 +202,7 @@ export function createHome(u) {
     }
     function phonePage(pet, who) {
         const b = phoneBits(pet, who);
-        return `<div class="phone"><div class="phead"><button class="iconbtn" data-h="go" data-v="" aria-label="ย้อนกลับ">${ICON.back}</button><i class="av big">${b.face}</i><div class="pn"><b>${b.nick}</b><small class="pstat" aria-live="polite">${b.stat}</small></div><button class="iconbtn" data-h="go" data-v="work" title="ตั้งค่ามือถือ" aria-label="ตั้งค่ามือถือและเวลางาน">${ICON.gear}</button></div>
+        return `<div class="phone" style="${lookCss()}"><div class="phead"><button class="iconbtn" data-h="go" data-v="" aria-label="ย้อนกลับ">${ICON.back}</button><i class="av big">${b.face}</i><div class="pn"><b>${b.nick}</b><small class="pstat" aria-live="polite">${b.stat}</small></div><button class="iconbtn" data-h="go" data-v="work" title="ตั้งค่ามือถือ" aria-label="ตั้งค่ามือถือและเวลางาน">${ICON.gear}</button></div>
             <div class="sms" role="log" aria-label="ข้อความ">${b.list}</div><div class="ptools">${b.tools}</div>
             <div class="smsin"><button class="iconbtn" data-h="sms-tray" title="ส่งรูปหรือสติกเกอร์ของ${nm(pet.name)}" aria-label="ส่งรูปหรือสติกเกอร์">${ICON.look}</button><input class="field" type="text" data-hin="sms" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="ข้อความ" aria-label="พิมพ์ข้อความถึง${b.nick}" value="${esc(txt.sms || '')}"><button class="iconbtn go" data-h="sms-send" aria-label="ส่ง">${ICON.send}</button></div>
             <div class="smsmode" role="group" aria-label="ตอบที่ไหน"><button data-h="sms-where" data-v="phone" aria-pressed="${!b.chat}">แชทแยกในมือถือ</button><button data-h="sms-where" data-v="chat" aria-pressed="${b.chat}">เล่นในแชทหลัก</button></div><p class="smsnote">${b.note}</p></div>`;
@@ -221,6 +230,13 @@ export function createHome(u) {
             <button class="btn berry wide" data-h="cam-ask" ${busy ? 'disabled' : ''}>ทักไปถาม${nick}ว่าที่บ้านเป็นไงบ้าง (1 คำขอ)</button><button class="btn plain wide" data-h="go" data-v="phone" style="margin-top:8px">เปิดแชทกับ${nick}</button>`;
     }
     /** ไทม์ไลน์ของน้อง: โพสต์จากรูปในอัลบั้ม วันที่โตขึ้น ท่าที่ทำเป็น และเดตที่ไปด้วยกัน */
+    /** ภาพประกอบสตอรี่จากที่ทำงาน วาดเองแบบง่าย */
+    const storyArt = (k) => { const A0 = { coffee: ['#F3E3CF', '<ellipse cx="100" cy="92" rx="46" ry="9" fill="#D9BFA0"/><path d="M70 46h60l-6 40a8 8 0 0 1-8 7H84a8 8 0 0 1-8-7Z" fill="#fff"/><path d="M130 54h10a10 10 0 0 1 0 20h-13" fill="none" stroke="#fff" stroke-width="6"/><ellipse cx="100" cy="48" rx="29" ry="6" fill="#7A4B2A"/><path d="M90 30q-6-8 0-16M106 30q-6-8 0-16" fill="none" stroke="#C9B29A" stroke-width="3" stroke-linecap="round"/>'],
+        desk: ['#E4ECF4', '<rect x="20" y="86" width="160" height="10" rx="3" fill="#B98B5E"/><rect x="58" y="34" width="84" height="46" rx="5" fill="#3A4660"/><rect x="64" y="40" width="72" height="34" rx="2" fill="#9CC9F2"/><rect x="92" y="80" width="16" height="7" fill="#3A4660"/><rect x="150" y="62" width="20" height="24" rx="2" fill="#FFFDF6"/><circle cx="160" cy="72" r="6" fill="#F2A65A"/><rect x="26" y="70" width="22" height="16" rx="2" fill="#F8D777"/>'],
+        rain: ['#B9C8DA', '<rect x="30" y="16" width="140" height="88" rx="4" fill="#DDE7F1"/><path d="M100 16v88M30 60h140" stroke="#8FA3BA" stroke-width="4"/>' + Array.from({ length: 16 }, (_, i) => `<path d="M${42 + i * 8} ${24 + (i * 23) % 60}l-3 10" stroke="#7FA6CC" stroke-width="2.500" stroke-linecap="round"/>`).join('')],
+        lunch: ['#F8E6C8', '<ellipse cx="100" cy="64" rx="62" ry="34" fill="#fff"/><ellipse cx="100" cy="62" rx="48" ry="25" fill="#F3EFE6"/><ellipse cx="84" cy="58" rx="20" ry="13" fill="#FFFDF6"/><circle cx="118" cy="54" r="11" fill="#F2A65A"/><ellipse cx="112" cy="72" rx="15" ry="7" fill="#6CCB8A"/><circle cx="92" cy="72" r="6" fill="#E0607F"/>'],
+        sunset: ['#F6C89A', '<rect width="200" height="120" fill="#F6C89A"/><circle cx="100" cy="74" r="26" fill="#F8E7A8"/><rect y="74" width="200" height="46" fill="#C9836B"/><path d="M0 84q50-8 100 0t100 0v36H0Z" fill="#7B5A6B"/><rect x="14" y="40" width="22" height="80" fill="#5A4660"/><rect x="42" y="56" width="18" height="64" fill="#6B5470"/><rect x="150" y="48" width="24" height="72" fill="#5A4660"/>'] }[k] || ['#EEE', ''];
+        return `<svg class="sart" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="120" fill="${A0[0]}"/>${A0[1]}</svg>`; };
     const hashN = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     function feedPosts() {
         const h = home(), pets = app.pets(), first = pets[0], out = [];
@@ -228,28 +244,108 @@ export function createHome(u) {
         for (const d of h.dates) out.push({ id: `t:${d.id}`, t: d.t, pet: first, text: `วันนี้ได้ไป${H.PLACES[d.place]?.label || 'เที่ยว'}ด้วยกัน` });
         for (const p of pets) {
             for (const d of p.diary) { if (d.kind === 'grow') out.push({ id: `d:${d.id}`, t: d.t, pet: p, text: d.text }); else if (/ทำท่า.+เป็นแล้ว/.test(d.text)) out.push({ id: `d:${d.id}`, t: d.t, pet: p, text: `วันนี้${d.text.match(/ทำท่า.+เป็นแล้ว/)[0]}` }); else if (d.kind === 'event' && d.text.includes('เพื่อนซี้')) out.push({ id: `d:${d.id}`, t: d.t, pet: p, text: d.text }); } }
+        for (const st of Array.isArray(h.stories) ? h.stories : []) out.push({ id: `s:${st.id}`, t: st.t, by: 'c', text: st.text, art: st.art });
         return out.filter(x => x.t > 0).sort((a, b) => b.t - a.t).slice(0, 30);
     }
     function feedPage(who) {
         const h = home(), f = h.feed && typeof h.feed === 'object' ? h.feed : {}, likes = f.likes || {}, notes = f.notes || {}, nick = nm(who.nick), posts = feedPosts();
-        const card = (p) => { const mine = !!likes[p.id], his = hashN(p.id) % 4 !== 0, n = notes[p.id];
+        const face = who.avatar ? `<img src="${esc(who.avatar)}" alt="">` : `<span>${esc(who.nick[0] || '?')}</span>`;
+        const card = (p) => { const mine = !!likes[p.id], his = p.by !== 'c' && hashN(p.id) % 4 !== 0, n = notes[p.id];
+            if (p.by === 'c') return `<article class="post story"><header><i class="av big">${face}</i><div><b>${nick}</b><small>${thDate(p.t, { day: 'numeric', month: 'short' })} ${W.hm(p.t)} จากที่ทำงาน</small></div></header>${storyArt(p.art)}<p>${esc(G.space(p.text))}</p><footer><button class="lk ${mine ? 'on' : ''}" data-h="feed-like" data-v="${esc(p.id)}" aria-pressed="${mine}">${HEART}<span>${mine ? 1 : 0}</span></button><button class="lk" data-h="story-reply" data-v="${esc(p.id)}">ตอบกลับในแชท</button></footer></article>`;
             return `<article class="post"><header><i class="av big">${u.petArt(p.pet, { mood: 'happy' })}</i><div><b>${nm(p.pet.name)}</b><small>${thDate(p.t, { day: 'numeric', month: 'short', year: '2-digit' })}</small></div></header>${p.url ? `<img src="${esc(p.url)}" alt="" loading="lazy">` : ''}<p>${esc(G.space(p.text))}</p>
                 <footer><button class="lk ${mine ? 'on' : ''}" data-h="feed-like" data-v="${esc(p.id)}" aria-pressed="${mine}">${HEART}<span>${(mine ? 1 : 0) + (his ? 1 : 0)}</span></button><small>${[mine ? 'คุณ' : '', his ? nick : ''].filter(Boolean).join('กับ') || 'ยังไม่มีใครกดใจ'}${mine || his ? 'กดใจ' : ''}</small></footer>
                 ${n ? `<p class="cm"><b>${nick}</b> ${esc(n.text)}</p>` : `<button class="btn plain wide" data-h="feed-note" data-v="${esc(p.id)}" ${busy ? 'disabled' : ''}>${busy === `fn:${p.id}` ? thinking : `ให้${nick}คอมเมนต์ (1 คำขอ)`}</button>`}</article>`; };
         return `${back('ไทม์ไลน์ของน้อง')}${err ? `<p class="line bad">${esc(err)}</p>` : ''}${posts.length ? posts.map(card).join('') : '<p class="muted">ยังไม่มีโพสต์ ถ่ายรูป ออกเดต หรือสอนท่าใหม่ แล้วจะขึ้นที่นี่</p>'}`;
+    }
+    // ---------- หน้าตาแชท ----------
+    const LOOK_BG = { plain: { label: 'ตามธีม', css: 'var(--panel-2)' }, cream: { label: 'ครีม', css: '#F6EAD8' }, dots: { label: 'ชมพูจุด', css: 'radial-gradient(circle, #fff 2.5px, transparent 3px) 0 0 / 18px 18px, #F9D5DF' }, check: { label: 'ตารางมินต์', css: 'repeating-linear-gradient(90deg, #BFE3D3 0 11px, transparent 11px 22px), repeating-linear-gradient(0deg, #BFE3D380 0 11px, transparent 11px 22px), #EAF7F1' }, sky: { label: 'ฟ้า', css: 'linear-gradient(#CFE6FA, #EAF4FD)' }, night: { label: 'กลางคืน', css: 'radial-gradient(circle, #F8E7A8 1.2px, transparent 1.6px) 0 0 / 34px 34px, #252B55' } };
+    const LOOK_ME = { theme: { label: 'ตามธีม', bg: 'var(--pri)', ink: 'var(--on-pri)' }, rose: { label: 'ชมพู', bg: '#E0607F', ink: '#fff' }, sky: { label: 'ฟ้า', bg: '#4F8FE0', ink: '#fff' }, mint: { label: 'มินต์', bg: '#3FA37C', ink: '#fff' }, lilac: { label: 'ม่วง', bg: '#8C6FD6', ink: '#fff' }, lemon: { label: 'เหลือง', bg: '#F5D563', ink: '#4A3A0C' }, ink: { label: 'ดำ', bg: '#3A343C', ink: '#fff' } };
+    const look = () => { const l = app.settings.phoneLook && typeof app.settings.phoneLook === 'object' ? app.settings.phoneLook : {}; return { bg: Object.hasOwn(LOOK_BG, l.bg) ? l.bg : 'plain', me: Object.hasOwn(LOOK_ME, l.me) ? l.me : 'theme' }; };
+    const lookCss = () => { const l = look(); return `--sms-bg:${LOOK_BG[l.bg].css};--sms-me:${LOOK_ME[l.me].bg};--sms-me-ink:${LOOK_ME[l.me].ink};${l.bg === 'night' ? '--sms-sub:#D8DBF0;' : ''}`; };
+    // ---------- ของเราสองคน: คำถามประจำวัน จดหมายถึงอนาคต กระปุกออม ----------
+    function usPage(who) {
+        const h = home(), q = C2.qaToday(h), j = C2.jarOf(h), caps = C2.capsules(h), row = (v, b, sm) => `<button class="row" data-h="go" data-v="${v}"><span><b>${b}</b><small>${sm}</small></span></button>`;
+        return `${back('ของเราสองคน')}<div class="list">${row('qa', 'คำถามวันนี้', q ? (q.them ? 'ตอบครบทั้งสองคนแล้ว' : 'เราตอบแล้ว รอคำตอบของอีกคน') : 'ยังไม่ได้ตอบ')}${row('capsule', 'จดหมายถึงอนาคต', C2.dueCount(h) ? `ถึงวันเปิดแล้ว ${C2.dueCount(h)} ฉบับ` : caps.filter(c => !c.opened).length ? `ปิดผนึกไว้ ${caps.filter(c => !c.opened).length} ฉบับ` : 'เขียนแล้วปิดผนึกไว้เปิดวันข้างหน้า')}${row('jar', 'กระปุกออมของบ้าน', `${j.saved} จาก ${C2.GOALS[j.goal].cost} เหรียญ เป้า: ${C2.GOALS[j.goal].label}`)}</div>`;
+    }
+    function qaPage(pet, who) {
+        const h = home(), nick = nm(who.nick), q = C2.questionOf(Date.now(), pet.name), cur = C2.qaToday(h), old = (h.qa || []).filter(x => x !== cur).slice(-30).reverse();
+        const card = (x) => `<div class="qa"><p class="qq">${esc(x.q)}</p><p><b>คุณ</b> ${esc(x.me)}</p>${x.them ? `<p><b>${nick}</b> ${esc(x.them)}</p>` : ''}<small>${thDate(x.t, { day: 'numeric', month: 'short', year: '2-digit' })}</small></div>`;
+        return `${back('คำถามวันนี้', 'us')}<div class="qa now"><p class="qq">${esc(q.th)}</p><textarea class="field" data-hin="qa" maxlength="400" rows="3" placeholder="คำตอบของเรา" aria-label="คำตอบของเรา">${esc(txt.qa ?? cur?.me ?? '')}</textarea>
+            <div class="two" style="margin-top:8px"><button class="btn berry" data-h="qa-save">${cur ? 'แก้คำตอบ' : `ตอบ ได้ ${C2.QA_COINS} เหรียญ`}</button>${cur ? `<button class="btn" data-h="qa-ask" ${busy ? 'disabled' : ''}>${busy === 'qa' ? thinking : cur.them ? `ให้${nick}ตอบใหม่ (1 คำขอ)` : `ให้${nick}ตอบ (1 คำขอ)`}</button>` : ''}</div>
+            ${cur?.them ? `<p style="margin-top:9px"><b>${nick}</b> ${esc(cur.them)}</p>` : ''}</div>${err ? `<p class="line bad">${esc(err)}</p>` : ''}
+            ${old.length ? `<h4 style="margin:14px 0 6px">สมุดคำตอบ</h4>${old.map(card).join('')}` : '<p class="muted" style="margin-top:10px">คำถามเปลี่ยนทุกวัน คำตอบเก่าเก็บไว้ให้ย้อนอ่านที่นี่</p>'}`;
+    }
+    function capsulePage(who) {
+        const h = home(), nick = nm(who.nick), list = [...C2.capsules(h)].sort((a, b) => a.open - b.open), full = list.length >= C2.MAX_CAPSULES;
+        const item = (c) => { const due = C2.capsuleDue(c), by = c.by === 'c' ? nick : 'คุณ';
+            return c.opened ? `<div class="leaf cap"><p>${esc(c.text)}</p><small>${by} เขียนเมื่อ ${thDate(c.t)} เปิดอ่านเมื่อ ${thDate(c.opened)}</small><button class="iconbtn" data-h="cap-drop" data-v="${esc(c.id)}" title="${capWipe === c.id ? 'กดอีกครั้งเพื่อลบ' : 'ลบ'}" aria-label="ลบจดหมายนี้">${capWipe === c.id ? ICON.yes : ICON.close}</button></div>`
+                : `<div class="ev cap ${due ? '' : 'soon'}"><p>จดหมายของ${by} ${due ? 'ถึงวันเปิดแล้ว' : `เปิดได้วันที่ ${thDate(c.open)} อีก ${C2.daysLeft(c)} วัน`}</p><div class="two">${due ? `<button class="btn berry" data-h="cap-open" data-v="${esc(c.id)}">เปิดอ่าน</button>` : ''}<button class="btn plain" data-h="cap-drop" data-v="${esc(c.id)}">${capWipe === c.id ? 'กดอีกครั้งเพื่อทิ้ง' : 'ทิ้งจดหมาย'}</button></div></div>`; };
+        return `${back('จดหมายถึงอนาคต', 'us')}${full ? '<p class="muted">เก็บได้ 30 ฉบับ ลบฉบับที่เปิดแล้วก่อนจึงจะเขียนเพิ่มได้</p>' : `<div class="pad" style="--pp:#FFF6E0"><textarea data-hin="capsule" maxlength="1500" aria-label="เขียนจดหมาย" placeholder="เขียนถึงเราในวันข้างหน้า ปิดผนึกแล้วจะอ่านไม่ได้จนถึงวันเปิด">${esc(txt.capsule || '')}</textarea></div>
+            <div class="chips" role="group" aria-label="เปิดอ่านอีกกี่วัน" style="margin:9px 0">${[7, 30, 100, 365].map(n => `<button data-h="cap-days" data-v="${n}" aria-pressed="${capDraft.days === n}">${n === 365 ? '1 ปี' : `${n} วัน`}</button>`).join('')}</div>
+            <div class="two"><button class="btn berry" data-h="cap-seal">ปิดผนึกจดหมายของเรา</button><button class="btn" data-h="cap-ask" ${busy ? 'disabled' : ''}>${busy === 'cap' ? thinking : `ให้${nick}เขียนด้วย (1 คำขอ)`}</button></div>`}
+            ${err ? `<p class="line bad">${esc(err)}</p>` : ''}${list.filter(c => !c.opened).map(item).join('')}${list.filter(c => c.opened).reverse().map(item).join('')}`;
+    }
+    function jarPage(pet, who) {
+        const h = home(), j = C2.jarOf(h), g = C2.GOALS[j.goal], nick = nm(who.nick), pct = Math.min(100, Math.round(j.saved / g.cost * 100));
+        return `${back('กระปุกออมของบ้าน', 'us')}<div class="jar"><div class="jarbar" role="meter" aria-valuemin="0" aria-valuemax="${g.cost}" aria-valuenow="${j.saved}" aria-label="ออมได้"><i style="width:${pct}%"></i></div><p><b>${j.saved}</b> จาก ${g.cost} เหรียญ</p></div>
+            <div class="list">${Object.entries(C2.GOALS).map(([k, x]) => `<button class="row ${j.goal === k ? 'star' : ''}" data-h="jar-goal" data-v="${k}" aria-pressed="${j.goal === k}"><span><b>${x.label}</b><small>${x.cost} เหรียญ${j.done.includes(k) ? ` ทำไปแล้ว ${j.done.filter(d => d === k).length} ครั้ง` : ''}${x.frame ? ' ได้กรอบรูปทริปของเรา' : ''}</small></span></button>`).join('')}</div>
+            ${C2.jarReady(h) ? `<button class="btn berry wide" data-h="jar-spend" style="margin-top:10px">ครบแล้ว ${g.label}</button>` : `<p class="muted" style="margin:10px 0 6px">หยอดจากเหรียญของ${nm(pet.name)} มี ${pet.coins} เหรียญ</p><div class="two">${[10, 50].map(n => `<button class="btn plain" data-h="jar-in" data-v="${n}" ${pet.coins < n ? 'disabled' : ''}>หยอด ${n}</button>`).join('')}<button class="btn plain" data-h="jar-in" data-v="${Math.min(pet.coins, g.cost - j.saved)}" ${pet.coins > 0 ? '' : 'disabled'}>หยอดเท่าที่ขาด</button></div>`}
+            <label class="switch wide" style="margin-top:12px"><span>ค่าแรงของ${nick}เข้ากระปุก<small>เปิดไว้ ค่าแรงตอนกลับจากทำงานจะหยอดกระปุกแทนเข้ากระเป๋า</small></span><input type="checkbox" data-hset="jar-auto" ${j.auto ? 'checked' : ''}></label>`;
+    }
+    // ---------- สวนหลังบ้าน ----------
+    const plotSVG = (p) => { const st = GD.stageOf(p), c = p ? GD.CROPS[p.k].c : '', leaf = (x, y, r, a) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .5}" fill="#6CCB8A" transform="rotate(${a} ${x} ${y})"/>`;
+        return `<svg viewBox="0 0 80 64" aria-hidden="true"><ellipse cx="40" cy="52" rx="32" ry="9" fill="#8A6142"/><ellipse cx="40" cy="50" rx="28" ry="6.500" fill="#A77A55"/>${st < 0 ? '' : st === 0 ? '<circle cx="40" cy="48" r="2.500" fill="#5E4330"/>' : `<path d="M40 50V${50 - st * 9}" stroke="#4F9A52" stroke-width="3" stroke-linecap="round"/>${leaf(33, 46 - st * 5, 5 + st * 1.5, -28)}${leaf(47, 44 - st * 5, 5 + st * 1.5, 28)}${st >= 2 ? leaf(34, 50 - st * 8, 4 + st, -40) + leaf(46, 49 - st * 8, 4 + st, 40) : ''}${st === 3 ? (p.k === 'rice' ? `<path d="M40 22q9 1 10 10M40 22q-9 1-10 10" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` : `<circle cx="31" cy="30" r="5.500" fill="${c}"/><circle cx="49" cy="29" r="5.500" fill="${c}"/><circle cx="40" cy="20" r="5.500" fill="${c}"/>`) : ''}`}</svg>`; };
+    function gardenPage(pet) {
+        const h = home(), g = GD.gardenOf(h), dry = GD.thirsty(h);
+        const plot = (p, i) => `<div class="plot">${plotSVG(p)}${!p ? `<div class="chips">${Object.entries(GD.CROPS).map(([k, c]) => `<button data-h="gd-plant" data-v="${i}:${k}" ${pet.coins < GD.SEED ? 'disabled' : ''}>${c.label}</button>`).join('')}</div>` : GD.ready(p) ? `<button class="btn berry" data-h="gd-pick" data-v="${i}">เก็บ${GD.CROPS[p.k].label}</button>` : `<small>${GD.CROPS[p.k].label} รดน้ำแล้ว ${p.n} จาก ${GD.CROPS[p.k].need} วัน${dry.includes(i) ? '' : ' วันนี้รดแล้ว'}</small>`}</div>`;
+        return `${back('สวนหลังบ้าน')}<p class="muted">เมล็ดละ ${GD.SEED} เหรียญ รดน้ำวันละครั้ง ผักโตใน 2 วัน ผลไม้กับข้าว 3 วัน เก็บแล้วได้ ${GD.YIELD} ชิ้น ใช้ลดราคาตอนทำขนมและข้าวกล่อง</p>
+            <div class="plots">${g.plots.map(plot).join('')}</div><button class="btn berry wide" data-h="gd-water" ${dry.length ? '' : 'disabled'}>${dry.length ? `รดน้ำ ${dry.length} แปลง` : 'วันนี้รดน้ำครบแล้ว'}</button>
+            <h4 style="margin:14px 0 6px">ตะกร้าจากสวน</h4><div class="bag">${Object.entries(GD.CROPS).map(([k, c]) => `<span><i style="background:${c.c}"></i>${c.label} <b>${g.bag[k]}</b></span>`).join('')}</div>`;
+    }
+    // ---------- เกมจับคู่ ----------
+    const gameLeft = (pet) => Math.max(0, DAILY - (pet.gameDay === new Date().toDateString() ? pet.gameCoins || 0 : 0));
+    function newMatch(pet) { const all = Object.keys(PACKS).filter(k => k !== pet.pack), picks = pet.pack && Object.hasOwn(PACKS, pet.pack) ? [pet.pack] : []; while (picks.length < 6 && all.length) picks.push(all.splice(Math.floor(Math.random() * all.length), 1)[0]);
+        const cards = [...picks, ...picks].map(k => ({ k })); for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; } mg = { cards, open: [], done: [], moves: 0, lock: false, won: 0 }; }
+    function matchPage(pet) {
+        if (!mg) newMatch(pet); const over = mg.done.length === mg.cards.length;
+        const face = (c, i) => { const up = mg.open.includes(i) || mg.done.includes(i); return `<button class="mc ${up ? 'up' : ''} ${mg.done.includes(i) ? 'ok' : ''}" data-h="mg-flip" data-v="${i}" aria-label="${up ? PACKS[c.k].label : 'การ์ดคว่ำ'}" ${up ? 'disabled' : ''}>${up ? petSVG({ species: PACKS[c.k].base, color: 0, pack: c.k, stage: 2, mood: 'happy', bare: true }) : ICON.paw}</button>`; };
+        return `${back('เกมจับคู่')}<p class="muted">เปิดการ์ดทีละสองใบ หาน้องที่เหมือนกันให้ครบ 6 คู่ ยิ่งเปิดน้อยครั้งยิ่งได้เหรียญมาก วันนี้เก็บจากมินิเกมได้อีก ${gameLeft(pet)} เหรียญ</p>
+            <div class="mgrid">${mg.cards.map(face).join('')}</div><p class="mgstat">เปิดไปแล้ว ${mg.moves} ครั้ง จับได้ ${mg.done.length / 2} คู่</p>${over ? `<div class="ev"><p>ครบทุกคู่ใน ${mg.moves} ครั้ง${mg.won ? ` ได้ ${mg.won} เหรียญ` : ''}</p><button class="btn berry" data-h="mg-new">เล่นอีกรอบ</button></div>` : ''}`;
+    }
+    // ---------- บัตรประจำตัวน้อง ----------
+    function idPage(pet) { return `${back('บัตรประจำตัวน้อง', 'petbook')}<div class="bookbox"></div>${err ? `<p class="line bad">${esc(err)}</p>` : ''}<button class="btn berry wide" data-h="id-save" style="margin-top:10px">บันทึกเป็นรูป</button>`; }
+    async function paintId(to = sheet) {
+        const pet = app.pet(), who = app.who(), Wd = 900, Ht = 560, FONT = "'Pet Mali', sans-serif", c = to.getContext('2d'); if (!pet || !who) return;
+        await document.fonts?.load(`700 30px ${FONT}`, 'กA').catch(() => {}); await document.fonts?.load(`500 30px ${FONT}`, 'กA').catch(() => {});
+        to.width = Wd; to.height = Ht; const im = await F.load(u.petSrc(pet, 'happy')).catch(() => null);
+        c.fillStyle = '#FFF8EC'; c.beginPath(); c.roundRect(0, 0, Wd, Ht, 34); c.fill(); c.save(); c.clip(); c.fillStyle = '#2F6F62'; c.fillRect(0, 0, Wd, 92);
+        for (let i = 0; i < 26; i++) F.shape(c, 'paw', (i * 151) % Wd, 120 + (i * 97) % (Ht - 140), 1.1 + i % 3 * .4, 'rgba(47,111,98,.07)', i);
+        c.restore(); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `700 34px ${FONT}`; c.fillText('บัตรประจำตัวน้อง', 40, 48); c.textAlign = 'right'; c.font = `500 22px ${FONT}`; c.fillText('Pet Together', Wd - 40, 50);
+        c.fillStyle = '#F3E3C8'; c.beginPath(); c.roundRect(40, 124, 290, 320, 24); c.fill(); c.strokeStyle = '#2F6F62'; c.lineWidth = 4; c.stroke();
+        if (im) { const s = Math.min(250 / im.width, 280 / im.height), w = im.width * s, hh = im.height * s; c.drawImage(im, 185 - w / 2, 430 - hh, w, hh); }
+        const rows = [['ชนิด', G.space(ST.kindOf(pet))], ['วัย', G.STAGES[G.stageOf(pet)].label], ['นิสัย', G.TRAITS[pet.trait]?.label || ''], ['วันที่รับมา', thDate(pet.adoptedAt, { day: 'numeric', month: 'long', year: 'numeric' })], ['อยู่ด้วยกันมา', `${G.petDays(pet)} วัน`], ['ครอบครัว', G.space(`${who.user}กับ${who.nick}`)], ['ท่าที่ทำเป็น', G.knows(pet).map(k => G.TRICKS[k].label).join(' ') || 'กำลังฝึก']];
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#3A2A2E'; c.font = `700 52px ${FONT}`; c.fillText(F.wrapText(c, G.space(pet.name), 500, 1)[0], 366, 176);
+        let y = 226; for (const [k, v] of rows) { c.font = `500 21px ${FONT}`; c.fillStyle = '#7D666B'; c.fillText(k, 366, y); c.font = `700 23px ${FONT}`; c.fillStyle = '#3A2A2E'; c.fillText(F.wrapText(c, v, 370, 1)[0] || '', 510, y); y += 37; }
+        const code = `PT-${([...String(pet.id)].reduce((a, ch) => (a * 33 + ch.charCodeAt(0)) >>> 0, 5381) % 1e6).toString().padStart(6, '0')}`;
+        c.fillStyle = '#2F6F62'; c.beginPath(); c.roundRect(40, 470, Wd - 80, 56, 16); c.fill(); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.font = `700 24px ${FONT}`; c.fillText(code, 62, 499); c.textAlign = 'right'; c.font = `500 20px ${FONT}`; c.fillText(`ออกบัตรวันที่ ${thDate(Date.now(), { day: 'numeric', month: 'short', year: 'numeric' })}`, Wd - 62, 499);
     }
     /** ตั้งค่ามือถือ: ตอบอัตโนมัติ เวลางาน ส่งไปทำงานเอง เรียกกลับบ้าน ล้างแชท */
     function workPage(who) {
         const h = home(), p = W.planOf(h), aw = W.away(h), nick = nm(who.nick), n = Array.isArray(h.phone) ? h.phone.length : 0, box = W.boxOf(h);
         return `${back('ตั้งค่ามือถือ', 'phone')}
             <label class="switch wide" style="margin:4px 0 12px"><span>${nick}ตอบเองทุกครั้งที่เราส่ง<small>เรียกโมเดล 1 คำขอต่อการส่งหนึ่งครั้ง ปิดไว้จะได้ปุ่มข้อความสำเร็จรูปที่ไม่ใช้โทเคน แล้วกดให้ตอบเองเมื่อต้องการ</small></span><input type="checkbox" data-hset="sms-auto" ${autoSms() ? 'checked' : ''}></label>
+            <label class="switch wide" style="margin:0 0 8px"><span>ทักเช้าและบอกฝันดี<small>${nick}ทักมาเองช่วงเช้ากับก่อนนอนตามเวลาจริง วันละครั้งต่อช่วง</small></span><input type="checkbox" data-hset="greet-on" ${C2.greetOn(h) ? 'checked' : ''}></label>
+            ${C2.greetOn(h) ? `<label class="switch wide" style="margin:0 0 12px"><span>ให้ทักด้วยคำของ${nick}เอง<small>เรียกโมเดลเองตอนถึงเวลา วันละไม่เกิน 2 คำขอ ปิดไว้ = ข้อความสำเร็จรูป ไม่ใช้โทเคน</small></span><input type="checkbox" data-hset="greet-ai" ${C2.greetAi(h) ? 'checked' : ''}></label>` : ''}
+            <h4 style="margin:0 0 6px">หน้าตาแชท</h4><div class="swatches" role="group" aria-label="พื้นหลังแชท">${Object.entries(LOOK_BG).map(([k, v]) => `<button data-h="look-bg" data-v="${k}" aria-pressed="${look().bg === k}" title="${v.label}" aria-label="พื้นหลัง${v.label}" style="background:${v.css}"></button>`).join('')}</div>
+            <div class="swatches" role="group" aria-label="สีฟองข้อความของเรา" style="margin-bottom:12px">${Object.entries(LOOK_ME).map(([k, v]) => `<button data-h="look-me" data-v="${k}" aria-pressed="${look().me === k}" title="${v.label}" aria-label="ฟองสี${v.label}" style="background:${v.bg}" class="dot"></button>`).join('')}</div>
             <h4 style="margin:0 0 6px">เวลางานของ${nick}</h4>
             <label class="switch wide" style="margin:0 0 10px"><span>ไปทำงานตามเวลา<small>ถึงเวลา${nick}จะออกไปทำงานเอง ทักมาระหว่างวัน แล้วกลับบ้านตอนเลิกงาน</small></span><input type="checkbox" data-hset="work-on" ${p.on ? 'checked' : ''}></label>
             <div class="two"><label class="f">เข้างาน<input class="field" type="time" data-hset="work-s" value="${W.fromMin(p.s)}"></label><label class="f">เลิกงาน<input class="field" type="time" data-hset="work-e" value="${W.fromMin(p.e)}"></label></div>
             <div class="chips" role="group" aria-label="วันทำงาน" style="margin-bottom:12px">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-h="work-day" data-v="${d}" aria-pressed="${p.days.includes(d)}">${W.DAYS[d]}</button>`).join('')}</div>
             ${aw ? `<div class="ev"><p>${esc(G.space(`ตอนนี้${who.nick}อยู่ที่ทำงาน กลับราว ${W.hm(W.eta(aw))}`))}</p><button class="btn berry" data-h="work-back">เรียกกลับบ้านเลย</button></div>`
             : `<p class="muted" style="margin-bottom:6px">หรือส่ง${nick}ไปทำงานตอนนี้</p><div class="two">${[2, 4, 8].map(n2 => `<button class="btn plain" data-h="work-out" data-v="${n2}">${n2} ชั่วโมง</button>`).join('')}</div>`}
-            <h4 style="margin:14px 0 6px">ข้าวกล่องของ${nick}</h4>${box ? `<p class="muted">เตรียม${esc(box.name)}ไว้แล้ว ${nick}จะหยิบไปตอนออกไปทำงานครั้งหน้า</p>` : aw ? `<p class="muted">${nick}ออกไปแล้ว ทำข้าวกล่องได้อีกทีตอนอยู่บ้าน</p>` : `<p class="muted">เลือกวัตถุดิบสองอย่าง ทำไว้ก่อน${nick}ออกไปทำงาน ช่วงพักจะทักมาบอกว่าเป็นไง</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${v[0]}</button>`).join('')}</div><button class="btn berry wide" data-h="box-make" style="margin-top:8px" ${cookSel.length === 2 ? '' : 'disabled'}>ทำข้าวกล่อง ${W.BOX_PRICE} เหรียญ</button>`}
+            ${p.on ? (C2.offToday(h) ? `<p class="muted" style="margin-top:10px">วันนี้${nick}ลางาน อยู่บ้านทั้งวัน</p>` : `<button class="btn plain wide" data-h="work-off" style="margin-top:10px" ${C2.canOff(h) ? '' : 'disabled'}>${C2.canOff(h) ? `ให้${nick}ลางานวันนี้ (เดือนละครั้ง)` : 'เดือนนี้ลางานไปแล้ว'}</button>`) : ''}
+            <h4 style="margin:14px 0 6px">ข้าวกล่องของ${nick}</h4>${box ? `<p class="muted">เตรียม${esc(box.name)}ไว้แล้ว ${nick}จะหยิบไปตอนออกไปทำงานครั้งหน้า</p>` : aw ? `<p class="muted">${nick}ออกไปแล้ว ทำข้าวกล่องได้อีกทีตอนอยู่บ้าน</p>` : `<p class="muted">เลือกวัตถุดิบสองอย่าง ทำไว้ก่อน${nick}ออกไปทำงาน ช่วงพักจะทักมาบอกว่าเป็นไง</p><div class="ingr">${Object.entries(X.INGR).map(([k, v]) => `<button class="btn plain" data-h="cook-pick" data-v="${k}" aria-pressed="${cookSel.includes(k)}">${v[0]}</button>`).join('')}</div><button class="btn berry wide" data-h="box-make" style="margin-top:8px" ${cookSel.length === 2 ? '' : 'disabled'}>ทำข้าวกล่อง ${cookSel.length === 2 ? GD.useBag(h, cookSel[0], cookSel[1], W.BOX_PRICE).price : W.BOX_PRICE} เหรียญ</button>`}
             <p class="muted" style="margin-top:10px">ใช้เวลาจริงของเครื่องนี้ ไปทำงานครบกะได้ค่าแรงชั่วโมงละ ${W.PAY} เหรียญ บางวัน${nick}อาจทำโอทีหรือเลิกเร็ว ระหว่างที่ไปทำงาน ปุ่มฝากดูแลกับทำด้วยกันจะพักไว้ ข้อความที่${nick}ทักมาเองตอนไปทำงานเป็นข้อความสำเร็จรูป ไม่ใช้โทเคน</p>
             ${n ? `<button class="btn plain wide" data-h="sms-clear" style="margin-top:10px">${wipe ? 'กดอีกครั้งเพื่อลบข้อความทั้งหมด' : `ล้างแชท (${n} ข้อความ)`}</button>` : ''}`;
     }
@@ -338,7 +434,7 @@ export function createHome(u) {
     /** พื้นของภาพย่อกรอบ: ลายตาราง ลายทาง และขอบ วาดด้วย CSS ให้เห็นลายจริง */
     const frameBg = (f) => ({ check: `repeating-linear-gradient(90deg, ${f.c}99 0 7px, transparent 7px 14px), repeating-linear-gradient(0deg, ${f.c}99 0 7px, transparent 7px 14px), ${f.bg}`, stripe: `repeating-linear-gradient(90deg, ${f.c} 0 5px, transparent 5px 12px), ${f.bg}`, diag: `repeating-linear-gradient(45deg, ${f.c} 0 5px, transparent 5px 12px), ${f.bg}`, grid: `repeating-linear-gradient(90deg, ${f.c} 0 1px, transparent 1px 8px), repeating-linear-gradient(0deg, ${f.c} 0 1px, transparent 1px 8px), ${f.bg}`, line: `linear-gradient(${f.bg}, ${f.bg}) center / calc(100% - 12px) calc(100% - 12px) no-repeat, linear-gradient(${f.c}, ${f.c}) center / calc(100% - 8px) calc(100% - 8px) no-repeat, ${f.bg}`, scallop: `radial-gradient(circle at 50% 0, ${f.c} 0 4px, transparent 4.5px) 0 0 / 10px 100% repeat-x, radial-gradient(circle at 50% 100%, ${f.c} 0 4px, transparent 4.5px) 0 0 / 10px 100% repeat-x, ${f.bg}` }[f.art] || f.bg);
     /** กรอบนี้เลือกได้ไหม: กรอบเทศกาลใช้ได้ช่วงเทศกาลและตลอดไปหลังฉลองแล้ว กรอบวันเล็ก ๆ ใช้ได้เฉพาะช่วงของมัน */
-    const frameOpen = (k) => { const f = F.FRAMES[k]; return !!f && (f.day ? limited().some(x => x.id === f.day) : !f.fest || S.opens().some(x => x.id === f.fest) || home().done.some(x => x.startsWith(`fest:${f.fest}:`))); };
+    const frameOpen = (k) => { const f = F.FRAMES[k]; return !!f && (f.jar ? C2.jarOf(home()).done.includes(f.jar) : f.day ? limited().some(x => x.id === f.day) : !f.fest || S.opens().some(x => x.id === f.fest) || home().done.some(x => x.startsWith(`fest:${f.fest}:`))); };
     /** แบบที่เลือกไว้ในตู้ จำไว้ใช้ครั้งหน้า */
     const booth = () => { const b = app.settings.booth ||= {}, L = F.LAYOUTS[b.layout] ? b.layout : 'one', base = F.LAYOUTS[L].cells, c = b.cells?.[L]; return { layout: L, tone: F.TONES[b.tone] ? b.tone : 'warm', frame: frameOpen(b.frame) ? b.frame : 'white', mask: Object.hasOwn(F.MASKS, b.mask || '') ? b.mask : 'rect', overlay: art().frames.some(x => x.id === b.overlay) ? b.overlay : '', deco: F.STICKERS[b.deco] ? b.deco : 'none', names: b.names !== false, date: b.date !== false, brand: b.brand !== false, cells: base.map((k, i) => (F.SUBJECTS[c?.[i]] ? c[i] : k)) }; };
     const setBooth = (v) => { Object.assign(app.settings.booth ||= {}, v); app.save(); u.render(true); };
@@ -420,7 +516,7 @@ export function createHome(u) {
     }
     function html(pet, who) {
         if (!home()) return '';
-        return { '': hub, notes: () => notesPage(who), album: albumPage, camera: cameraPage, photo: photoPage, routine: routinePage, dates: datesPage, date: datePage, decor: decorPage, days: () => daysPage(who), friends: friendsPage, gift: () => openedPage(who), book: bookPage, magnets: magnetsPage, petbook: () => petbookPage(pet, who), phone: () => phonePage(pet, who), work: () => workPage(who), errand: () => errandPage(pet, who), cam: () => camPage(pet, who), feed: () => feedPage(who), goals: goalsPage, card: () => cardPage(who), journal: () => journalPage(who), recap: () => recapPage(who) }[page](pet, who);
+        return { '': hub, notes: () => notesPage(who), album: albumPage, camera: cameraPage, photo: photoPage, routine: routinePage, dates: datesPage, date: datePage, decor: decorPage, days: () => daysPage(who), friends: friendsPage, gift: () => openedPage(who), book: bookPage, magnets: magnetsPage, petbook: () => petbookPage(pet, who), phone: () => phonePage(pet, who), work: () => workPage(who), errand: () => errandPage(pet, who), cam: () => camPage(pet, who), feed: () => feedPage(who), us: () => usPage(who), qa: () => qaPage(pet, who), capsule: () => capsulePage(who), jar: () => jarPage(pet, who), garden: () => gardenPage(pet), match: () => matchPage(pet), idcard: () => idPage(pet), goals: goalsPage, card: () => cardPage(who), journal: () => journalPage(who), recap: () => recapPage(who) }[page](pet, who);
     }
 
     /** แตะสองครั้งที่ฟองข้อความ = กดใจ */
@@ -453,6 +549,7 @@ export function createHome(u) {
         if (['', 'decor'].includes(page) && H.collectThemes(home())) { save(); S.cfg.have = H.themesOf(home()); u.flash(`เก็บธีมห้อง ${S.themeName(H.themesOf(home())[0])} แล้ว เลือกใช้ได้ในหน้าแต่งบ้าน`); }
         if (['', 'book', 'recap', 'magnets'].includes(page)) { const fresh = H.collectMagnets(home()); if (T.noteFirsts(home(), app.pets()) | H.freezeRecaps(home(), app.pets()) | fresh) save(); if (fresh) { u.render(true); return; } } // ได้แม่เหล็กใหม่ วาดอีกรอบให้เห็นบนตู้เย็นเลย
         if (page === 'card') { u.body.querySelector('.bookbox')?.append(sheet); paintCard(); }
+        if (page === 'idcard') { u.body.querySelector('.bookbox')?.append(sheet); paintId().catch(e => console.error('[Pet Together]', e)); }
         if (page === 'recap') { u.body.querySelector('.bookbox')?.append(sheet); paintRecap().catch(e => console.error('[Pet Together]', e)); }
         if (page === 'book') { u.body.querySelector('.bookbox')?.append(sheet); if (!bk.pages) openBook(); else paintBook().catch(e => console.error('[Pet Together]', e)); }
         if (page !== 'camera') return;
@@ -519,13 +616,42 @@ export function createHome(u) {
         // หมอ ส่วนสูง ฝากเลี้ยง
         'vet-check': () => { const pet = app.pet(), r = C.checkup(pet, app.who()); if (!r) { u.flash(C.cantCheck(pet)); return; } u.share(pet, r); u.render(true); u.flash(r.cured ? `${pet.name}หายป่วยแล้ว` : `${pet.name}แข็งแรงดี สูง ${r.cm} ซม. หนัก ${r.kg} กก.`); },
         'sms-quick': (v) => { const pet = app.pet(), h = home(), auto = viaChat() || autoSms(); if (!W.quick(h, String(v), pet, H.uid, Date.now(), { stage: G.stageOf(pet), mood: G.status(pet).mood }, !auto)) { u.render(true); return; } save(); redrawPhone(); if (auto) smsSoon(); },
+        'look-bg': (v) => { if (!Object.hasOwn(LOOK_BG, v)) return; app.settings.phoneLook = { ...look(), bg: v }; app.save(); u.render(true); },
+        'look-me': (v) => { if (!Object.hasOwn(LOOK_ME, v)) return; app.settings.phoneLook = { ...look(), me: v }; app.save(); u.render(true); },
+        'work-off': () => { const h = home(), who = app.who(), pet = app.pet(); if (!C2.takeOff(h)) { u.flash('เดือนนี้ลางานไปแล้ว'); return; } if (W.away(h)) W.callBack(h); const th = `${who.nick}ลางานหนึ่งวัน อยู่บ้านกับคุณและ${H.andTh(app.pets().map(p => p.name))}ทั้งวัน`; G.log(pet, 'event', th); u.share(pet, { th, en: `${who.char} took the day off work to stay home with ${who.user} and ${H.andEn(app.pets().map(p => p.name))} all day` }); lastSync = 0; save(); page = ''; u.render(true); u.flash(G.space(th)); },
+        'off-act': (v) => { const h = home(), who = app.who(), pets = app.pets(), pet = app.pet(), r = C2.offAct(h, String(v), who, pets.map(p => p.name)); if (!r) return; for (const p of pets) { for (const [k, n] of Object.entries(r.fx)) p.stats[k] = G.clamp(p.stats[k] + n); if (r.all) { p.bondUser = G.clamp(p.bondUser + 3); p.bondChar = G.clamp(p.bondChar + 3); } } pet.coins += 5; const d = G.log(pet, 'act', r.th, who.nick); if (r.all) d.pin = true; u.share(pet, { th: r.th, en: r.en }); save(); u.render(true); u.feel('happy', 2000, 'hop'); u.flash(G.space(`${r.th} ได้ 5 เหรียญ${r.all ? ' ครบทุกอย่างของวันหยุดแล้ว' : ''}`)); },
+        'qa-save': () => { const h = home(), pet = app.pet(), box = u.body.querySelector('[data-hin=qa]'), r = C2.answerMine(h, box ? box.value : txt.qa || '', pet.name); if (!r) { u.flash('เขียนคำตอบก่อน'); return; } txt.qa = undefined; if (r.first) pet.coins += C2.QA_COINS; save(); u.render(true); u.flash(r.first ? `บันทึกแล้ว ได้ ${C2.QA_COINS} เหรียญ` : 'แก้คำตอบแล้ว'); },
+        'qa-ask': () => { const h = home(), pet = app.pet(), who = app.who(true), cur = C2.qaToday(h); if (!cur) return; const q = C2.questionOf(Date.now(), pet.name); ask('qa', () => AI.answerQuestion(app.pets(), who, u.set(), q.en, cur.me), (h2, t) => { C2.answerTheirs(h2, t); }); },
+        'cap-days': (v) => { const n = Number(v); if ([7, 30, 100, 365].includes(n)) capDraft.days = n; const box = u.body.querySelector('[data-hin=capsule]'); if (box) txt.capsule = box.value; u.render(true); },
+        'cap-seal': () => { const h = home(), pet = app.pet(), box = u.body.querySelector('[data-hin=capsule]'), c = C2.seal(h, 'u', box ? box.value : txt.capsule || '', Date.now() + capDraft.days * 864e5, H.uid); if (!c) { u.flash('เขียนจดหมายก่อน'); return; } txt.capsule = ''; G.log(pet, 'event', `คุณเขียนจดหมายถึงอนาคต ปิดผนึกไว้เปิดวันที่ ${thDate(c.open)}`); save(); u.render(true); u.flash(`ปิดผนึกแล้ว เปิดได้วันที่ ${thDate(c.open)}`); },
+        'cap-ask': () => { const who = app.who(true), days = capDraft.days, box = u.body.querySelector('[data-hin=capsule]'); if (box) txt.capsule = box.value; ask('cap', () => AI.capsuleLetter(app.pets(), who, u.set(), days), (h2, t) => { C2.seal(h2, 'c', t, Date.now() + days * 864e5, H.uid); }); },
+        'cap-open': (v) => { const h = home(), pet = app.pet(), who = app.who(), c = C2.openCapsule(h, String(v)); if (!c) return; const th = `เปิดจดหมายถึงอนาคตของ${c.by === 'c' ? who.nick : 'คุณ'}ที่เขียนไว้เมื่อ ${thDate(c.t)}`; G.log(pet, 'event', th); u.share(pet, { th, en: `${who.user} and ${who.char} opened a letter that ${c.by === 'c' ? who.char : who.user} had sealed for their future selves ${Math.max(1, Math.round((Date.now() - c.t) / 864e5))} day(s) ago. It read: "${c.text.replace(/\s+/g, ' ').slice(0, 400)}"` }); save(); u.render(true); u.puff(HEART, 5, 20); },
+        'cap-drop': (v) => { const id = String(v); if (capWipe !== id) { capWipe = id; u.render(true); return; } capWipe = ''; if (C2.dropCapsule(home(), id)) save(); u.render(true); },
+        'jar-goal': (v) => { C2.jarGoal(home(), String(v)); save(); u.render(true); },
+        'jar-in': (v) => { const h = home(), pet = app.pet(), n = C2.deposit(h, Number(v), pet.coins); if (!n) return; pet.coins -= n; save(); u.render(true); u.flash(`หยอดกระปุก ${n} เหรียญ`); },
+        'jar-spend': () => { const h = home(), pets = app.pets(), pet = app.pet(), who = app.who(), r = C2.spend(h, who, pets.map(p => p.name)); if (!r) return; for (const p of pets) { p.stats.food = G.clamp(p.stats.food + r.fx.food); p.stats.fun = G.clamp(p.stats.fun + r.fx.fun); p.bondUser = G.clamp(p.bondUser + 4); p.bondChar = G.clamp(p.bondChar + 4); } const d = G.log(pet, 'act', r.th, who.nick); d.pin = true; u.share(pet, { th: r.th, en: r.en }); save(); u.render(true); u.feel('happy', 3000, 'hop'); u.puff(STAR, 10, 22); u.flash(G.space(`${r.th}${r.frame ? ' ได้กรอบรูปทริปของเราในตู้สตูดิโอ' : ''}`)); },
+        'gd-plant': (v) => { const h = home(), pet = app.pet(), [i, k] = String(v).split(':'); if (pet.coins < GD.SEED || !GD.plant(h, Number(i), k)) return; pet.coins -= GD.SEED; save(); u.render(true); },
+        'gd-water': () => { const h = home(), pet = app.pet(), n = GD.water(h); if (!n) return; pet.bondUser = G.clamp(pet.bondUser + 1); save(); u.render(true); u.flash(`รดน้ำ ${n} แปลงแล้ว`); },
+        'gd-pick': (v) => { const h = home(), pet = app.pet(), r = GD.harvest(h, Number(v)); if (!r) return; G.log(pet, 'act', `คุณเก็บ${GD.CROPS[r.k].label}จากสวนหลังบ้านได้ ${r.n} ชิ้น`); save(); u.render(true); u.flash(`ได้${GD.CROPS[r.k].label} ${r.n} ชิ้น เข้าตะกร้า`); },
+        'mg-new': () => { mg = null; u.render(true); },
+        'mg-flip': (v) => {
+            const i = Number(v), pet = app.pet(); if (!mg || mg.lock || !(i >= 0 && i < mg.cards.length) || mg.open.includes(i) || mg.done.includes(i)) return;
+            mg.open.push(i); if (mg.open.length < 2) { u.render(true); return; }
+            mg.moves++; const [a, b] = mg.open;
+            if (mg.cards[a].k === mg.cards[b].k) { mg.done.push(a, b); mg.open = [];
+                if (mg.done.length === mg.cards.length) { const prize = Math.min(gameLeft(pet), mg.moves <= 9 ? 12 : mg.moves <= 13 ? 8 : 5), today = new Date().toDateString(); mg.won = prize; pet.coins += prize; pet.gameCoins = (pet.gameDay === today ? pet.gameCoins || 0 : 0) + prize; pet.gameDay = today; pet.stats.fun = G.clamp(pet.stats.fun + 14); pet.stats.energy = G.clamp(pet.stats.energy - 6); pet.xp += 4; pet.bondUser = G.clamp(pet.bondUser + 2); pet.lastCare = Date.now(); G.log(pet, 'act', `คุณเล่นเกมจับคู่กับ${pet.name} ครบใน ${mg.moves} ครั้ง`); if (u.inChat()) u.share(pet, { th: `เล่นเกมจับคู่กับ${pet.name}`, en: `${app.who().user} played a card-matching game with ${pet.name}` }); save(); u.feel('happy', 2000, 'hop'); }
+                u.render(true); return; }
+            mg.lock = true; u.render(true); const game = mg; setTimeout(() => { if (mg !== game) return; mg.open = []; mg.lock = false; if (page === 'match') u.render(true); }, 850);
+        },
+        async 'id-save'() { try { give(await F.toBlob(sheet), `pet-together-id-${H.dayKey(Date.now(), 0)}.png`); } catch (e) { err = e.message; u.render(true); } },
+        'story-reply': (v) => { const p = feedPosts().find(x => x.id === v); if (!p) return; txt.sms = `เห็นสตอรี่แล้ว "${p.text}" `; page = 'phone'; toEnd = true; u.render(true); u.body.querySelector('[data-hin=sms]')?.focus(); },
         'sms-pick': (v) => { selMsg = selMsg === v ? '' : String(v || ''); tray = false; redrawPhone(); },
         'sms-tray': () => { tray = !tray; selMsg = ''; redrawPhone(); },
         'sms-love': (v) => { if (W.love(home(), String(v))) save(); selMsg = ''; redrawPhone(); },
         'sms-drop': (v) => { if (W.drop(home(), String(v))) save(); selMsg = ''; redrawPhone(); },
         'sms-keep': (v) => { const h = home(), pet = app.pet(), who = app.who(), m = W.keep(h, String(v)); selMsg = ''; if (!m) { redrawPhone(); return; } G.log(pet, 'memo', m.by === 'u' ? `คุณพิมพ์หา${who.nick}ในมือถือว่า "${m.text}"` : `${who.nick}พิมพ์มาในมือถือว่า "${m.text}"`); save(); redrawPhone(); u.flash('เก็บเป็นความทรงจำสำคัญแล้ว ดูได้ในไดอารี่'); },
         'sms-stk': (v) => { const pet = app.pet(); if (!W.sticker(home(), pet, String(v), G.stageOf(pet), H.uid)) return; tray = false; save(); redrawPhone(); },
-        'box-make': () => { const h = home(), pet = app.pet(), who = app.who(); if (cookSel.length !== 2 || W.away(h)) return; if (pet.coins < W.BOX_PRICE) { u.flash('เหรียญไม่พอ'); return; } const name = X.RECIPES[X.recipeKey(cookSel[0], cookSel[1])]; if (!W.packBox(h, name)) return; pet.coins -= W.BOX_PRICE; cookSel = []; G.log(pet, 'act', `คุณทำ${name}ใส่กล่องไว้ให้${who.nick}เอาไปกินที่ทำงาน`); save(); u.render(true); u.flash(G.space(`ทำ${name}ใส่กล่องไว้ให้${who.nick}แล้ว`)); },
+        'box-make': () => { const h = home(), pet = app.pet(), who = app.who(); if (cookSel.length !== 2 || W.away(h)) return; if (pet.coins < GD.useBag(h, cookSel[0], cookSel[1], W.BOX_PRICE).price) { u.flash('เหรียญไม่พอ'); return; } const name = X.RECIPES[X.recipeKey(cookSel[0], cookSel[1])]; if (!W.packBox(h, name)) return; pet.coins -= GD.useBag(h, cookSel[0], cookSel[1], W.BOX_PRICE, true).price; cookSel = []; G.log(pet, 'act', `คุณทำ${name}ใส่กล่องไว้ให้${who.nick}เอาไปกินที่ทำงาน`); save(); u.render(true); u.flash(G.space(`ทำ${name}ใส่กล่องไว้ให้${who.nick}แล้ว`)); },
         'errand-go': (v) => { const h = home(), pet = app.pet(), it = errandItems(pet, h).find(x => `${x.kind}:${x.k}` === v); if (!it || it.price > pet.coins) return; if (!W.errand(h, it, H.uid)) { u.flash('ฝากได้กะละหนึ่งอย่าง'); page = 'phone'; u.render(true); return; } pet.coins -= it.price; W.markRead(h); save(); page = 'phone'; toEnd = true; u.render(true); },
         'work-pick': () => { const h = home(), pet = app.pet(); if (pet.asleep || !W.pickUp(h)) return; workTick(true); acts['work-hi'](); page = 'dates'; u.render(true); u.flash(G.space(`รับ${app.who().nick}แล้ว ต่อด้วยเดตหลังเลิกงานได้เลย`)); },
         'cam-ask': () => { const h = home(); if (!C.sitting(h) || busy) return; W.say(h, 'ที่บ้านเป็นไงบ้าง', H.uid); save(); page = 'phone'; toEnd = true; u.render(true); if (viaChat()) smsToChat(); else smsReply(); },
@@ -541,16 +667,16 @@ export function createHome(u) {
         'work-hi': () => {
             const h = home(), pets = app.pets(), pet = app.pet(), who = app.who(), r = W.welcome(h, pets, who); if (!r) return;
             pet.stats.food = G.clamp(pet.stats.food + r.fx.food); for (const p of pets) { p.stats.fun = G.clamp(p.stats.fun + (p === pet ? r.fx.fun : 5)); p.bondChar = G.clamp(p.bondChar + (r.box ? 4 : 2)); if (r.pick) p.bondUser = G.clamp(p.bondUser + 2); }
-            pet.coins += r.pay;
+            if (C2.jarOf(h).auto) C2.deposit(h, r.pay, r.pay); else pet.coins += r.pay;
             if (r.errand) { const e = r.errand, to = app.pets().find(p => p.id === e.pid) || pet; if (e.kind === 'wear' && Object.hasOwn(WEAR, e.k) && !to.owned.includes(e.k)) to.owned.push(e.k); else if (e.kind === 'decor' && Object.hasOwn(H.DECOR, e.k) && !h.owned.includes(e.k)) h.owned.push(e.k); else if (e.kind === 'treat') { to.stats.food = G.clamp(to.stats.food + 14); to.stats.fun = G.clamp(to.stats.fun + 8); } else pet.coins += e.price; }
-            G.log(pet, 'care', r.th, who.nick); u.share(pet, { th: r.th, en: r.en }); save(); u.render(true); u.feel('happy', 2500, 'hop'); u.puff(HEART, 6, 22); u.flash(G.space(`${r.th}${r.pay ? ` ได้ค่าแรง ${r.pay} เหรียญ` : ''}`));
+            G.log(pet, 'care', r.th, who.nick); u.share(pet, { th: r.th, en: r.en }); save(); u.render(true); u.feel('happy', 2500, 'hop'); u.puff(HEART, 6, 22); u.flash(G.space(`${r.th}${r.pay ? ` ได้ค่าแรง ${r.pay} เหรียญ${C2.jarOf(h).auto ? ' (เข้ากระปุก)' : ''}` : ''}`));
         },
         'cook-pick': (v) => { const k = String(v), i = cookSel.indexOf(k); if (!Object.hasOwn(X.INGR, k)) return; if (i >= 0) cookSel.splice(i, 1); else { cookSel.push(k); if (cookSel.length > 2) cookSel.shift(); } u.render(true); },
         'cook-go': (v) => {
             const pet = app.pet(), who = app.who(), by = v === 'char' ? 'char' : 'user'; if (cookSel.length !== 2) { u.flash('เลือกวัตถุดิบสองอย่างก่อน'); return; }
-            if (pet.asleep) { u.flash(`${pet.name}หลับอยู่`); return; } if (pet.stats.food > 92) { u.flash(`${pet.name}ยังอิ่มอยู่`); return; } if (by === 'user' && pet.coins < X.COOK_PRICE) { u.flash('เหรียญไม่พอ'); return; }
+            if (pet.asleep) { u.flash(`${pet.name}หลับอยู่`); return; } if (pet.stats.food > 92) { u.flash(`${pet.name}ยังอิ่มอยู่`); return; } const deal = GD.useBag(home(), cookSel[0], cookSel[1], X.COOK_PRICE); if (by === 'user' && pet.coins < deal.price) { u.flash('เหรียญไม่พอ'); return; }
             const pair = [...cookSel], r = X.cook(pet, pair[0], pair[1], { by, fav: favOf(pet) }); if (!r) return;
-            if (by === 'user') pet.coins -= X.COOK_PRICE; pet.stats.food = G.clamp(pet.stats.food + r.fx.food); pet.stats.fun = G.clamp(pet.stats.fun + r.fx.fun); if (by === 'char') pet.bondChar = G.clamp(pet.bondChar + 3); else pet.bondUser = G.clamp(pet.bondUser + 3);
+            if (by === 'user') pet.coins -= GD.useBag(home(), pair[0], pair[1], X.COOK_PRICE, true).price; pet.stats.food = G.clamp(pet.stats.food + r.fx.food); pet.stats.fun = G.clamp(pet.stats.fun + r.fx.fun); if (by === 'char') pet.bondChar = G.clamp(pet.bondChar + 3); else pet.bondUser = G.clamp(pet.bondUser + 3);
             const ing = pair.map(k => X.INGR[k][1]).join(' and ');
             const th = r.burnt ? `${who.nick}ลองทำ${r.name}ให้${pet.name} แต่ไหม้ไปหน่อย ${pet.name}ก็ยังกินจนหมด` : `${by === 'char' ? who.nick : 'คุณ'}ทำ${r.name}ให้${pet.name}${r.loved ? ' ถูกใจมาก' : ''}${r.first ? ' เป็นสูตรใหม่' : ''}`;
             const en = r.burnt ? `${who.char} tried cooking a homemade treat (${ing}) for ${pet.name} and burnt it a little, but ${pet.name} ate it all anyway` : `${by === 'char' ? who.char : who.user} cooked a homemade treat (${ing}) for ${pet.name}${r.loved ? ', and it absolutely loved it' : ''}`;
@@ -740,19 +866,27 @@ export function createHome(u) {
     /** ตรวจเป็นระยะว่าถึงเวลาที่เขาทักมา น้องเริ่มคิดถึง หรือเขากลับถึงบ้านแล้วหรือยัง */
     function workTick(force = false) {
         const now = Date.now(); if (!force && now - lastSync < 15e3) return; lastSync = now;
-        const h = home(), pet = app.pet(), who = app.who(); if (!h || !pet || !who || (!h.work && !h.phone)) return;
-        const r = W.sync(h, pet, who.nick, now); if (!r.fresh.length && !r.miss && !r.back) return;
+        const h = home(), pet = app.pet(), who = app.who(); if (!h || !pet || !who) return;
+        const r = h.work || h.phone ? W.sync(h, pet, who.nick, now) : { fresh: [], miss: null, back: false }; let changed = r.fresh.length > 0 || !!r.miss || r.back, said = r.fresh.at(-1)?.text || '';
         if (r.miss) G.log(pet, 'event', `${pet.name}${r.miss.th.replace('{c}', who.nick)}`);
+        if (C2.postStories(h, W.away(h, now), pet.name, now).length) changed = true; // สตอรี่จากที่ทำงาน
+        const gk = C2.greetDue(h, now); // ทักเช้าและบอกฝันดี
+        if (gk && C2.greetAi(h) && !busy && !greeting && !AI.busyElsewhere()) { greeting = true; const owner = pet.owner, w2 = app.who(true); AI.greeting(app.pets(), w2, u.set(), gk, W.hm(now)).catch(() => '').then((t) => { greeting = false; const h2 = app.houseOf(owner); if (!h2) return; const m = C2.greet(h2, gk, pet, t); if (!m) return; save(); if (u.isOpen()) redrawPhone(); if (!(page === 'phone' && u.active())) u.flash(G.space(`${who.nick}ทักมา: ${m.text}`)); }); }
+        else if (gk && !greeting && !C2.greetAi(h)) { const m = C2.greet(h, gk, pet, '', now); if (m) { changed = true; said = m.text; r.fresh.push(m); } }
+        const nb = GD.nibble(h, pet.name, !pet.asleep && !habitatOf(pet.pack), now); // น้องแอบซนในสวน
+        if (nb) { G.log(pet, 'event', `${pet.name}แอบเข้าไปซนในสวน ต้น${GD.CROPS[nb.k].label}โตช้าไปหนึ่งวัน`); changed = true; if (!force) u.flash(G.space(`${pet.name}แอบเข้าไปซนในสวน`)); }
+        if (!changed) return;
         if (page === 'phone' && u.active()) { W.markRead(h); toEnd = true; }
         save(); if (force) return; if (u.isOpen()) redrawPhone();
-        if (r.back) u.flash(G.space(`${who.nick}กลับถึงบ้านแล้ว`)); else if (r.fresh.length && !(page === 'phone' && u.active())) u.flash(G.space(`${who.nick}ทักมา: ${r.fresh.at(-1).text}`));
+        if (r.back) u.flash(G.space(`${who.nick}กลับถึงบ้านแล้ว`)); else if (r.fresh.length && !(page === 'phone' && u.active())) u.flash(G.space(`${who.nick}ทักมา: ${said}`));
     }
     return {
         file,
         /** เลื่อนรูปหน้าให้พอดีกรอบ */
         face(t) { const k = t.dataset.hface, f = home().faces?.[k] || app.myFace(); if (!f) return; f.y = Number(t.value); const im = t.closest('.who1').querySelector('img'); if (im) im.style.objectPosition = `50% ${f.y}%`; faces = []; redraw(); },
         /** บันทึกเมื่อแก้เสร็จ */
-        toggle(t) { const k = t.dataset.hset; if (k === 'sms-auto') { app.settings.phoneAuto = t.checked; app.save(); u.render(true); return; } if (k === 'work-on') { W.setPlan(home(), { on: t.checked }); lastSync = 0; save(); u.render(true); return; } if (k === 'work-s' || k === 'work-e') { const n = W.toMin(t.value); if (n === null) return; W.setPlan(home(), { [k === 'work-s' ? 's' : 'e']: n }); lastSync = 0; save(); u.render(true); return; }
+        toggle(t) { const k = t.dataset.hset; if (k === 'greet-on' || k === 'greet-ai') { const h = home(); h.greet = { on: C2.greetOn(h), ai: C2.greetAi(h), [k === 'greet-on' ? 'on' : 'ai']: t.checked }; save(); u.render(true); return; } if (k === 'jar-auto') { C2.jarAuto(home(), t.checked); save(); u.render(true); return; }
+            if (k === 'sms-auto') { app.settings.phoneAuto = t.checked; app.save(); u.render(true); return; } if (k === 'work-on') { W.setPlan(home(), { on: t.checked }); lastSync = 0; save(); u.render(true); return; } if (k === 'work-s' || k === 'work-e') { const n = W.toMin(t.value); if (n === null) return; W.setPlan(home(), { [k === 'work-s' ? 's' : 'e']: n }); lastSync = 0; save(); u.render(true); return; }
             if (k === 'see') { app.settings.see = t.checked; app.save(); u.render(true); } else if (k === 'season') { const v = t.value; if (v !== 'auto' && v !== 'off' && !H.themesOf(home()).includes(v)) return; app.settings.season = S.cfg.mode = v; S.cfg.have = H.themesOf(home()); app.save(); app.changed(); u.render(true); } else if (k === 'bday') {
                 const row = t.closest('.bd'), d = row.querySelector('[data-part=d]').value, m = row.querySelector('[data-part=m]').value, v = d && m ? `${pad2(m)}-${pad2(d)}` : '', key = t.dataset.v; if (!v && (d || m) && !H.bdaysOf(home())[key]) return;
                 if (key === 'me') { app.settings.bday = S.cfg.bday = v; app.save(); } else { const b = home().bdays ||= {}; if (v) b[key] = v; else delete b[key]; }
