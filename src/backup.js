@@ -98,9 +98,10 @@ export function cleanHome(raw) {
             const er = obj(w.errand); if (['wear', 'decor', 'treat'].includes(er.kind) && str(er.label, 40)) o.errand = { id: wid(er.id), kind: er.kind, k: str(er.k, 24).replace(/[^\w-]/g, ''), label: str(er.label, 40), en: str(er.en, 80), price: Math.round(num(er.price, 0, 1e5, 0)), pid: str(er.pid, 80) }; }
         const look1 = (pc) => ({ pack: str(pc.pack, 24).replace(/[^\w-]/g, ''), species: has(SPECIES, pc.species) ? pc.species : 'cat', color: Math.round(num(pc.color, 0, 9, 0)), stage: Math.round(num(pc.stage, 0, 2, 0)), mood: ['normal', 'happy', 'sad', 'sleep'].includes(pc.mood) ? pc.mood : 'normal', ...(str(pc.name, 24) ? { name: str(pc.name, 24) } : {}) });
         const look = (pc) => ({ ...look1(pc), ...(Array.isArray(pc.group) && pc.group.length ? { group: pc.group.slice(0, 4).map(g => look1(obj(g))) } : {}) });
-        const ph = list(h.phone, 80).map(m => { const pc = obj(m.pic); return { id: sid(m.id), t: tm(m.t), by: m.by === 'u' ? 'u' : 'c', text: str(m.text, 400), ...(m.ai ? { ai: 1 } : {}), ...(m.via === 'chat' ? { via: 'chat' } : {}), ...(typeof m.src === 'string' && m.src ? { src: str(m.src, 240) } : {}), ...(m.love ? { love: 1 } : {}), ...(m.liked ? { liked: 1 } : {}), ...(m.kept ? { kept: 1 } : {}), ...(m.pic ? { pic: look(pc) } : {}), ...(m.stk ? { stk: look(obj(m.stk)) } : {}) }; }).filter(m => m.text || m.pic || m.stk);
+        const ph = list(h.phone, 80).map(m => { const pc = obj(m.pic); const cl = obj(m.call), im = url(m.img); return { id: sid(m.id), t: tm(m.t), by: m.by === 'u' ? 'u' : 'c', text: str(m.text, m.call ? 1200 : 400), ...(im ? { img: im, ...(str(m.cap, 80) ? { cap: str(m.cap, 80) } : {}), ...(str(m.desc, 400) ? { desc: str(m.desc, 400) } : {}) } : {}), ...(m.call ? { call: { dir: cl.dir === 'in' ? 'in' : 'out', secs: Math.round(num(cl.secs, 1, 86400, 1)) } } : {}), ...(m.ai ? { ai: 1 } : {}), ...(m.via === 'chat' ? { via: 'chat' } : {}), ...(typeof m.src === 'string' && m.src ? { src: str(m.src, 240) } : {}), ...(m.love ? { love: 1 } : {}), ...(m.liked ? { liked: 1 } : {}), ...(m.kept ? { kept: 1 } : {}), ...(m.pic ? { pic: look(pc) } : {}), ...(m.stk ? { stk: look(obj(m.stk)) } : {}) }; }).filter(m => m.text || m.pic || m.stk || m.img);
         { const fd = obj(h.feed), lk = Object.keys(obj(fd.likes)).filter(k => /^[a-z]:[\w#.:-]{1,120}$/.test(k)).slice(-300), nt = Object.entries(obj(fd.notes)).filter(([k, v]) => /^[a-z]:[\w#.:-]{1,120}$/.test(k) && str(obj(v).text, 200)).slice(-120); if (lk.length || nt.length) out.feed = { likes: Object.fromEntries(lk.map(k => [k, 1])), notes: Object.fromEntries(nt.map(([k, v]) => [k, { t: tm(v.t), text: str(v.text, 200) }])) }; }
         if (ph.length) out.phone = ph; if (h.phoneSeen > 0) out.phoneSeen = tm(h.phoneSeen);
+        { const pm = obj(h.phoneMemo), tx = typeof pm.text === 'string' ? pm.text.trim().slice(0, 900) : ''; if (tx) out.phoneMemo = { text: tx, t: tm(pm.t), upto: tm(pm.upto) }; }
         // ของเราสองคน และสวนหลังบ้าน
         if (obj(h.greet).on === false || obj(h.greet).ai === true) out.greet = { on: h.greet.on !== false, ai: h.greet.ai === true };
         { const qa = list(h.qa, 120).filter(x => day(x.d) && str(x.me, 400)).map(x => ({ d: x.d, i: Math.round(num(x.i, 0, 999, 0)), q: str(x.q, 200), me: str(x.me, 400), them: str(x.them, 500), t: tm(x.t) })); if (qa.length) out.qa = qa; }
@@ -113,7 +114,7 @@ export function cleanHome(raw) {
     return out;
 }
 
-const homeImages = (h) => [...(h.photos || []), ...Object.values(h.faces || {})].map(p => p.url).filter(u => u?.startsWith('/user/images/'));
+const homeImages = (h) => [...[...(h.photos || []), ...Object.values(h.faces || {})].map(p => p.url), ...(h.phone || []).map(m => m.img)].filter(u => u?.startsWith('/user/images/'));
 const imagesOf = (p) => [p.image, p.bg?.url, ...Object.values(p.album || {}).flatMap(a => Object.values(a || {}))].filter(u => u?.startsWith('/user/images/'));
 const toData = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(); const b = await r.blob(); return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }); };
 
@@ -141,6 +142,6 @@ export async function restoreImages({ pets, homes = {}, images }, save) {
         if (images[u]) map[u] = await save(images[u], 'pet-import');
     }
     const fix = (u) => map[u] || u;
-    for (const h of Object.values(homes)) for (const p of [...h.photos, ...Object.values(h.faces)]) p.url = fix(p.url);
+    for (const h of Object.values(homes)) { for (const p of [...h.photos, ...Object.values(h.faces)]) p.url = fix(p.url); for (const m of h.phone || []) if (m.img) m.img = fix(m.img); }
     for (const p of pets) { if (p.image) p.image = fix(p.image); if (p.bg) p.bg.url = fix(p.bg.url); for (const a of Object.values(p.album || {})) for (const k of Object.keys(a)) a[k] = fix(a[k]); }
 }

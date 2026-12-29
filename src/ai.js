@@ -73,7 +73,7 @@ function recentChat(count, who) {
 }
 
 /** ตัวตนของตัวละคร ใช้กับทุกคำขอที่ต้องเป็นเสียงของเขา */
-function persona(who, set) {
+function persona(who, set, scene = '') {
     const f = who.fields || {};
     return [
         `You are ${who.char}. Stay completely in character: their personality, voice, habits and their relationship with ${who.user}.`,
@@ -81,7 +81,8 @@ function persona(who, set) {
         f.personality && `[Personality]\n${cut(f.personality, 1200)}`,
         f.scenario && `[Scenario]\n${cut(f.scenario, 1200)}`,
         f.persona && `[${who.user}]\n${cut(f.persona, 1500)}`,
-        `This is a small side scene: ${who.user} and ${who.char} are raising a pet together. It runs beside the main roleplay and does not advance its plot.`,
+        scene === 'phone' ? `This is ${who.user} and ${who.char}'s private chat and calls on their phones: an ordinary couple talking about anything in their lives. It runs beside the main roleplay and does not advance its plot.`
+            : `This is a small side scene: ${who.user} and ${who.char} are raising a pet together. It runs beside the main roleplay and does not advance its plot.`,
         set.note && `[Extra instructions]\n${cut(set.note, 1500)}`,
     ].filter(Boolean).join('\n\n');
 }
@@ -215,14 +216,41 @@ export function storyTail(n = 4, each = 280) {
     const chat = (st().chat || []).filter(m => !m.is_system && typeof m.mes === 'string' && m.mes.trim()).slice(-n);
     return chat.map(m => `${m.name}: ${cut(strip(m.mes).replace(/\s+/g, ' '), each)}`).join('\n');
 }
-export async function textBack(pets, who, set, thread, back, clock = '', out = '') {
-    const names = pets.map(p => p.name).join(' and '), story = storyTail();
-    const prompt = [`[The pet${pets.length > 1 ? 's' : ''} they raise together]\n${pets.slice(0, 2).map(p => describePet(p, who)).join('\n\n')}`,
-        `[Situation]\n${who.char} and ${who.user} are a couple who live together${clock ? `. It is ${clock} now` : ''}. ${out ? `${who.user} is out of the house right now and ${who.char} is at home looking after ${names}. Right now at home: ${out}.` : back ? `${who.char} is away at work and expects to be home around ${back}; ${who.user} is at home with ${names}.` : `They are not in the same room at the moment; ${names} ${pets.length > 1 ? 'are' : 'is'} at home.`} They are chatting in their private messaging app.`,
-        ...(story ? [`[Latest moments of their ongoing story, for continuity only]\n${story}`] : []),
-        `[Chat so far]\n${thread}`,
-        `[Task]\nWrite what ${who.char} sends next, in ${who.char}'s own voice and personality, the way a partner really texts: casual, warm in ${who.char}'s own way, reacting to what ${who.user} just said (answer any of ${who.user}'s messages that are still unanswered) and keeping the conversation going. Send 1 to 3 short chat messages, each on its own line, most of them under 15 words. Emoji only if they suit ${who.char}. Plain text only: no narration, no actions, no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
-    return tidy(await send({ systemPrompt: persona(who, set), prompt }, set), who).replace(/\*[^*\n]*\*/g, '').replace(/\*/g, '').split('\n').map(l => l.replace(/^["“”']+|["“”']+$/g, '').trim()).filter(Boolean).join('\n').slice(0, 500);
+/** น้องที่บ้านแบบย่อ บรรทัดเดียวต่อตัว (มือถือคุยได้ทุกเรื่อง น้องเป็นแค่ฉากหลัง) */
+const petBrief = (p) => `${p.name}, a ${STAGES[stageOf(p)].en} ${p.image ? 'pet' : kindEn(p) || 'pet'} (${TRAITS[p.trait]?.en || 'sweet'}), currently ${status(p).en}`;
+/** สรุปเรื่องของแชทหลักจากส่วนเสริม Summarize ของ SillyTavern ถ้าผู้เล่นเปิดใช้อยู่ */
+function stSummary(max = 700) { try { const v = st().extensionPrompts?.['1_memory']?.value; return typeof v === 'string' && v.trim() ? cut(strip(v).replace(/\s+/g, ' '), max) : ''; } catch { return ''; } }
+/** ส่วนหัวของคำขอฝั่งมือถือ ใช้ทั้งแชทและโทร */
+function phoneFrame(pets, who, { back = '', clock = '', out = '', memo = '', storyN = 8 } = {}) {
+    const names = pets.map(p => p.name).join(' and '), n = Math.max(0, Math.min(16, Number(storyN) || 0)), story = n ? storyTail(n, n > 8 ? 240 : 320) : '', sum = n ? stSummary() : '';
+    return [`[Situation]\n${who.char} and ${who.user} are a couple who live together${clock ? `. It is ${clock} now` : ''}. ${out ? `${who.user} is out of the house right now and ${who.char} is at home. Right now at home: ${out}.` : back ? `${who.char} is away at work and expects to be home around ${back}; ${who.user} is at home.` : 'They are not in the same room at the moment.'}`,
+        ...(pets.length ? [`[Background: the pet${pets.length > 1 ? 's' : ''} they raise together at home]\n${pets.slice(0, 4).map(petBrief).join('\n')}`] : []),
+        ...(sum ? [`[Their story so far, summarized]\n${sum}`] : []),
+        ...(story ? [`[Latest moments of their ongoing story, for continuity]\n${story}`] : []),
+        ...(memo ? [`[What ${who.char} remembers from their earlier chats and calls on the phone]\n${cut(memo, 900)}`] : []),
+        names];
+}
+const ANY = (who, names) => `The conversation can be about anything at all: their day, work, food, plans, feelings, teasing, flirting, worries, whatever is happening in their story. Follow what ${who.user} is talking about and stay on it. ${names ? `Mention ${names} only when ${who.user} brings them up or it comes up naturally; do not steer the talk back to the pets.` : ''}`;
+/** ตอบแชทในมือถือ  opt = { memo, storyN, image (data URL ของรูปที่เราเพิ่งส่ง ให้โมเดลที่มองรูปได้) } */
+export async function textBack(pets, who, set, thread, back, clock = '', out = '', opt = {}) {
+    const frame = phoneFrame(pets, who, { back, clock, out, memo: opt.memo, storyN: opt.storyN }), names = frame.pop(), image = !set.profile && opt.image ? opt.image : '';
+    const prompt = [...frame, `[Chat so far in their private messaging app]\n${thread}`,
+        `[Task]\nWrite what ${who.char} sends next, in ${who.char}'s own voice and personality, the way a partner really texts: casual, warm in ${who.char}'s own way, reacting to what ${who.user} just said (answer any of ${who.user}'s messages that are still unanswered) and keeping the conversation going. ${ANY(who, names)}${image ? ` The attached image is the photo ${who.user} just sent: react to what is actually in it.` : ''} Send 1 to 3 short chat messages, each on its own line, most of them under 15 words. Emoji only if they suit ${who.char}. Plain text only: no narration, no actions, no asterisks, no quotation marks, no name in front.`, languageRule(set, who.user)].join('\n\n');
+    return tidy(await send({ systemPrompt: persona(who, set, 'phone'), prompt, image }, set), who).replace(/\*[^*\n]*\*/g, '').replace(/\*/g, '').split('\n').map(l => l.replace(/^["“”']+|["“”']+$/g, '').trim()).filter(Boolean).join('\n').slice(0, 500);
+}
+/** โทรคุยกัน: สิ่งที่ตัวละครพูดในสาย ยาวกว่าแชท  call = { dir: 'out' | 'in', topic, said: [{ by, text }] } */
+export async function phoneCall(pets, who, set, thread, back, clock, out, call, opt = {}) {
+    const frame = phoneFrame(pets, who, { back, clock, out, memo: opt.memo, storyN: opt.storyN }), names = frame.pop(), said = Array.isArray(call.said) ? call.said : [], first = !said.length;
+    const prompt = [...frame, ...(thread ? [`[Their recent text chat]\n${thread}`] : []),
+        `[The phone call]\n${call.dir === 'in' ? `${who.char} has just phoned ${who.user}, and ${who.user} picked up.` : `${who.user} has just phoned ${who.char}, and ${who.char} picked up.`}${call.topic ? ` ${who.user} wants to talk about: "${cut(call.topic, 200)}".` : ''}${said.length ? `\nThe call so far:\n${said.slice(-8).map(x => `${x.by === 'u' ? who.user : who.char}: ${cut(x.text, 400)}`).join('\n')}` : ''}`,
+        `[Task]\nWrite what ${who.char} says ${first ? 'as the call begins' : 'next on the call'}, in ${who.char}'s own speaking voice: natural spoken sentences, the way ${who.char} really talks on the phone with a partner${first && call.dir === 'in' ? `, including why ${who.char} is calling` : ''}. ${ANY(who, names)} This is a voice call, so let ${who.char} talk longer than in texts: 4 to 7 spoken lines, each on its own line, with small pauses, reactions and one or two questions that give ${who.user} room to answer. Spoken words only: no narration, no actions, no asterisks, no quotation marks, no name in front, and do not speak for ${who.user}.`, languageRule(set, who.user)].join('\n\n');
+    return tidy(await send({ systemPrompt: persona(who, set, 'phone'), prompt }, set), who).replace(/\*[^*\n]*\*/g, '').replace(/\*/g, '').split('\n').map(l => l.replace(/^["“”'\-•\s]+|["“”'\s]+$/g, '').trim()).filter(Boolean).slice(0, 8).join('\n').slice(0, 1200);
+}
+/** สรุปเรื่องที่คุยกันในมือถือ เก็บเป็นความจำของตัวละคร  old = ความจำเดิม */
+export async function phoneMemo(who, set, old, thread) {
+    const prompt = [...(old ? [`[What ${who.char} already remembers]\n${cut(old, 900)}`] : []), `[New messages and calls between ${who.user} and ${who.char} on their phones]\n${thread}`,
+        `[Task]\nUpdate the list of what ${who.char} should remember from their phone chats: merge the old memory with the new messages. Keep lasting things only: facts about ${who.user}'s life, plans and promises they made, things ${who.user} likes or dislikes, running jokes, worries, how they felt about each other. Drop greetings and small talk. Write 4 to 9 short lines, each starting with "- ", plain statements in the third person using the names ${who.user} and ${who.char}, at most 700 characters in total. Output the list only.`, languageRule(set, who.user)].join('\n\n');
+    return (await send({ systemPrompt: 'You keep concise, accurate memory notes of a conversation. You never invent details.', prompt }, set)).replace(/\*/g, '').split('\n').map(l => l.replace(/^[-•\s]+/, '').trim()).filter(Boolean).slice(0, 10).map(l => `- ${l}`).join('\n').slice(0, 900);
 }
 /** ทักเช้าหรือบอกฝันดีในมือถือด้วยคำของตัวละครเอง  kind = 'am' | 'pm' */
 export async function greeting(pets, who, set, kind, clock) {

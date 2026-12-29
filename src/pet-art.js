@@ -218,7 +218,7 @@ const STAGE = [{ all: 0.74, body: 0.74 }, { all: 0.88, body: 0.88 }, { all: 1, b
  */
 /** ที่อยู่ตามชนิด: ปลาอยู่ในโหล นกเกาะคอน สัตว์เลื้อยคลานอยู่บนหิน วาดติดไปกับตัวน้องทุกที่ (ปิดได้ในตั้งค่า) */
 export const artOpts = { habitat: () => true };
-const HABITAT = { goldfish: 'bowl', betta: 'bowl', crayfish: 'bowl', axolotl: 'bowl', hermitcrab: 'sand', cockatiel: 'perch', budgie: 'perch', lovebird: 'perch', conure: 'perch', cockatoo: 'perch', owl: 'perch', phoenix: 'perch', hong: 'perch', chameleon: 'perch', beardie: 'rock', gecko: 'rock', tortoise: 'rock', python: 'rock', frog: 'pad' };
+const HABITAT = { goldfish: 'bowl', betta: 'bowl', crayfish: 'bowl', axolotl: 'bowl', hermitcrab: 'sand', cockatiel: 'perch', budgie: 'perch', lovebird: 'perch', conure: 'perch', cockatoo: 'perch', owl: 'perch', phoenix: 'perch', hong: 'perch', chameleon: 'perch', beardie: 'rock', gecko: 'rock', tortoise: 'rock', python: 'rock', frog: 'pad', macaw: 'perch', javasparrow: 'perch', iguana: 'rock', slider: 'rock', clownfish: 'bowl', octopus: 'bowl' };
 export const habitatOf = (pack) => (Object.hasOwn(HABITAT, pack) ? HABITAT[pack] : '');
 const BOWL = 'M38 76C20 100 18 150 44 176C58 188 142 188 156 176C182 150 180 100 162 76Z';
 // [หลังตัวน้อง, หน้าตัวน้อง, การจัดวางตัวน้อง]

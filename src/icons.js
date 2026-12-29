@@ -28,6 +28,13 @@ export const ICON = {
     back: f('<path d="M14.500 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>'),
     send: f('<path d="M3 4.200l18.500 7.800L3 19.800l2.300-6.300 8-1.500-8-1.500Z"/>'),
     again: f('<path d="M19 8.500A8 8 0 1 0 20 13" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path d="M21 3.500v6.500h-6.500Z"/>'),
+    call: f('<path d="M6.600 2.500h3.200l1.600 4.600-2.200 1.600a12.600 12.600 0 0 0 6.100 6.100l1.600-2.200 4.600 1.600v3.200a2.400 2.400 0 0 1-2.600 2.400A17.900 17.900 0 0 1 4.200 5.100 2.400 2.400 0 0 1 6.600 2.500Z"/>'),
+    hang: f('<path d="M6.600 2.500h3.200l1.600 4.600-2.200 1.600a12.600 12.600 0 0 0 6.100 6.100l1.600-2.200 4.600 1.600v3.200a2.400 2.400 0 0 1-2.600 2.400A17.900 17.900 0 0 1 4.200 5.100 2.400 2.400 0 0 1 6.600 2.500Z" transform="rotate(135 12 12)"/>'),
+    pic: f('<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3.500 3.200a2 2 0 1 0 0 4a2 2 0 0 0 0-4ZM4.500 17.500h15L15.300 12l-3 3.600-3-3.200Z" fill-rule="evenodd"/>'),
+    cal: f('<path d="M7 2v2.500H4.500a2 2 0 0 0-2 2V20a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V6.500a2 2 0 0 0-2-2H17V2h-2.300v2.500H9.300V2ZM4.800 10h14.400v9.700H4.800Zm2.400 2.300h3.400v3.200H7.200Z" fill-rule="evenodd"/>'),
+    sprout: f('<path d="M12 21.500v-8M12 13.500C12 9 9.500 6.500 4 6.500C4 11 6.800 13.500 12 13.500ZM12 15c0-4 2.600-6.500 8-6.500C20 13 17 15 12 15Z" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>'),
+    jar: f('<path d="M7.500 2.500h9v3h-9ZM6 7h12a2 2 0 0 1 2 2v10.500a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm6 3.500a4 4 0 1 0 0 8a4 4 0 0 0 0-8Z" fill-rule="evenodd"/>'),
+    ask: f('<path d="M12 2.500a9.500 9.500 0 1 0 0 19a9.500 9.500 0 0 0 0-19Zm-1.200 12.300c0-2.900 3-3 3-5a1.800 1.800 0 0 0-3.600 0H8a4 4 0 0 1 8 0c0 2.900-3 3.200-3 5Zm0 1.700h2.400v2.400h-2.400Z" fill-rule="evenodd"/>'),
     coin: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9.500" fill="#A87610"/><circle cx="12" cy="11.500" r="9.500" fill="#EDB93B"/><g fill="#A87610" transform="translate(5.400 4.600) scale(.55)"><ellipse cx="12" cy="16" rx="5.500" ry="4.600"/><ellipse cx="5.200" cy="11" rx="2.200" ry="3"/><ellipse cx="9.200" cy="6.600" rx="2.200" ry="3.100"/><ellipse cx="14.800" cy="6.600" rx="2.200" ry="3.100"/><ellipse cx="18.800" cy="11" rx="2.200" ry="3"/></g></svg>`,
 };
 const c = (s) => `<svg viewBox="0 0 40 40" aria-hidden="true">${s}</svg>`;

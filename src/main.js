@@ -584,7 +584,9 @@ function addMenus() {
         else if ((m = v.match(/^(ร้าน|ซื้อ|shop|ศูนย์|shelter|ข้างทาง|เก็บ|stray|ของขวัญ|gift)/i))) ui.adoptFrom({ ร้าน: 'shop', ซื้อ: 'shop', shop: 'shop', ศูนย์: 'shelter', shelter: 'shelter', ข้างทาง: 'stray', เก็บ: 'stray', stray: 'stray' }[m[1].toLowerCase()] || 'gift');
         else if ((m = v.match(/^(?:สลับ|เลือก|switch)\s*(.*)$/i))) { const l = petsHere(), t = l.find(p => m[1] && p.name.includes(m[1].trim())) || (m[1] ? null : l[1]); if (t) { app.activate(t.id); ui.switched(); ui.command('status'); } else toastr.info(l.length > 1 ? `มี ${l.map(p => p.name).join(', ')}` : 'บ้านนี้มีน้องตัวเดียว'); }
         else if (/^(?:อัปเดต|อัปเดท|อัพเดต|อัพเดท|update|มีอะไรใหม่)/i.test(v)) checkUpdate(true);
-        else if (/^(?:มือถือ|โทรศัพท์|แชท|ทักหา|phone|chat)/i.test(v)) ui.openHome('phone');
+        else if (/^(?:มือถือ|โทรศัพท์|phone)/i.test(v)) ui.openHome('apps');
+        else if (/^(?:โทร|call)/i.test(v)) ui.openHome('call');
+        else if (/^(?:แชท|ทักหา|chat)/i.test(v)) ui.openHome('phone');
         else if (/^(?:สวน|ปลูก|garden)/i.test(v)) ui.openHome('garden');
         else if (/^(?:คำถาม|question)/i.test(v)) ui.openHome('qa');
         else if (/^(?:จับคู่|match)/i.test(v)) ui.openHome('match');

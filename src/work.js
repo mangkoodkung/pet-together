@@ -147,6 +147,34 @@ export function quick(home, k, pet, uid, now = Date.now(), pic = null, canned = 
 }
 /** ข้อความที่ผู้เล่นพิมพ์เอง (ไม่มีคำตอบจนกว่าจะกดให้ตอบ) */
 export function say(home, text, uid, now = Date.now()) { const t = String(text).replace(/\s+/g, ' ').trim().slice(0, 300); if (!t) return null; const m = { id: uid(), t: now, by: 'u', text: t }; post(home, m); return m; }
+/** รูปจริงที่เราส่งในแชท (จากอัลบั้มหรือจากเครื่อง)  desc = คำบรรยายภาพที่มีอยู่แล้ว (รูปจากอัลบั้ม) */
+export function photo(home, url, cap, desc, uid, now = Date.now()) {
+    const u = String(url || ''); if (!u) return null;
+    const c = String(cap || '').replace(/\s+/g, ' ').trim().slice(0, 80), d = String(desc || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    const m = { id: uid(), t: now, by: 'u', text: '', img: u, ...(c ? { cap: c } : {}), ...(d ? { desc: d } : {}) }; post(home, m); return m;
+}
+/** รูปล่าสุดของเราที่เขายังไม่ได้ตอบ (ไว้แนบให้โมเดลที่มองรูปได้) */
+export const freshImg = (home) => { const l = Array.isArray(home?.phone) ? home.phone : [], i = l.findLastIndex(m => m.by === 'c'); return l.slice(i + 1).findLast(m => m.by === 'u' && m.img) || null; };
+/** บันทึกสายโทรลงแชท  dir = 'out' เราโทรหา | 'in' เขาโทรมา  lines = สิ่งที่เขาพูดในสาย */
+export function callLog(home, dir, lines, secs, uid, now = Date.now()) {
+    const t = (Array.isArray(lines) ? lines : []).map(x => String(x).replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').slice(0, 1200); if (!t) return null;
+    const m = { id: uid(), t: now, by: 'c', text: t, call: { dir: dir === 'in' ? 'in' : 'out', secs: Math.max(1, Math.min(86400, Math.round(Number(secs) || 0))) }, ai: 1 }; post(home, m); return m;
+}
+export const mmss = (secs) => { const s = Math.max(0, Math.round(Number(secs) || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+// ---------- ความจำของมือถือ: สรุปเรื่องที่เคยคุย เก็บไว้แม้ข้อความเก่าจะหลุดไป ----------
+export const MEMO_MAX = 900, MEMO_EVERY = 40;
+export const memoOf = (home) => { const m = obj(home?.phoneMemo); return typeof m.text === 'string' && m.text.trim() ? { text: m.text, t: Number(m.t) || 0, upto: Number(m.upto) || 0 } : null; };
+/** ข้อความที่ยังไม่ได้สรุป */
+export const memoNew = (home) => { const up = memoOf(home)?.upto || 0; return (Array.isArray(home?.phone) ? home.phone : []).filter(m => m.t > up); };
+export const memoDue = (home) => memoNew(home).length >= MEMO_EVERY;
+/** ข้อความที่จะส่งให้โมเดลสรุป (เฉพาะที่ยังไม่ได้สรุป มากสุด 80 ฟอง) */
+export const memoThread = (home, who) => memoNew(home).slice(-MAX_SMS).map(m => lineOf(m, who)).join('\n');
+export function setMemo(home, text, now = Date.now(), upto = null) {
+    const t = String(text || '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim().slice(0, MEMO_MAX), old = memoOf(home);
+    if (!t) { delete home.phoneMemo; return null; }
+    home.phoneMemo = { text: t, t: now, upto: upto ?? old?.upto ?? 0 }; return home.phoneMemo;
+}
 /** คำตอบจากโมเดล */
 export function answer(home, text, uid, now = Date.now()) { const t = String(text).replace(/\s+/g, ' ').trim().slice(0, 400); if (!t) return null; const m = { id: uid(), t: now, by: 'c', text: t, ai: 1 }; post(home, m); return m; }
 /** คำตอบจากโมเดลแบบหลายบรรทัด: บรรทัดละหนึ่งฟองข้อความ ไม่เกินสามฟอง */
@@ -161,10 +189,12 @@ export const unsent = (home) => { const l = Array.isArray(home?.phone) ? home.ph
 export function toChat(home, who, petName, english) {
     const list = unsent(home); if (!list.length) return null;
     const pm = list.findLast(m => m.pic), sm = list.findLast(m => m.stk); petName = pm ? (pm.pic.group?.length ? (english ? 'all the pets' : 'น้องทุกตัว') : pm.pic.name || petName) : sm?.stk.name || petName;
-    const pics = list.filter(m => m.pic).length, stk = sm, texts = list.filter(m => !m.pic && !m.stk).map(m => `"${m.text}"`), feel = stk ? MOOD_TH[stk.stk.mood] || '' : '', feelEn = stk ? MOOD_EN[stk.stk.mood] || 'cute' : '';
+    const im = list.findLast(m => m.img), pics = list.filter(m => m.pic).length, stk = sm, texts = list.filter(m => !m.pic && !m.stk && !m.img).map(m => `"${m.text}"`), feel = stk ? MOOD_TH[stk.stk.mood] || '' : '', feelEn = stk ? MOOD_EN[stk.stk.mood] || 'cute' : '';
     const lead = english ? (texts.length ? `*texts ${who.nick}${pics ? ` and sends a photo of ${petName}` : stk ? ` with a ${feelEn} ${petName} sticker` : ''}*` : pics ? `*sends ${who.nick} a photo of ${petName} by text*` : `*sends ${who.nick} a ${feelEn} ${petName} sticker*`) : (texts.length ? `*พิมพ์ข้อความหา${who.nick}ทางมือถือ${pics ? ` พร้อมส่งรูป${petName}ไปด้วย` : stk ? ` พร้อมสติกเกอร์${petName}${feel}` : ''}*` : pics ? `*ส่งรูป${petName}ให้${who.nick}ทางมือถือ*` : `*ส่งสติกเกอร์${petName}${feel}ให้${who.nick}ทางมือถือ*`);
+    const shot = im ? (english ? `*sends ${who.nick} a photo by text${im.cap ? `, captioned "${im.cap}"` : ''}*` : `*ส่งรูปให้${who.nick}ทางมือถือ${im.cap ? ` เขียนใต้รูปว่า "${im.cap}"` : ''}*`) : '';
+    const only = im && !pics && !stk; // มีแต่รูปจริง (กับข้อความ) ไม่ต้องพูดถึงรูปน้อง
     for (const m of list) m.via = 'chat';
-    return { text: [lead, ...texts].join('\n'), n: list.length, facts: list.map(m => (m.pic?.group?.length ? `${who.user} sent ${who.char} a group photo of ${[m.pic, ...m.pic.group].map(g => g.name).filter(Boolean).join(', ')} together by text message` : m.pic ? `${who.user} sent ${who.char} a photo of ${petName} (${m.pic.mood === 'sleep' ? 'asleep' : `looking ${m.pic.mood}`}) by text message` : m.stk ? `${who.user} sent ${who.char} a chat sticker of ${petName} looking ${MOOD_EN[m.stk.mood] || 'cute'}` : '')).filter(Boolean) };
+    return { text: [...(only && !texts.length ? [] : [only ? (english ? `*texts ${who.nick}*` : `*พิมพ์ข้อความหา${who.nick}ทางมือถือ*`) : lead]), ...(shot ? [shot] : []), ...texts].join('\n'), n: list.length, ...(im ? { media: { url: im.img, title: im.cap || '' } } : {}), facts: list.map(m => (m.img ? `${who.user} sent ${who.char} a photo by text message${m.cap ? ` captioned "${m.cap}"` : ''}${m.desc ? `; the photo shows: ${m.desc}` : ''}` : m.pic?.group?.length ? `${who.user} sent ${who.char} a group photo of ${[m.pic, ...m.pic.group].map(g => g.name).filter(Boolean).join(', ')} together by text message` : m.pic ? `${who.user} sent ${who.char} a photo of ${petName} (${m.pic.mood === 'sleep' ? 'asleep' : `looking ${m.pic.mood}`}) by text message` : m.stk ? `${who.user} sent ${who.char} a chat sticker of ${petName} looking ${MOOD_EN[m.stk.mood] || 'cute'}` : '')).filter(Boolean) };
 }
 /** คืนสถานะยังไม่ได้ส่ง เมื่อส่งเข้าแชทหลักไม่สำเร็จ */
 export const untell = (home, n) => { const l = (Array.isArray(home?.phone) ? home.phone : []).filter(m => m.by === 'u' && m.via === 'chat').slice(-n); for (const m of l) delete m.via; };
@@ -185,14 +215,26 @@ export function fromChat(home, src, texts, uid, now = Date.now()) {
 /** ข้อความในมือถือช่วงล่าสุดที่แชทหลักยังไม่เคยเห็น ไว้แนบให้ตัวละครรู้ */
 export function recentLines(home, who, now = Date.now(), n = 6, hours = 12) {
     const l = (Array.isArray(home?.phone) ? home.phone : []).filter(m => !m.via && !m.src && now - m.t < hours * HOUR).slice(-n);
-    return l.map(m => `${m.by === 'u' ? who.user : who.char}: ${m.stk ? '(sticker)' : m.pic ? '(photo of the pet)' : m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text}`);
+    return l.map(m => lineOf(m, who, false));
 }
 /** ข้อความล่าสุดเป็นของเรา และเขายังไม่ได้ตอบ */
 export const owed = (home) => (Array.isArray(home?.phone) ? home.phone : []).at(-1)?.by === 'u';
 /** ข้อความล่าสุดของเรา (นับสติกเกอร์และรูปด้วย) */
 export const lastMine = (home) => (Array.isArray(home?.phone) ? home.phone : []).findLast(m => m.by === 'u') || null;
 /** บทสนทนาช่วงท้ายเป็นข้อความธรรมดา ไว้ส่งให้โมเดล */
-export const tail = (home, who, n = 12) => (Array.isArray(home?.phone) ? home.phone : []).slice(-n).map(m => `${m.by === 'u' ? who.user : who.char}: ${m.stk ? `(sticker of ${m.stk.name || 'the pet'} looking ${m.stk.mood === 'sleep' ? 'sleepy' : m.stk.mood})` : m.pic?.group?.length ? `(sent a group photo of ${[m.pic, ...m.pic.group].map(g => g.name).filter(Boolean).join(', ') || 'all their pets'} together)` : m.pic ? `(sent a photo of ${m.pic.name || 'the pet'}, looking ${m.pic.mood === 'sleep' ? 'asleep' : m.pic.mood})` : m.text}`).join('\n');
+const short = (t, n) => (t.length > n ? `${t.slice(0, n)}…` : t);
+/** ข้อความหนึ่งฟองเป็นบรรทัดอังกฤษสำหรับโมเดล  long = ใส่รายละเอียดเต็ม */
+export function lineOf(m, who, long = true) {
+    const by = m.by === 'u' ? who.user : who.char;
+    if (m.call) return `(${m.call.dir === 'in' ? `${who.char} phoned ${who.user}` : `${who.user} phoned ${who.char}`}; on the call ${who.char} said: ${short(String(m.text || ''), long ? 420 : 110)})`;
+    const body = m.stk ? (long ? `(sticker of ${m.stk.name || 'the pet'} looking ${m.stk.mood === 'sleep' ? 'sleepy' : m.stk.mood})` : '(sticker)')
+        : m.pic?.group?.length ? (long ? `(sent a group photo of ${[m.pic, ...m.pic.group].map(g => g.name).filter(Boolean).join(', ') || 'all their pets'} together)` : '(photo of the pets)')
+        : m.pic ? (long ? `(sent a photo of ${m.pic.name || 'the pet'}, looking ${m.pic.mood === 'sleep' ? 'asleep' : m.pic.mood})` : '(photo of the pet)')
+        : m.img ? `(sent a photo${m.cap ? ` with the caption "${m.cap}"` : ''}${long && m.desc ? `; it shows: ${m.desc}` : ''})`
+        : long ? m.text : short(m.text, 90);
+    return `${by}: ${body}`;
+}
+export const tail = (home, who, n = 12) => (Array.isArray(home?.phone) ? home.phone : []).slice(-n).map(m => lineOf(m, who)).join('\n');
 
 /** กลับถึงบ้าน: น้องดีใจ บางวันมีของฝาก  คืนข้อความสำหรับไดอารี่และแชท แล้วปิดการ์ด */
 export function welcome(home, pets, who) {
