@@ -132,7 +132,7 @@ export async function drawPage(canvas, page, no, total, o) {
             c.textAlign = 'left'; c.textBaseline = 'top'; c.font = font(46, 700); c.fillStyle = INK; c.fillText('ครั้งแรกของเรา', L, r.y); const tw = c.measureText('ครั้งแรกของเรา').width; c.strokeStyle = C.pop; c.lineWidth = 4; c.lineCap = 'round'; c.setLineDash([12, 11]); c.beginPath(); c.moveTo(L, r.y + 68); c.lineTo(L + tw, r.y + 68); c.stroke(); c.setLineDash([]);
             let y = r.y + 96, i = 0;
             for (const f of r.list) {
-                const im = f.url ? await o.load(f.url) : f.place ? await o.load(solid(dateSVG(f.place), 300, 195)) : null, tx = L + 150;
+                const im = f.url ? await o.load(f.url) : f.place ? await o.load(solid(dateSVG(f.place, 'full'), 300, 195)) : null, tx = L + 150;
                 c.save(); c.translate(L + 62, y + 52); c.rotate((i++ % 2 ? 1 : -1) * .035); c.shadowColor = 'rgba(30,42,80,.3)'; c.shadowBlur = 9; c.shadowOffsetY = 4; c.fillStyle = '#fff'; c.fillRect(-58, -46, 116, 92); c.shadowColor = 'transparent';
                 if (im) cover(c, im, -52, -40, 104, 80, .3); else { c.fillStyle = ['#FFD3DC', '#D5E5FF', '#FFF0A8', '#CFF0DC'][i % 4]; c.fillRect(-52, -40, 104, 80); shape(c, f.k === 'pet' || f.k === 'baby' || f.k === 'friend' ? 'paw' : f.k === 'fest' ? 'star' : 'heart', 0, 0, 2.4, C.bg); }
                 c.restore(); c.textAlign = 'left'; c.textBaseline = 'top'; c.fillStyle = C.bg; c.font = font(23, 700); c.fillText(thDay(f.t, { day: 'numeric', month: 'long', year: 'numeric' }), tx, y - 6); c.fillStyle = INK; c.font = font(31, 700); c.fillText(FIRSTS[f.k], tx, y + 26); c.fillStyle = SUB; c.font = font(26, 500); c.fillText(f.lines[0] || '', tx, y + 70);

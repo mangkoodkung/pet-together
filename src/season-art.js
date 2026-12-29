@@ -1,7 +1,9 @@
 // ภาพห้องตามเทศกาล และอากาศนอกหน้าต่าง
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { ART, heart, redLamp } = await import(`./home-art.js${V}`);
+const { heart, redLamp, decorArt } = await import(`./home-art.js${V}`);
+/** ของแต่งบ้านที่โผล่มาในวันเทศกาล ใช้รูปวาดเหมือนของแต่งบ้านจริง */
+const ART = new Proxy({}, { get: (_, k) => (o) => decorArt(k, o) });
 const { newYear } = await import(`./season.js${V}`);
 const at = (x, y, s, art) => `<g transform="translate(${x} ${y}) scale(${s})">${art}</g>`;
 const box = (x, y, w, h, c, r) => `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="3" fill="${c}"/><rect x="${-w / 2 - 2}" y="${-h}" width="${w + 4}" height="${Math.round(h * .26)}" rx="2" fill="${c}"/><rect x="${-w / 2 - 2}" y="${-h + Math.round(h * .26) - 2}" width="${w + 4}" height="2" fill="#000" opacity=".16"/><path d="M0 0V${-h}" stroke="${r}" stroke-width="5"/><path d="M0 ${-h}c-14 -13 -20 -2 -13 2c4 2 9 0 13 -2c4 2 9 4 13 2c7 -4 1 -15 -13 -2Z" fill="${r}"/></g>`;
@@ -10,6 +12,39 @@ const bat = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="
 const lantern = (x, y, s) => `<g class="float" transform="translate(${x} ${y}) scale(${s})"><ellipse cy="2" rx="30" ry="32" fill="#F8A85A" opacity=".2"/><path d="M-13 -14q13 -9 26 0l-3 28h-20Z" fill="#FBD08A"/><path d="M-10 14h20l1 -9h-22Z" fill="#F0894A"/><path d="M-5 -16l1 29M5 -16l-1 29" stroke="#E89A4C" stroke-width="1.400" fill="none"/></g>`;
 const bulbs = (y, dip, cols) => `<path d="M-4 ${y}Q100 ${y + dip * 2} 200 ${y}T404 ${y}" fill="none" stroke="#2F4A3A" stroke-width="2.600"/>${Array.from({ length: 13 }, (_, i) => { const x = 10 + i * 32, t = (x % 200) / 200, yy = y + (x < 200 ? 1 : -1) * 4 * dip * t * (1 - t); return `<g class="bulb" style="animation-delay:${(i % 4) * .6}s"><circle cx="${x}" cy="${yy + 9}" r="10" fill="${cols[i % cols.length]}" opacity=".22"/><path d="M${x - 4} ${yy + 4}h8q2 10 -4 13q-6 -3 -4 -13Z" fill="${cols[i % cols.length]}"/></g>`; }).join('')}`;
 
+// --- ของประดับเทศกาลแบบรูปวาด (สร้างจากเครื่องมือ) ---
+const FP = { xmasbulbs: [720, 205], songkranflags: [720, 196], halloweenflags: [720, 197], cnylanterns: [720, 278], whiteday: [720, 172], kidsflags: [720, 178], eastereggs: [720, 211], catheads: [720, 204], jasmine: [720, 214], bones: [720, 199], yellowflags: [720, 194], heartdrops: [720, 213], sakurabranch: [720, 178], tinsel: [720, 229], moonlanterns: [720, 250], fireworkgold: [300, 283], fireworkpink: [300, 286], fireworkblue: [300, 284], foilballoon: [204, 300], skylantern: [271, 300], web: [300, 267], bat: [300, 182], ghost: [300, 288], giftred: [287, 300], giftgreen: [200, 300], giftblue: [300, 281], wreath: [300, 286], firecrackers: [133, 300], paperplane: [300, 215], yarn: [300, 281], ball: [294, 300], vasewhite: [258, 300], vaseyellow: [266, 300], easterbasket: [284, 300], fullmoon: [298, 300], mooncakes: [300, 203], bamboo: [233, 300], waterbucket: [300, 298], heartballoon: [217, 300], chocolates: [300, 296], partycake: [260, 300], bigbox: [300, 232], nest: [300, 200] };
+// --- จบของประดับเทศกาลแบบรูปวาด ---
+const FROOT = new URL('../fest/', import.meta.url).href, r1 = (v) => Math.round(v * 10) / 10;
+/** รูปวาดชิ้นหนึ่ง: cx = กึ่งกลางแนวนอน  y = ขอบล่าง (ขอบบนเมื่อ o.top)  w = กว้างในฉาก 400x260  o = { top, r องศา, flip กลับซ้ายขวา, cls คลาสไว้ขยับ }  ไม่มีรูปจะโยนข้อผิดพลาดให้ผู้เรียกถอยไปใช้ภาพเส้น */
+function fp(id, cx, y, w, o = {}) {
+    if (!Object.hasOwn(FP, id)) throw new Error(`no festival art: ${id}`);
+    const [pw, ph] = FP[id], h = w * ph / pw, top = o.top ? y : y - h, tf = [o.flip ? `translate(${cx * 2} 0) scale(-1 1)` : '', o.r ? `rotate(${o.r} ${cx} ${r1(top + h / 2)})` : ''].filter(Boolean).join(' ');
+    return `<g${o.cls ? ` class="${o.cls}"` : ''}><image href="${FROOT}${id}.webp${V}" x="${r1(cx - w / 2)}" y="${r1(top)}" width="${r1(w)}" height="${r1(h)}" preserveAspectRatio="none"${tf ? ` transform="${tf}"` : ''}/></g>`;
+}
+/** สายประดับพาดบนสุดของห้อง */
+const gl = (id, w = 372, cx = 200, y = -3) => fp(id, cx, y, w, { top: 1 });
+const T1 = { top: 1 }, BOOM = { top: 1, cls: 'boom' }, FLOAT = { top: 1, cls: 'float' };
+/** ของประดับแบบรูปวาด วางตำแหน่งเดียวกับแบบภาพเส้นข้างล่าง  ตัวไหนไม่มีในนี้ใช้ภาพเส้น */
+const PLOOK = {
+    xmas: { back: () => `${gl('xmasbulbs')}${fp('wreath', 348, 88, 44, T1)}${at(54, 228, 1.120, ART.xtree())}`, front: () => `${fp('giftred', 338, 253, 44)}${fp('giftgreen', 374, 249, 30)}${fp('giftblue', 28, 254, 38)}` },
+    newyear: { back: (yr) => { const y = String(yr > 2000 ? yr + 543 : newYear()), [bw, bh] = FP.foilballoon || [3, 4], w = 42, h = w * bh / bw; return `${gl('tinsel', 330)}${fp('fireworkgold', 54, 42, 78, BOOM)}${fp('fireworkpink', 346, 36, 84, BOOM)}${fp('fireworkblue', 104, 108, 42, BOOM)}${[...y].map((c, i) => { const x = 137 + i * 42, top = 94 + (i % 2) * 7; return `${fp('foilballoon', x, top, w, T1)}<text x="${x}" y="${r1(top + h * .47)}" text-anchor="middle" font-family="'Pet Mali','Mali',sans-serif" font-weight="700" font-size="24" fill="#7A4A00">${c}</text>`; }).join('')}`; }, front: () => `${at(352, 246, 1, ART.cheers())}${fp('giftblue', 38, 253, 42)}` },
+    valentine: { back: () => `${gl('heartdrops')}${fp('heartballoon', 30, 96, 38, FLOAT)}${fp('heartballoon', 372, 106, 31, { ...FLOAT, flip: 1 })}`, front: () => `${at(48, 248, .95, ART.roses())}${fp('chocolates', 352, 253, 50)}` },
+    songkran: { back: () => gl('songkranflags'), front: () => `${at(54, 250, 1.050, ART.bowl())}${fp('waterbucket', 346, 253, 54)}<g fill="#8FD3EE" opacity=".6"><ellipse cx="104" cy="248" rx="20" ry="4"/><ellipse cx="292" cy="251" rx="26" ry="4.500"/></g>` },
+    krathong: { back: () => [[56, 72, 1], [118, 36, .62], [340, 60, 1.050], [286, 30, .6], [376, 112, .55], [24, 122, .5]].map(([x, y, k]) => fp('skylantern', x, y - 24 * k, 42 * k, FLOAT)).join(''), front: () => `${at(56, 248, 1, ART.krathong())}${at(344, 250, .92, ART.krathong())}` },
+    cny: { back: () => `${gl('cnylanterns', 316)}${fp('firecrackers', 20, -2, 22, T1)}${fp('firecrackers', 380, -2, 22, T1)}`, front: () => LOOK.cny.front() },
+    whiteday: { back: () => gl('whiteday'), front: () => `${at(50, 250, 1.150, ART.candyjar())}${fp('chocolates', 350, 253, 48)}` },
+    halloween: { back: () => `${fp('web', 35, -2, 74, T1)}${gl('halloweenflags', 316, 234)}${fp('bat', 76, 78, 46, FLOAT)}${fp('bat', 330, 70, 52, { ...FLOAT, flip: 1 })}${fp('ghost', 372, 112, 34, FLOAT)}`, front: () => LOOK.halloween.front() },
+    kids: { back: () => `${gl('kidsflags')}${fp('paperplane', 70, 100, 44, { top: 1, r: -8 })}${fp('paperplane', 330, 92, 44, { top: 1, flip: 1, r: -8 })}`, front: () => LOOK.kids.front() },
+    sakura: { back: () => `${fp('sakurabranch', 118, -4, 250, T1)}${fp('sakurabranch', 306, 2, 186, { top: 1, flip: 1 })}`, front: () => LOOK.sakura.front() },
+    easter: { back: () => gl('eastereggs'), front: () => fp('easterbasket', 46, 253, 52) },
+    tanabata: { back: () => `${fp('bamboo', 42, -4, 112, T1)}${fp('bamboo', 364, -4, 86, { top: 1, flip: 1 })}`, front: () => '' },
+    catday: { back: () => gl('catheads'), front: () => fp('yarn', 46, 253, 44) },
+    mother: { back: () => gl('jasmine'), front: () => fp('vasewhite', 356, 253, 50) },
+    dogday: { back: () => gl('bones'), front: () => `${fp('ball', 44, 253, 28)}${fp('ball', 362, 253, 22)}` },
+    moon: { back: () => `${fp('fullmoon', 66, 8, 86, T1)}${gl('moonlanterns', 240, 268, 2)}`, front: () => fp('mooncakes', 50, 253, 56) },
+    father: { back: () => gl('yellowflags'), front: () => fp('vaseyellow', 356, 253, 52) },
+};
 /** back = หลังตัวน้อง  front = หน้าตัวน้อง วางไว้ริมสองข้าง ไม่บังน้อง */
 const LOOK = {
     xmas: { back: () => `${bulbs(24, 14, ['#E0506A', '#F2C14E', '#5FB07C', '#7FB4E8'])}${at(54, 228, 1.120, ART.xtree())}`, front: () => `${box(338, 250, 42, 34, '#B23A4E', '#F2D58A')}${box(374, 246, 30, 44, '#3F7D5A', '#F1ECE2')}${box(26, 252, 34, 24, '#5C7FC4', '#F2C14E')}` },
@@ -42,8 +77,11 @@ Object.assign(LOOK, {
 });
 const wrap = (s, cls = '') => `<svg class="deco fest ${cls}" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
 /** year = ปี ค.ศ. ของธีม ธีมของแต่ละปีวาดต่างกันได้ */
-export const festBack = (id, year) => (Object.hasOwn(LOOK, id) ? wrap(LOOK[id].back(year)) : '');
-export const festFront = (id, year) => (Object.hasOwn(LOOK, id) ? wrap(LOOK[id].front(year)) : '');
+const side = (id, which, year) => { if (!Object.hasOwn(LOOK, id)) return ''; if (Object.hasOwn(PLOOK, id)) { try { return wrap(PLOOK[id][which](year)); } catch { /* รูปยังไม่ครบ ใช้ภาพเส้น */ } } return wrap(LOOK[id][which](year)); };
+export const festBack = (id, year) => side(id, 'back', year);
+export const festFront = (id, year) => side(id, 'front', year);
+/** มีของประดับแบบรูปวาดครบไหม (ไว้ให้ชุดทดสอบ) */
+export const festPainted = (id) => { try { return Object.hasOwn(PLOOK, id) && !!PLOOK[id].back(2026) + !!PLOOK[id].front(2026) >= 0; } catch { return false; } };
 
 /** พลุเต็มฉาก ตอนข้ามปี */
 export const fireworksSVG = () => `<svg class="deco fw" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${[[70, 70, 46, '#F2C14E'], [330, 60, 52, '#F08FA8'], [200, 46, 60, '#8FC6E8'], [130, 130, 36, '#A9DDB4'], [282, 128, 40, '#F2C14E'], [44, 160, 30, '#F08FA8'], [364, 164, 30, '#8FC6E8'], [200, 150, 34, '#FFFFFF']].map(([x, y, r, c], i) => `<g transform="translate(${x} ${y})">${burst(0, 0, r, c, 14).replace('class="boom"', `class="pop" style="animation-delay:${(i * .45).toFixed(2)}s"`)}</g>`).join('')}</svg>`; // ขยับด้วย CSS ต้องอยู่คนละชั้นกับ translate ของ SVG

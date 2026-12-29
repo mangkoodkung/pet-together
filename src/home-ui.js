@@ -8,6 +8,7 @@ const G = await import(`./game.js${V}`);
 const AI = await import(`./ai.js${V}`);
 const { readImage, fit } = await import(`./cutout.js${V}`);
 const C = await import(`./care.js${V}`);
+const GROOT = new URL('../garden/', import.meta.url).href;
 const { roomSVG, daypart, nest: nestArt, WALLS, PAPERS, FLOORS, roomView, roomOpts, wallOwn } = await import(`./rooms.js${V}`);
 const T = await import(`./together.js${V}`);
 const S = await import(`./season.js${V}`);
@@ -90,8 +91,8 @@ export function createHome(u) {
             ${pend ? '<button class="btn berry wide" data-do="tell-now" data-busy style="margin-bottom:10px">เล่าต่อในแชท</button>' : ''}
             ${aw ? `<div class="ev"><p>${esc(G.space(`${who.nick}ไปทำงาน กลับราว ${W.hm(W.eta(aw))}`))}</p><button class="btn berry" data-h="go" data-v="phone">เปิดมือถือ${W.unread(h) ? ` ${W.unread(h)} ข้อความใหม่` : ''}</button></div>` : ''}
             ${sit || aw ? '' : `<button class="btn plain wide" data-h="sit-start" style="margin-bottom:10px">จะออกไปข้างนอก ฝาก${nm(who.nick)}ดูแลน้อง</button>`}
-            <div class="ways">${tile('album', ph ? `<img src="${esc(ph.url)}" alt="">` : A.dateSVG('picnic'), 'โพลารอยด์', h.photos.length ? `${h.photos.length} รูปในอัลบั้ม` : 'ถ่ายรูปเราสามคน')}
-                ${tile(h.date ? 'date' : 'dates', A.dateSVG('stars'), 'ออกเดต', h.dates.length ? `ไปมาแล้ว ${h.dates.length} ครั้ง` : 'พาน้องไปด้วย')}
+            <div class="ways">${tile('album', ph ? `<img src="${esc(ph.url)}" alt="">` : A.dateSVG('picnic', true), 'โพลารอยด์', h.photos.length ? `${h.photos.length} รูปในอัลบั้ม` : 'ถ่ายรูปเราสามคน')}
+                ${tile(h.date ? 'date' : 'dates', A.dateSVG('stars', true), 'ออกเดต', h.dates.length ? `ไปมาแล้ว ${h.dates.length} ครั้ง` : 'พาน้องไปด้วย')}
                 ${tile('decor', `${roomSVG('living', 'day')}${A.decorSVG([{ id: 'a', k: 'sofa', x: 200, y: 222, s: 1.3, f: 0 }, { id: 'b', k: 'lamp', x: 300, y: 222, s: 1.2, f: 0 }], { wall })}`, 'แต่งบ้าน', `มีของ ${h.owned.length} ชิ้น`)}
                 ${tile('days', roomSVG('living', 'dusk') + A.partySVG(), 'วันของเรา', next ? `อีก ${next.in} วัน ${esc(G.space(next.th))}` : '')}
                 ${tile('book', bookIcon(h.book?.cover), 'สมุดความทรงจำ', 'เรื่องของเราเรียงเป็นเล่ม')}
@@ -100,13 +101,13 @@ export function createHome(u) {
                 ${tile('us', usIcon(), 'ของเราสองคน', C2.qaToday(h) ? 'คำถามวันนี้ตอบแล้ว' : 'คำถามวันนี้ จดหมายถึงอนาคต กระปุกออม')}
                 ${tile('garden', gardenIcon(), 'สวนหลังบ้าน', GD.thirsty(h).length ? `รอรดน้ำ ${GD.thirsty(h).length} แปลง` : GD.gardenOf(h).plots.some(GD.ready) ? 'มีของให้เก็บ' : 'ปลูกวัตถุดิบไว้ทำอาหาร')}
                 ${tile('feed', feedIcon(), `ไทม์ไลน์ของ${nm(pet.name)}`, 'รูป วันสำคัญ และเรื่องเด่นของน้อง')}
-                ${tile('petbook', A.dateSVG('groom'), `สมุดของ${nm(pet.name)}`, 'หมอ ส่วนสูง รอยเท้า ท่าที่ทำเป็น')}
-                ${tile('goals', A.dateSVG('camp'), 'อยากทำด้วยกัน', `ทำแล้ว ${gd} จาก ${Object.keys(C.GOALS).length} ข้อ`)}
+                ${tile('petbook', A.dateSVG('groom', true), `สมุดของ${nm(pet.name)}`, 'หมอ ส่วนสูง รอยเท้า ท่าที่ทำเป็น')}
+                ${tile('goals', A.dateSVG('camp', true), 'อยากทำด้วยกัน', `ทำแล้ว ${gd} จาก ${Object.keys(C.GOALS).length} ข้อ`)}
                 ${tile('journal', leafIcon(), `ไดอารี่ของ${nm(who.nick)}`, h.journal?.length ? `เขียนไว้ ${h.journal.length} หน้า` : 'ให้เขียนถึงวันนี้')}
                 ${tile('recap', recapIcon(wy, h.book?.cover), 'สรุปของเรา', d.getMonth() === 11 && d.getDate() >= 20 ? `ปี ${wy + 543} ใกล้จบแล้ว` : wy < d.getFullYear() ? `ปี ${wy + 543} จบแล้ว มาดูกัน` : 'รายปีและรายเดือน')}</div>`;
     }
     const usIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#FBE4D8"/><g transform="rotate(-6 100 40)"><rect x="54" y="14" width="92" height="62" rx="5" fill="#FFFDF6"/><path d="M54 18l46 30l46-30" fill="none" stroke="#E6CDBF" stroke-width="3"/><path d="M100 60c-7-5.500-11-9.500-11-14a6 6 0 0 1 11-3.500a6 6 0 0 1 11 3.500c0 4.500-4 8.500-11 14Z" fill="#E0607F"/></g></svg>`;
-    const gardenIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#D6EEF8"/><rect y="46" width="200" height="28" fill="#B98B5E"/><rect y="44" width="200" height="6" fill="#8CC57A"/>${[40, 82, 124, 166].map((x, i) => `<path d="M${x} 46v-${10 + i % 2 * 6}" stroke="#4F9A52" stroke-width="3" stroke-linecap="round"/><ellipse cx="${x - 6}" cy="${34 - i % 2 * 6}" rx="6" ry="3.500" fill="#6CCB8A" transform="rotate(-25 ${x - 6} ${34 - i % 2 * 6})"/><ellipse cx="${x + 6}" cy="${32 - i % 2 * 6}" rx="6" ry="3.500" fill="#6CCB8A" transform="rotate(25 ${x + 6} ${32 - i % 2 * 6})"/>`).join('')}</svg>`;
+    const gardenIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#D6EEF8"/><rect y="50" width="200" height="24" fill="#9CCB7E"/>${['veg-ready', 'fruit-ready', 'rice-ready'].map((n, i) => `<image href="${GROOT}${n}.webp${V}" x="${12 + i * 60}" y="13" width="58" height="52.200"/>`).join('')}</svg>`;
     const feedIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#F7E3EA"/><g transform="rotate(4 100 40)"><rect x="62" y="4" width="76" height="84" rx="7" fill="#FFFDF6"/><circle cx="75" cy="16" r="6" fill="#F2A65A"/><rect x="85" y="12" width="34" height="7" rx="3.500" fill="#E6DFD2"/><rect x="69" y="27" width="62" height="34" rx="4" fill="#BEE0F7"/><path d="M76 71c-3-2.500-5-4.300-5-6.600a2.900 2.900 0 0 1 5-1.900a2.900 2.900 0 0 1 5 1.900c0 2.300-2 4.100-5 6.600Z" fill="#E0607F"/></g></svg>`;
     const phoneIcon = () => `<svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="74" fill="#DCE9F2"/><g transform="rotate(-8 100 40)"><rect x="70" y="-6" width="62" height="100" rx="10" fill="#3A3340"/><rect x="75" y="2" width="52" height="86" rx="5" fill="#FFFDF6"/><rect x="80" y="10" width="30" height="11" rx="5.500" fill="#E6DFD2"/><rect x="92" y="26" width="30" height="11" rx="5.500" fill="#8FC6A4"/><rect x="80" y="42" width="24" height="11" rx="5.500" fill="#E6DFD2"/><rect x="98" y="58" width="24" height="11" rx="5.500" fill="#8FC6A4"/></g></svg>`;
     const small = (f, x, y, w) => petSVG({ species: f.species, color: f.color, stage: 2, wear: f.wear, mood: 'happy' }).replace('<svg class="pet-svg"', `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.07}"`);
@@ -331,14 +332,16 @@ export function createHome(u) {
             <label class="switch wide" style="margin-top:12px"><span>ค่าแรงของ${nick}เข้ากระปุก<small>เปิดไว้ ค่าแรงตอนกลับจากทำงานจะหยอดกระปุกแทนเข้ากระเป๋า</small></span><input type="checkbox" data-hset="jar-auto" ${j.auto ? 'checked' : ''}></label>`;
     }
     // ---------- สวนหลังบ้าน ----------
-    const plotSVG = (p) => { const st = GD.stageOf(p), c = p ? GD.CROPS[p.k].c : '', leaf = (x, y, r, a) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .5}" fill="#6CCB8A" transform="rotate(${a} ${x} ${y})"/>`;
-        return `<svg viewBox="0 0 80 64" aria-hidden="true"><ellipse cx="40" cy="52" rx="32" ry="9" fill="#8A6142"/><ellipse cx="40" cy="50" rx="28" ry="6.500" fill="#A77A55"/>${st < 0 ? '' : st === 0 ? '<circle cx="40" cy="48" r="2.500" fill="#5E4330"/>' : `<path d="M40 50V${50 - st * 9}" stroke="#4F9A52" stroke-width="3" stroke-linecap="round"/>${leaf(33, 46 - st * 5, 5 + st * 1.5, -28)}${leaf(47, 44 - st * 5, 5 + st * 1.5, 28)}${st >= 2 ? leaf(34, 50 - st * 8, 4 + st, -40) + leaf(46, 49 - st * 8, 4 + st, 40) : ''}${st === 3 ? (p.k === 'rice' ? `<path d="M40 22q9 1 10 10M40 22q-9 1-10 10" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` : `<circle cx="31" cy="30" r="5.500" fill="${c}"/><circle cx="49" cy="29" r="5.500" fill="${c}"/><circle cx="40" cy="20" r="5.500" fill="${c}"/>`) : ''}`}</svg>`; };
+    /** รูปวาดของสวน (โฟลเดอร์ garden)  แปลงทุกระยะอยู่บนผ้าใบขนาดเดียวกัน จึงสลับรูปได้โดยกองดินไม่ขยับ */
+    const gimg = (name, cls = '') => `<img${cls ? ` class="${cls}"` : ''} src="${GROOT}${name}.webp${V}" alt="">`;
+    const plotName = (p) => { const st = GD.stageOf(p); return st < 0 ? 'plot-empty' : st === 0 ? 'plot-seed' : st === 1 ? 'plot-sprout' : `${p.k}-${st === 3 ? 'ready' : 'grow'}`; };
+    const plotSVG = (p) => gimg(plotName(p), 'plotimg');
     function gardenPage(pet) {
         const h = home(), g = GD.gardenOf(h), dry = GD.thirsty(h);
         const plot = (p, i) => `<div class="plot">${plotSVG(p)}${!p ? `<div class="chips">${Object.entries(GD.CROPS).map(([k, c]) => `<button data-h="gd-plant" data-v="${i}:${k}" ${pet.coins < GD.SEED ? 'disabled' : ''}>${c.label}</button>`).join('')}</div>` : GD.ready(p) ? `<button class="btn berry" data-h="gd-pick" data-v="${i}">เก็บ${GD.CROPS[p.k].label}</button>` : `<small>${GD.CROPS[p.k].label} รดน้ำแล้ว ${p.n} จาก ${GD.CROPS[p.k].need} วัน${dry.includes(i) ? '' : ' วันนี้รดแล้ว'}</small>`}</div>`;
-        return `${back('สวนหลังบ้าน')}<p class="muted">เมล็ดละ ${GD.SEED} เหรียญ รดน้ำวันละครั้ง ผักโตใน 2 วัน ผลไม้กับข้าว 3 วัน เก็บแล้วได้ ${GD.YIELD} ชิ้น ใช้ลดราคาตอนทำขนมและข้าวกล่อง</p>
+        return `${back('สวนหลังบ้าน')}<div class="gdban" aria-hidden="true"><span class="gdsign">${gimg('sign')}<b>สวนของเรา</b></span>${gimg('can')}${gimg('seeds')}${gimg('scarecrow')}</div><p class="muted">เมล็ดละ ${GD.SEED} เหรียญ รดน้ำวันละครั้ง ผักโตใน 2 วัน ผลไม้กับข้าว 3 วัน เก็บแล้วได้ ${GD.YIELD} ชิ้น ใช้ลดราคาตอนทำขนมและข้าวกล่อง</p>
             <div class="plots">${g.plots.map(plot).join('')}</div><button class="btn berry wide" data-h="gd-water" ${dry.length ? '' : 'disabled'}>${dry.length ? `รดน้ำ ${dry.length} แปลง` : 'วันนี้รดน้ำครบแล้ว'}</button>
-            <h4 style="margin:14px 0 6px">ตะกร้าจากสวน</h4><div class="bag">${Object.entries(GD.CROPS).map(([k, c]) => `<span><i style="background:${c.c}"></i>${c.label} <b>${g.bag[k]}</b></span>`).join('')}</div>`;
+            <h4 style="margin:14px 0 6px">ตะกร้าจากสวน</h4><div class="bag">${Object.entries(GD.CROPS).map(([k, c]) => `<span>${gimg(`bag-${k}`)}${c.label} <b>${g.bag[k]}</b></span>`).join('')}</div>`;
     }
     // ---------- เกมจับคู่ ----------
     const gameLeft = (pet) => Math.max(0, DAILY - (pet.gameDay === new Date().toDateString() ? pet.gameCoins || 0 : 0));
@@ -412,7 +415,7 @@ export function createHome(u) {
     }
 
     // ---------- แม่เหล็กตู้เย็น และการ์ดอวยพร ----------
-    const magIcon = (k) => (k.startsWith('d:') ? `<i class="mag">${A.dateSVG(k.slice(2))}</i>` : `<i class="mag f">${A.itemIcon(S.FESTS[k.slice(2)].gift)}</i>`);
+    const magIcon = (k) => (k.startsWith('d:') ? `<i class="mag">${A.dateSVG(k.slice(2), true)}</i>` : `<i class="mag f">${A.itemIcon(S.FESTS[k.slice(2)].gift)}</i>`);
     function magnetsPage() {
         const h = home(), got = H.magnetsOf(h), all = H.allMagnets();
         const rb = (Array.isArray(h.ribbons) ? h.ribbons : []).filter(r => r && Object.hasOwn(H.RANKS, r.rank)).slice(-12).reverse();
@@ -532,7 +535,7 @@ export function createHome(u) {
     }
     function datesPage(pet) {
         const h = home();
-        return `${back('วันนี้ไปไหนกันดี')}<div class="ways">${Object.entries(H.PLACES).filter(([k, p]) => H.placeOpen(k) || p.rain).sort((a, b) => !!b[1].fest - !!a[1].fest || !!b[1].cozy - !!a[1].cozy).map(([k, p]) => { const n = h.dates.filter(d => d.place === k).length, shut = !H.placeOpen(k); return `<button data-h="start" data-v="${k}" ${shut ? 'disabled class="shut"' : ''}><span class="pic">${A.dateSVG(k)}<i>${p.price ? ICON.coin + p.price : 'ฟรี'}</i></span><span class="cap"><b>${p.label}</b><small>${shut ? 'เปิดเฉพาะวันฝนตก' : p.cozy && !n ? 'ไม่ใช้เหรียญ ไม่ใช้พลัง ไปได้แม้น้องไม่สบาย' : p.fest ? (n ? `ไปมาแล้ว ${n} ครั้ง เฉพาะช่วงนี้` : 'ไปได้เฉพาะช่วงเทศกาลนี้') : n ? `ไปมาแล้ว ${n} ครั้ง` : `ครั้งแรกได้${H.DECOR[p.gift].label}`}</small></span></button>`; }).join('')}</div><p class="muted" style="margin-top:10px">มี ${pet.coins} เหรียญ ${esc(G.space(pet.name))}ใช้พลัง ${H.DATE_ENERGY}</p>`;
+        return `${back('วันนี้ไปไหนกันดี')}<div class="ways">${Object.entries(H.PLACES).filter(([k, p]) => H.placeOpen(k) || p.rain).sort((a, b) => !!b[1].fest - !!a[1].fest || !!b[1].cozy - !!a[1].cozy).map(([k, p]) => { const n = h.dates.filter(d => d.place === k).length, shut = !H.placeOpen(k); return `<button data-h="start" data-v="${k}" ${shut ? 'disabled class="shut"' : ''}><span class="pic">${A.dateSVG(k, true)}<i>${p.price ? ICON.coin + p.price : 'ฟรี'}</i></span><span class="cap"><b>${p.label}</b><small>${shut ? 'เปิดเฉพาะวันฝนตก' : p.cozy && !n ? 'ไม่ใช้เหรียญ ไม่ใช้พลัง ไปได้แม้น้องไม่สบาย' : p.fest ? (n ? `ไปมาแล้ว ${n} ครั้ง เฉพาะช่วงนี้` : 'ไปได้เฉพาะช่วงเทศกาลนี้') : n ? `ไปมาแล้ว ${n} ครั้ง` : `ครั้งแรกได้${H.DECOR[p.gift].label}`}</small></span></button>`; }).join('')}</div><p class="muted" style="margin-top:10px">มี ${pet.coins} เหรียญ ${esc(G.space(pet.name))}ใช้พลัง ${H.DATE_ENERGY}</p>`;
     }
     function datePage(pet, who) {
         const h = home(), b = h.date && H.beatView(h, [pet.name], who);

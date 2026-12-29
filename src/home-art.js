@@ -1,7 +1,7 @@
 // ภาพของแต่งบ้าน ฉากเดต และฉากฉลอง
 // ส่ง ?v=เวอร์ชัน ต่อไปยังไฟล์ที่โหลดต่อ ทุกไฟล์จึงเปลี่ยนที่อยู่พร้อมกันเมื่ออัปเดต
 const V = new URL(import.meta.url).search;
-const { kit, daypart } = await import(`./rooms.js${V}`);
+const { kit, daypart, sceneImg, roomOpts } = await import(`./rooms.js${V}`);
 const { SKY, st, stars, orb, cloud, garden, beach } = kit;
 const dash = 'fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.500" stroke-dasharray="4.500 3.500" stroke-linecap="round"';
 const heart = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 9C-9 3 -11 -1 -11 -5A5.800 5.800 0 0 1 0 -7A5.800 5.800 0 0 1 11 -5C11 -1 9 3 0 9Z" fill="${c}"/>`;
@@ -154,7 +154,15 @@ Object.assign(SCENES, {
     home: () => `${kit.living('night')}<g transform="translate(92 140)"><rect x="-56" y="-44" width="112" height="70" rx="6" fill="#1B1722"/><rect x="-50" y="-38" width="100" height="58" rx="3" fill="#8FB6E8"/><path d="M-50 4q30 -26 54 -6t46 -10v32h-100Z" fill="#5C7FC4"/><circle cx="26" cy="-20" r="9" fill="#FCEFC0"/><rect x="-10" y="26" width="20" height="10" fill="#1B1722"/><rect x="-34" y="34" width="68" height="6" rx="3" fill="#1B1722"/></g><ellipse cx="92" cy="150" rx="110" ry="70" fill="#8FB6E8" opacity=".1"/><g transform="translate(300 226) scale(1.350)">${ART.sofa ? ART.sofa() : ''}</g><path d="M246 198q54 -18 110 0l6 30h-122Z" fill="#E58BA8" opacity=".95"/><path d="M252 206q50 -14 100 0M250 216q52 -12 104 0" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/><g transform="translate(214 240)">${ART.popcorn()}</g>`,
 });
 const wrap = (s) => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
-export const dateSVG = (k) => wrap(SCENES[k]());
+// --- ฉากที่เดตแบบรูปวาด (สร้างจากเครื่องมือ) ---
+const DPAINT = { picnic: .57, cafe: .635, sea: .63, stars: .625, market: .66, snow: .66, pier: .645, fair: .655, splash: .6, dinner: .6, haunted: .62, petcafe: .63, park: .57, groom: .655, petshop: .655, camp: .61, bookcafe: .65, farm: .635, expo: .62, aquarium: .62, home: .62 };
+// --- จบฉากที่เดตแบบรูปวาด ---
+const DATEROOT = new URL('../dates/', import.meta.url).href;
+/** ที่เดตที่มีรูปวาด และผู้เล่นไม่ได้ปิดฉากรูปวาดในตั้งค่า  รูปวาดเวลาตายตัวตามที่ ไม่ย้อมสี */
+export const datePainted = (k) => Object.hasOwn(DPAINT, k) && roomOpts.paint();
+/** small: true = รูปย่อ ตัดให้เห็นช่วงบนของฉาก (รายการที่เที่ยว ไอคอน แม่เหล็ก ซึ่งเป็นกรอบเตี้ย)  'full' = รูปย่อแต่เห็นทั้งฉาก */
+export const dateSVG = (k, small = false) => (!datePainted(k) ? wrap(SCENES[k]()) : small === true ? `<svg viewBox="0 22 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneImg(`${DATEROOT}${k}-s.webp${V}`, DPAINT[k])}</svg>` : wrap(sceneImg(`${DATEROOT}${k}${small ? '-s' : ''}.webp${V}`, DPAINT[k])));
 /** ธง ลูกโป่ง และเค้ก วางทับห้องในวันฉลอง */
-export const partySVG = () => `<svg class="deco party" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(200 70) scale(1.500 1.100)">${ART.garland()}</g><g transform="translate(44 214)">${ART.balloons()}</g><g transform="translate(330 226)">${shade(30)}<path d="M-28 -6h56v6h-56Z" fill="#F1ECE2"/><rect x="-23" y="-26" width="46" height="21" rx="4" fill="#F4BFA4"/><path d="M-23 -22a6 6 0 0 0 11.500 0a6 6 0 0 0 11.500 0a6 6 0 0 0 11.500 0a6 6 0 0 0 11.500 0v-5h-46Z" fill="#fff"/><rect x="-15" y="-41" width="30" height="16" rx="4" fill="#E58BA8"/><path d="M-6 -41v-10M6 -41v-10" stroke="#5C7FC4" stroke-width="3"/><g class="flame"><path d="M-6 -60q4 5 0 9q-4 -4 0 -9ZM6 -60q4 5 0 9q-4 -4 0 -9Z" fill="#EDB93B"/></g></g></svg>`;
-export { heart, ART };
+const FESTROOT = new URL('../fest/', import.meta.url).href;
+export const partySVG = () => `<svg class="deco party" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(200 70) scale(1.350)">${art('garland')}</g><g transform="translate(44 214)">${art('balloons')}</g><image href="${FESTROOT}partycake.webp${V}" x="301" y="162.300" width="58" height="66.900" preserveAspectRatio="none"/></svg>`;
+export { heart, ART, art as decorArt };

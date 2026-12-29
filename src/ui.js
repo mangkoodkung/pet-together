@@ -471,7 +471,7 @@ export function createUI(app) {
         if (!open) return;
         pet = cur();
         const part = daypart(), room = pet?.room || 'living';
-        const bg = pet?.bg?.url || '', shut = way === 'gift' && !draft, trip = pet ? home.outing() : '', rk = trip ? `trip ${trip}` : bg || (!pet && way ? `way ${way}${shut}${part}` : room + part + roomOpts.paint() + JSON.stringify(home.wall() || ''));
+        const bg = pet?.bg?.url || '', shut = way === 'gift' && !draft, trip = pet ? home.outing() : '', rk = roomOpts.paint() + (trip ? `trip ${trip}` : bg || (!pet && way ? `way ${way}${shut}${part}` : room + part + JSON.stringify(home.wall() || '')));
         if (roomKey !== rk) { roomKey = rk; $('.room').innerHTML = trip ? dateSVG(trip) : bg ? `<img src="${esc(bg)}" alt="">` : !pet && way ? waySVG(way, part, shut) : roomSVG(room, part, home.wall()); }
         const de = home.deco(pet); if (decoKey !== de.key) { decoKey = de.key; $('.back').innerHTML = de.back ? de.back() : ''; $('.front').innerHTML = de.front ? de.front() : ''; }
         scene.classList.toggle('tucked', !!pet && home.tucked(pet));
@@ -745,7 +745,7 @@ export function createUI(app) {
             <label class="f">แยกน้องตาม<select class="field" data-set="scope">${opt('char', 'ตัวละคร (ทุกแชทใช้น้องตัวเดียวกัน)', s.scope)}${opt('chat', 'แชท (แต่ละแชทมีน้องของตัวเอง)', s.scope)}</select></label>
             ${sw('crowd', 'น้องทุกตัวอยู่ในฉาก', 'บ้านที่เลี้ยงหลายตัว น้องตัวอื่นจะยืนข้างตัวที่เลือก แตะเพื่อสลับ')}
             ${sw('habitat', 'ที่อยู่ตามชนิด', 'ปลาอยู่ในโหล นกเกาะคอน สัตว์เลื้อยคลานอยู่บนหิน')}
-            ${sw('paintRoom', 'ฉากห้องแบบรูปวาด', 'ปิดเพื่อใช้ฉากลายเส้นแบบเดิม (ห้องใหม่ 4 ห้องมีเฉพาะแบบรูปวาด)')}
+            ${sw('paintRoom', 'ฉากแบบรูปวาด', 'ฉากห้อง ที่เดต และตอนรับน้อง ปิดเพื่อใช้ฉากลายเส้นแบบเดิม (ห้องใหม่ 4 ห้องมีเฉพาะแบบรูปวาด)')}
             ${sw('paintWear', 'ของแต่งตัวแบบรูปวาด', 'ลายเดียวกับน้อง ปิดเพื่อใช้ภาพลายเส้นแบบเดิม (ของ 28 ชิ้นใหม่มีเฉพาะแบบรูปวาด)')}
             ${s.scope === 'char' ? sw('askNew', 'ถามตอนเริ่มแชทใหม่', 'เริ่มแชทใหม่กับตัวละครที่มีน้องอยู่แล้ว จะถามว่าพาน้องมาด้วยหรือเริ่มใหม่ ไม่ใช้โทเคน') : ''}
             ${chatRow()}

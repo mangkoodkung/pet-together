@@ -121,11 +121,17 @@ export function roomView(id, o) {
 }
 /** เย็นกับกลางคืนย้อมสีรูปเดียวกัน ไม่ต้องมีรูปแยก */
 const TINT = { dusk: '1 0 0 0 .02  0 .85 0 0 0  0 0 .76 0 .02  0 0 0 1 0', night: '.36 0 0 0 .02  0 .43 0 0 .03  0 0 .68 0 .08  0 0 0 1 0' };
+/** รูปฉากเต็มภาพ 3:2 วางให้แนวพื้น (สัดส่วน f ของความสูงรูป) ตรงกับ y=176 ของฉาก ขยายได้ไม่เกิน 7%  t = dusk หรือ night เพื่อย้อมสี */
+export function sceneImg(href, f, t = '') {
+    const base = 400 / 1536, k = Math.min(Math.max(base, 176 / (f * 1024)), base * 1.07), w = 1536 * k, h = 1024 * k, y = Math.min(0, 176 - f * h);
+    return `${t ? `<filter id="rp-${t}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${TINT[t]}"/></filter>` : ''}<image href="${href}" x="${n1((400 - w) / 2)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" preserveAspectRatio="none"${t ? ` filter="url(#rp-${t})"` : ''}/>`;
+}
+const GLOW = '<radialGradient id="rp-glow"><stop offset="0" stop-color="#FFE3A0" stop-opacity=".85"/><stop offset=".45" stop-color="#FFD27A" stop-opacity=".35"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient>';
 function painted(id, p) {
-    const r = RPAINT[id], base = 400 / 1536, k = Math.min(Math.max(base, 176 / (r.f * 1024)), base * 1.07), w = 1536 * k, h = 1024 * k, y = Math.min(0, 176 - r.f * h), t = Object.hasOwn(TINT, p) ? p : '';
+    const r = RPAINT[id], t = Object.hasOwn(TINT, p) ? p : '';
     const glow = t ? (r.glow || []).map(([x, gy, gr]) => `<circle cx="${x}" cy="${gy}" r="${gr}" fill="url(#rp-glow)" opacity="${t === 'night' ? .9 : .5}"/>`).join('') : '';
     const sky = t === 'night' ? stars(r.sky || []) + (r.moon ? orb('night', ...r.moon) : '') : '';
-    return `${t ? `<filter id="rp-${t}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${TINT[t]}"/></filter>` : ''}${glow ? '<radialGradient id="rp-glow"><stop offset="0" stop-color="#FFE3A0" stop-opacity=".85"/><stop offset=".45" stop-color="#FFD27A" stop-opacity=".35"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient>' : ''}<image href="${RROOT}${id}.webp${V}" x="${n1((400 - w) / 2)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" preserveAspectRatio="none"${t ? ` filter="url(#rp-${t})"` : ''}/>${sky}${glow}`;
+    return `${glow ? GLOW : ''}${sceneImg(`${RROOT}${id}.webp${V}`, r.f, t)}${sky}${glow}`;
 }
 export const roomSVG = (id, part = daypart(), o = {}) => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${roomPainted(id, o) ? painted(id, part) : (DRAW[id] || living)(part, o || {})}</svg>`;
 
@@ -161,10 +167,22 @@ function street(p) {
     <g><path d="M26 210v-34h64v34Z" fill="#B9854E"/><path d="M26 176l-13 13 11 5 14 -12M90 176l13 13 -11 5 -14 -12" fill="#CFA06A"/><path d="M34 196h22M34 203h14" stroke="#7D5748" stroke-width="2.500"/></g>
     <ellipse cx="206" cy="234" rx="96" ry="12" fill="rgba(0,0,0,.16)"/><path d="M300 236q26 -10 56 0q-24 10 -56 0Z" fill="${c.sky}" opacity=".6"/>`;
 }
+/** ห้องนั่งเล่นของฉากรับน้อง: รูปวาดถ้าเปิดไว้ ไม่งั้นภาพเส้น */
+const homeBase = (p) => (roomPainted('living') ? painted('living', p) : living(p));
+/** กล่องของขวัญใบใหญ่กับรังของลูกน้อง เป็นรูปวาดในโฟลเดอร์ fest [กว้าง, สูง ของไฟล์] ใช้เมื่อเปิดฉากรูปวาด */
+const PIECE = { bigbox: [300, 232], nest: [300, 200] }, PROOT = new URL('../fest/', import.meta.url).href, piecesOn = () => roomOpts.paint();
+const piece = (id, cx, by, w) => { const h = w * PIECE[id][1] / PIECE[id][0]; return `<image href="${PROOT}${id}.webp${V}" x="${n1(cx - w / 2)}" y="${n1(by - h)}" width="${n1(w)}" height="${n1(h)}" preserveAspectRatio="none"/>`; };
 /** กล่องของขวัญปิดอยู่ ยังไม่รู้ว่าข้างในเป็นตัวอะไร */
-const gift = (p, shut) => `${living(p)}${shut ? '<g transform="translate(140 122)"><rect x="8" y="34" width="104" height="72" rx="6" fill="#C8466B"/><rect y="20" width="120" height="24" rx="6" fill="#E0708F"/><rect x="50" y="20" width="20" height="86" fill="#EDB93B"/><path d="M60 20C40 -6 16 0 24 14C28 21 46 22 60 20C74 22 92 21 96 14C104 0 80 -6 60 20Z" fill="none" stroke="#EDB93B" stroke-width="8" stroke-linejoin="round"/><g fill="#7F2336"><circle cx="28" cy="70" r="4"/><circle cx="38" cy="84" r="4"/><circle cx="84" cy="70" r="4"/><circle cx="94" cy="84" r="4"/></g></g>' : ''}`;
+const lineBox = (shut) => `${shut ? '<g transform="translate(140 122)"><rect x="8" y="34" width="104" height="72" rx="6" fill="#C8466B"/><rect y="20" width="120" height="24" rx="6" fill="#E0708F"/><rect x="50" y="20" width="20" height="86" fill="#EDB93B"/><path d="M60 20C40 -6 16 0 24 14C28 21 46 22 60 20C74 22 92 21 96 14C104 0 80 -6 60 20Z" fill="none" stroke="#EDB93B" stroke-width="8" stroke-linejoin="round"/><g fill="#7F2336"><circle cx="28" cy="70" r="4"/><circle cx="38" cy="84" r="4"/><circle cx="84" cy="70" r="4"/><circle cx="94" cy="84" r="4"/></g></g>' : ''}`;
+const gift = (p, shut) => `${homeBase(p)}${shut && piecesOn() ? piece('bigbox', 200, 246, 150) : lineBox(shut)}`;
 /** รังผ้าในตะกร้า ใช้ทั้งหน้ารับขวัญลูกและมุมห้องตอนรอ */
-export const nest = (lump = true) => `<ellipse cy="0" rx="58" ry="7" fill="#1B1722" opacity=".2"/><path d="M-54 -30h108l-10 30h-88Z" fill="#C2925A"/><path d="M-50 -20h100M-47 -10h94M-34 -30l5 30M-12 -30l2 30M12 -30l-2 30M34 -30l-5 30" stroke="#94652F" stroke-width="2"/><path d="M-60 -34q10 -13 24 -7q12 -11 26 -3q14 -8 26 1q16 -7 24 2q12 -2 20 9q-6 9 -18 7q-14 9 -28 2q-14 8 -28 0q-14 7 -26 0q-14 2 -20 -11Z" fill="#F4C6D2"/>${lump ? '<path d="M-32 -40q6 -26 32 -26t32 26q-32 12 -64 0Z" fill="#8FB4E4"/><path d="M-22 -46q8 -13 24 -13" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/><path d="M8 -46c-5 -3.500 -7 -6 -7 -8.500a3.600 3.600 0 0 1 7 -1a3.600 3.600 0 0 1 7 1c0 2.500 -2 5 -7 8.500Z" fill="#E0607F"/>' : ''}`;
-const nursery = (p) => `${living(p)}<g transform="translate(200 240) scale(2.050 1.500)">${nest(false)}</g>`;
+export const nest = (lump = true) => (piecesOn() ? piece('nest', 0, 3, 124) : lineNest(lump));
+const lineNest = (lump = true) => `<ellipse cy="0" rx="58" ry="7" fill="#1B1722" opacity=".2"/><path d="M-54 -30h108l-10 30h-88Z" fill="#C2925A"/><path d="M-50 -20h100M-47 -10h94M-34 -30l5 30M-12 -30l2 30M12 -30l-2 30M34 -30l-5 30" stroke="#94652F" stroke-width="2"/><path d="M-60 -34q10 -13 24 -7q12 -11 26 -3q14 -8 26 1q16 -7 24 2q12 -2 20 9q-6 9 -18 7q-14 9 -28 2q-14 8 -28 0q-14 7 -26 0q-14 2 -20 -11Z" fill="#F4C6D2"/>${lump ? '<path d="M-32 -40q6 -26 32 -26t32 26q-32 12 -64 0Z" fill="#8FB4E4"/><path d="M-22 -46q8 -13 24 -13" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/><path d="M8 -46c-5 -3.500 -7 -6 -7 -8.500a3.600 3.600 0 0 1 7 -1a3.600 3.600 0 0 1 7 1c0 2.500 -2 5 -7 8.500Z" fill="#E0607F"/>' : ''}`;
+const nursery = (p) => `${homeBase(p)}<g transform="translate(200 240) scale(${piecesOn() ? '1.600' : '2.050 1.500'})">${nest(false)}</g>`;
 const WAY = { born: nursery, shop, shelter, stray: street, gift };
-export const waySVG = (way, part = daypart(), shut = false) => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${WAY[way](part, shut)}</svg>`;
+// --- ฉากตอนรับน้องแบบรูปวาด (สร้างจากเครื่องมือ) ---
+const WAYP = { shop: .63, shelter: .625, street: .66 };
+// --- จบฉากตอนรับน้องแบบรูปวาด ---
+const WAYROOT = new URL('../ways/', import.meta.url).href, WAYFILE = { shop: 'shop', shelter: 'shelter', stray: 'street' };
+export const wayPainted = (way) => Object.hasOwn(WAYFILE, way) && Object.hasOwn(WAYP, WAYFILE[way]) && roomOpts.paint();
+export const waySVG = (way, part = daypart(), shut = false) => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${wayPainted(way) ? sceneImg(`${WAYROOT}${WAYFILE[way]}.webp${V}`, WAYP[WAYFILE[way]], Object.hasOwn(TINT, part) ? part : '') : WAY[way](part, shut)}</svg>`;
