@@ -44,7 +44,7 @@ export function createUI(app) {
     shadow.innerHTML = `<link rel="stylesheet" href="${app.base}window.css${V}"><div class="root" hidden>
         <div class="wrap" hidden><section class="win" role="dialog" aria-label="เลี้ยงน้องด้วยกัน" tabindex="-1">
             <span class="grip" aria-hidden="true"></span><span class="edge" title="ลากเพื่อปรับความกว้าง ดับเบิลคลิกเพื่อกลับค่าเดิม"></span><header class="bar"><div class="who"><h2></h2><small></small></div><span class="coins" title="เหรียญ ได้เพิ่มเมื่อคุยในแชท"></span><button class="iconbtn chat" title="มือถือ" aria-label="มือถือ แชทกับตัวละคร" hidden>${ICON.chat}</button><button class="iconbtn style" title="หน้าตาหน้าต่าง" aria-label="หน้าตาหน้าต่าง">${ICON.palette}</button><button class="iconbtn size" hidden></button><button class="iconbtn all" title="น้องทั้งหมด" aria-label="น้องทั้งหมด">${ICON.all}</button><button class="iconbtn close" aria-label="ปิดหน้าต่าง">${ICON.close}</button></header>
-            <div class="scene"><div class="room"></div><div class="back"></div><button class="guest" data-do="guest" hidden></button><button class="pet"></button><div class="front"></div><div class="tint"></div><div class="dim"></div><div class="fx"></div><span class="status"></span><div class="mates"></div></div>
+            <div class="scene"><div class="room"></div><div class="back"></div><button class="guest" data-do="guest" hidden></button><div class="crowd"></div><button class="pet"></button><div class="front"></div><div class="tint"></div><div class="dim"></div><div class="fx"></div><span class="status"></span><div class="mates"></div></div>
             <div class="say"></div>
             <div class="body"></div>
             <nav class="nav" role="tablist"></nav><div class="pop" role="status" hidden></div>
@@ -174,11 +174,20 @@ export function createUI(app) {
         if (asleep && !zz) fx.insertAdjacentHTML('beforeend', '<span class="zz" style="left:63%;top:38%">z</span><span class="zz" style="left:68%;top:30%;animation-delay:1.1s">Z</span>');
         if (!asleep) fx.querySelectorAll('.zz').forEach(x => x.remove());
     }
-    /** แถวน้องตัวอื่นในบ้านเดียวกัน กดเพื่อสลับ */
+    /** น้องตัวอื่นของบ้านเดียวกัน ยืนอยู่ในฉากข้างตัวที่เลือก แตะเพื่อสลับ (ปิดได้ในตั้งค่า) */
+    const crowdOn = () => set().crowd !== false && formNow() !== 'bar';
+    function drawCrowd(pet) {
+        const box = $('.crowd'), on = pet && crowdOn() && cur() === pet && ['care', 'home'].includes(tab) && !guide, g = on ? home.guest() : null;
+        const list = on ? app.pets().filter(p => p !== pet).slice(0, 4) : [], look = (p) => { const mood = G.status(p).mood; return [p.id, p.species, p.color, p.pack, G.stageOf(p), mood, p.stats.clean < 30, p.wear, p.tint, P.isPhoto(p) && P.photoOf(p, mood, G.stageOf(p)), G.needsCare(p), p.name]; };
+        const k = JSON.stringify([set().habitat, g ? g.side || 'r' : '', list.map(look)]); if (box.dataset.k === k) return; box.dataset.k = k;
+        const slots = ['r1', 'l1', 'r2', 'l2'].filter(s => !(g && s === (g.side ? 'l1' : 'r1'))); // ขวาก่อน เพราะมุมซ้ายล่างมีการ์ดตัวละครทับ
+        box.innerHTML = list.map((p, i) => { const s = slots[i]; if (!s) return ''; const mood = G.status(p).mood; return `<button class="${s} ${p.asleep ? 'zz' : ''}" data-mate="${esc(p.id)}" title="สลับไปหา${nm(p.name)}" aria-label="สลับไปหา${nm(p.name)}">${petArt(p, { mood, dirty: p.stats.clean < 30, stage: G.stageOf(p) })}${G.needsCare(p) ? '<span class="dot"></span>' : ''}</button>`; }).join('');
+    }
+    /** แถวน้องตัวอื่นในบ้านเดียวกัน กดเพื่อสลับ (ถ้าน้องยืนอยู่ในฉากแล้ว เหลือแค่ปุ่มรับน้องเพิ่ม) */
     function drawMates(pet) {
-        const box = $('.mates'), list = pet && tab === 'care' ? app.pets() : [], k = JSON.stringify([set().habitat, list.map(p => [p.id, p.species, p.color, p.pack, P.isPhoto(p) && P.photoOf(p), G.needsCare(p), p.name]), pet?.id]);
+        const box = $('.mates'), list = pet && tab === 'care' ? app.pets() : [], inScene = crowdOn(), k = JSON.stringify([set().habitat, inScene, list.map(p => [p.id, p.species, p.color, p.pack, P.isPhoto(p) && P.photoOf(p), G.needsCare(p), p.name]), pet?.id]);
         if (box.dataset.k === k) return; box.dataset.k = k;
-        box.innerHTML = list.slice(1).map(p => `<button data-mate="${esc(p.id)}" title="สลับไปหา${nm(p.name)}" aria-label="สลับไปหา${nm(p.name)}">${petArt(p, { stage: 2, photoStage: G.stageOf(p) })}${G.needsCare(p) ? '<span class="dot"></span>' : ''}</button>`).join('') + (list.length && list.length < app.MAX_PETS ? `<button class="plus" data-do="add" title="รับน้องอีกตัว" aria-label="รับน้องอีกตัว">${ICON.plus}</button>` : '');
+        box.innerHTML = list.slice(inScene ? 5 : 1).map(p => `<button data-mate="${esc(p.id)}" title="สลับไปหา${nm(p.name)}" aria-label="สลับไปหา${nm(p.name)}">${petArt(p, { stage: 2, photoStage: G.stageOf(p) })}${G.needsCare(p) ? '<span class="dot"></span>' : ''}</button>`).join('') + (list.length && list.length < app.MAX_PETS ? `<button class="plus" data-do="add" title="รับน้องอีกตัว" aria-label="รับน้องอีกตัว">${ICON.plus}</button>` : '');
     }
     /** เพื่อนที่มาเที่ยว นั่งอยู่ข้างน้อง */
     function drawGuest(pet) {
@@ -310,24 +319,31 @@ export function createUI(app) {
         return true;
     }
 
+    /** เปิด "ทั้งบ้าน" และมีน้องมากกว่าหนึ่งตัว */
+    const everyone = () => !!set().everyone && app.pets().length > 1;
     function doAct(act, item = '') {
         const pet = app.pet(); if (!pet) return;
         app.tick();
-        const no = G.blocked(pet, act, item);
-        if (no) { flash(no); refresh(); return; }
-        const who = app.who(), both = set().together && !home.away();
-        const fav = favOf(pet);
+        // ดูแลทั้งบ้าน: ทำให้ทุกตัวที่ทำได้ เหรียญเป็นกองกลาง (อยู่กับตัวที่เลือก) จึงยืมไปใช้ทีละตัวแล้วคืน
+        const main = pet, group = everyone() && ['feed', 'play', 'bath', 'sleep', 'wake'].includes(act) ? app.pets() : [main];
+        const lend = (p, fn) => { if (p === main) return fn(); p.coins = main.coins; main.coins = 0; try { return fn(); } finally { main.coins = p.coins; p.coins = 0; } };
+        const able = group.filter(p => lend(p, () => !G.blocked(p, act, item) && !(act === 'wake' && !p.asleep) && !(act === 'sleep' && p.asleep)));
+        if (!able.length) { flash(G.blocked(main, act, item) || `${main.name}ยังไม่ต้องการตอนนี้`); refresh(); return; }
+        const who = app.who(), both = set().together && !home.away(), lead = able[0];
+        const fav = favOf(lead);
         const quiet = act === 'stroke' && Date.now() - pet.lastStroke < 60e3;
-        const r = G.apply(pet, act, item, { by: both ? 'both' : 'user', charName: who.nick, fav });
+        const r = lend(lead, () => G.apply(lead, act, item, { by: both ? 'both' : 'user', charName: who.nick, fav }));
+        const joined = able.slice(1).filter(p => lend(p, () => (G.blocked(p, act, item) ? false : (G.apply(p, act, item, { by: both ? 'both' : 'user', charName: who.nick, fav: favOf(p) }), true)))).map(p => p.name);
+        if (joined.length) { r.verb += ` และ${H.andTh(joined)}ด้วย`; r.en += `, and did the same for ${H.andEn(joined)}`; r.th += ` ${joined.join(' ')}ก็ได้ด้วย`; }
         picker = ''; action = act; animate(act, item);
         if (inChat()) {
             if (!quiet && act !== 'wake') S.addEvent(pet, { actor: both ? 'both' : 'user', act, th: r.verb, en: r.en });
-            if (r.grew) S.addEvent(pet, { actor: '', th: `${pet.name}โตเป็น${G.STAGES[G.stageOf(pet)].label}แล้ว`, en: `${pet.name} has visibly grown up and is now ${G.STAGES[G.stageOf(pet)].en}` });
+            if (r.grew) S.addEvent(pet, { actor: '', th: `${lead.name}โตเป็น${G.STAGES[G.stageOf(lead)].label}แล้ว`, en: `${lead.name} has visibly grown up and is now ${G.STAGES[G.stageOf(lead)].en}` });
             pet.line = { kind: 'note', text: G.space(r.th) }; renderSay();
-        } else if (both && !quiet) tell(`${who.user} and ${who.char} just ${r.en} together.${r.grew ? ` ${pet.name} has visibly grown up and is now ${G.STAGES[G.stageOf(pet)].en}!` : ''}`);
+        } else if (both && !quiet) tell(`${who.user} and ${who.char} just ${r.en} together.${r.grew ? ` ${lead.name} has visibly grown up and is now ${G.STAGES[G.stageOf(lead)].en}!` : ''}`);
         else if (!both) { pet.line = { kind: 'note', text: G.space(r.th) }; renderSay(); }
-        if (r.grew) celebrate(pet);
-        if (r.wish) flash(`ทำตามคำขอของ${pet.name}แล้ว ได้ ${X.WISH_COINS} เหรียญ`);
+        if (r.grew) celebrate(lead);
+        if (r.wish) flash(`ทำตามคำขอของ${lead.name}แล้ว ได้ ${X.WISH_COINS} เหรียญ`);
         app.changed(); renderBody(); refresh();
     }
     function nurse(how) {
@@ -471,7 +487,7 @@ export function createUI(app) {
         const pv = pet && preview(pet);
         if (pv) { tag.textContent = `ตัวอย่าง ${G.STAGES[pv.stage].label} ${P.SLOTS[pv.slot]}`; tag.classList.remove('bad'); }
         else if (pet) { const s = G.status(pet); tag.textContent = s.th; tag.classList.toggle('bad', s.mood === 'sad'); }
-        drawPet(); drawMates(pet); drawGuest(pet);
+        drawPet(); drawMates(pet); drawGuest(pet); drawCrowd(pet);
         if (pet && tab === 'care') {
             for (const el of body.querySelectorAll('.stat')) { const v = pet.stats[el.dataset.k]; el.classList.toggle('low', v < 25); el.querySelector('i').style.width = `${v}%`; el.querySelector('.yarn').setAttribute('aria-valuenow', Math.round(v)); }
             const busy = !!writing || running?.pet === pet || jobs.some(j => j.pet === pet);
@@ -530,7 +546,7 @@ export function createUI(app) {
         const wish = X.wishOf(pet), gone = home.away(), lonely = home.missing(), hint = pet.asleep ? `กำลังหลับ ${X.dreamOf(pet)}` : lonely && !lonely.told ? `${pet.name}${lonely.th.replace('{c}', who.nick)}` : wish.done ? '' : `วันนี้${pet.name}${wish.th.replace('{c}', who.nick)}`;
         return `${banner}${extra}${mine}${hint ? `<p class="wishline">${esc(G.space(hint))}</p>` : ''}<div class="stats">${Object.entries(G.STATS).map(([k, l]) => `<div class="stat" data-k="${k}"><span>${l}</span><div class="yarn" role="meter" aria-label="${l}" aria-valuemin="0" aria-valuemax="100"><i style="--c:${STAT_COLOR[k]};width:${pet.stats[k]}%"></i></div></div>`).join('')}</div>
             <div class="acts">${ACTS.map(([id, l, c, d]) => { const w = id === 'sleep' && pet.asleep; return `<button class="act" data-act="${w ? 'wake' : id}" style="--c:${c};--d:${d}" ${pet.asleep && !w && id !== 'stroke' ? 'disabled' : ''}>${w ? ICON.wake : ICON[id]}${w ? 'ปลุก' : l}</button>`; }).join('')}</div>
-            <div class="duo"><label class="switch" title="${inChat() ? 'เปิดไว้ บทในแชทจะเล่าว่าทำด้วยกันสองคน' : 'เปิดไว้ ตัวละครจะร่วมทำและพูดตอบทุกครั้ง (ใช้โทเคน)'}"><input type="checkbox" data-set="together" ${set().together && !gone ? 'checked' : ''} ${gone ? 'disabled' : ''}><span>ทำด้วยกัน</span></label>${gone ? `<button class="btn" data-do="phone">ทักหา${nm(who.nick)}${home.unread() ? ` ${home.unread()} ข้อความใหม่` : ''}</button>` : `<button class="btn" data-do="care" data-busy>ฝาก${nm(who.nick)}ดูแล</button>`}</div>
+            <div class="duo"><label class="switch" title="${inChat() ? 'เปิดไว้ บทในแชทจะเล่าว่าทำด้วยกันสองคน' : 'เปิดไว้ ตัวละครจะร่วมทำและพูดตอบทุกครั้ง (ใช้โทเคน)'}"><input type="checkbox" data-set="together" ${set().together && !gone ? 'checked' : ''} ${gone ? 'disabled' : ''}><span>ทำด้วยกัน</span></label>${app.pets().length > 1 ? `<label class="switch" title="เปิดไว้ ป้อน เล่น อาบน้ำ และพาเข้านอน จะทำให้น้องทุกตัวในบ้านพร้อมกัน ของที่ต้องซื้อคิดตามจำนวนตัว"><input type="checkbox" data-set="everyone" ${set().everyone ? 'checked' : ''}><span>ทั้งบ้าน</span></label>` : ''}${gone ? `<button class="btn" data-do="phone">ทักหา${nm(who.nick)}${home.unread() ? ` ${home.unread()} ข้อความใหม่` : ''}</button>` : `<button class="btn" data-do="care" data-busy>ฝาก${nm(who.nick)}ดูแล</button>`}</div>
             ${inChat() ? `<div class="pend">${waiting.length ? `<span>${esc(G.space(`รอเล่า: ${waiting.map(e => e.th).join(', ')}`))}</span><button class="iconbtn" data-do="clear-pending" title="ล้างรายการ" aria-label="ล้างรายการที่รอเล่า">${ICON.close}</button>` : '<span>ดูแลน้องกี่อย่างก็ได้ แล้วให้เล่ารวมทีเดียว</span>'}</div>
             <form class="talk chat"><input type="text" name="t" maxlength="2000" autocomplete="off" placeholder="พูดหรือทำอะไรเพิ่มไหม" aria-label="ข้อความเพิ่มเติม ไม่ใส่ก็ได้"><button data-busy>เล่าต่อในแชท</button></form>`
             : `<form class="talk"><input type="text" name="t" maxlength="500" autocomplete="off" placeholder="คุยเรื่อง${nm(pet.name)}…" aria-label="คุยกับ${nm(who.nick)}เรื่อง${nm(pet.name)}"><button data-busy aria-label="ส่ง">${ICON.send}</button></form>`}`;
@@ -727,6 +743,7 @@ export function createUI(app) {
             ${sw('invites', 'ให้แฟนเป็นฝ่ายชวนบ้าง', 'ชวนไปเดต ถ่ายรูป หรือวางของขวัญไว้ให้ ราววันละครั้ง ไม่ใช้โทเคน')}
             ${sw('events', 'เหตุการณ์สุ่ม', 'น้องคาบของมาให้ เพื่อนแวะมาเล่น หรือป่วยบ้างเป็นบางวัน ไม่ใช้โทเคน')}
             <label class="f">แยกน้องตาม<select class="field" data-set="scope">${opt('char', 'ตัวละคร (ทุกแชทใช้น้องตัวเดียวกัน)', s.scope)}${opt('chat', 'แชท (แต่ละแชทมีน้องของตัวเอง)', s.scope)}</select></label>
+            ${sw('crowd', 'น้องทุกตัวอยู่ในฉาก', 'บ้านที่เลี้ยงหลายตัว น้องตัวอื่นจะยืนข้างตัวที่เลือก แตะเพื่อสลับ')}
             ${sw('habitat', 'ที่อยู่ตามชนิด', 'ปลาอยู่ในโหล นกเกาะคอน สัตว์เลื้อยคลานอยู่บนหิน')}
             ${s.scope === 'char' ? sw('askNew', 'ถามตอนเริ่มแชทใหม่', 'เริ่มแชทใหม่กับตัวละครที่มีน้องอยู่แล้ว จะถามว่าพาน้องมาด้วยหรือเริ่มใหม่ ไม่ใช้โทเคน') : ''}
             ${chatRow()}

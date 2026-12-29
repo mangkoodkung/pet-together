@@ -26,7 +26,7 @@ const ctx = () => SillyTavern.getContext();
 
 const DEFAULTS = {
     reply: 'chat', together: true, lang: 'auto', profile: '', maxTokens: 1000, context: 6, note: '',
-    send: 'mid', season: 'auto', invites: true, askNew: true, habitat: true, bday: '', depth: 4, helper: true, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
+    send: 'mid', season: 'auto', invites: true, askNew: true, habitat: true, bday: '', depth: 4, helper: true, crowd: true, everyone: false, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
     skin: 'felt', mine: {}, form: { wide: 'float', narrow: 'sheet' }, side: 'right', dock: 0, sheet: 70, mini_size: 64, mini_look: '',
     win: null, bar: null, win_n: null, bar_n: null, mini: null, partner: {}, pets: {},
 };
