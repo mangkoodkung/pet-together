@@ -154,15 +154,16 @@ export function answers(home, text, uid, now = Date.now()) {
     const lines = String(text).split(/\n+/).map(t => t.replace(/\s+/g, ' ').replace(/^[-•*"“”'\s]+|["“”'\s]+$/g, '').trim()).filter(Boolean), keep = lines.slice(0, 3); if (lines.length > 3) keep[2] = lines.slice(2).join(' ');
     return keep.map((t, i) => answer(home, t, uid, now + i)).filter(Boolean);
 }
+const MOOD_TH = { happy: 'หน้าดีใจ', normal: 'หน้านิ่ง', sad: 'หน้างอน', sleep: 'หน้าง่วง' }, MOOD_EN = { happy: 'happy', normal: 'calm', sad: 'sulky', sleep: 'sleepy' };
 /** ข้อความของเราที่ยังไม่ได้ส่งเข้าแชทหลัก (โหมดเล่นในแชท) */
-export const unsent = (home) => { const l = Array.isArray(home?.phone) ? home.phone : [], i = l.findLastIndex(m => m.by === 'c' || m.via); return l.slice(i + 1).filter(m => m.by === 'u' && !m.stk); };
+export const unsent = (home) => { const l = Array.isArray(home?.phone) ? home.phone : [], i = l.findLastIndex(m => m.by === 'c' || m.via); return l.slice(i + 1).filter(m => m.by === 'u'); };
 /** ประกอบข้อความของเราเป็นบทสำหรับแชทหลัก แล้วทำเครื่องหมายว่าส่งแล้ว */
 export function toChat(home, who, petName, english) {
     const list = unsent(home); if (!list.length) return null;
-    const pics = list.filter(m => m.pic).length, texts = list.filter(m => !m.pic).map(m => `"${m.text}"`);
-    const lead = english ? (texts.length ? `*texts ${who.nick}${pics ? ` and sends a photo of ${petName}` : ''}*` : `*sends ${who.nick} a photo of ${petName} by text*`) : (texts.length ? `*พิมพ์ข้อความหา${who.nick}ทางมือถือ${pics ? ` พร้อมส่งรูป${petName}ไปด้วย` : ''}*` : `*ส่งรูป${petName}ให้${who.nick}ทางมือถือ*`);
+    const pics = list.filter(m => m.pic).length, stk = list.findLast(m => m.stk), texts = list.filter(m => !m.pic && !m.stk).map(m => `"${m.text}"`), feel = stk ? MOOD_TH[stk.stk.mood] || '' : '', feelEn = stk ? MOOD_EN[stk.stk.mood] || 'cute' : '';
+    const lead = english ? (texts.length ? `*texts ${who.nick}${pics ? ` and sends a photo of ${petName}` : stk ? ` with a ${feelEn} ${petName} sticker` : ''}*` : pics ? `*sends ${who.nick} a photo of ${petName} by text*` : `*sends ${who.nick} a ${feelEn} ${petName} sticker*`) : (texts.length ? `*พิมพ์ข้อความหา${who.nick}ทางมือถือ${pics ? ` พร้อมส่งรูป${petName}ไปด้วย` : stk ? ` พร้อมสติกเกอร์${petName}${feel}` : ''}*` : pics ? `*ส่งรูป${petName}ให้${who.nick}ทางมือถือ*` : `*ส่งสติกเกอร์${petName}${feel}ให้${who.nick}ทางมือถือ*`);
     for (const m of list) m.via = 'chat';
-    return { text: [lead, ...texts].join('\n'), n: list.length, facts: list.map(m => (m.pic ? `${who.user} sent ${who.char} a photo of ${petName} (${m.pic.mood === 'sleep' ? 'asleep' : `looking ${m.pic.mood}`}) by text message` : '')).filter(Boolean) };
+    return { text: [lead, ...texts].join('\n'), n: list.length, facts: list.map(m => (m.pic ? `${who.user} sent ${who.char} a photo of ${petName} (${m.pic.mood === 'sleep' ? 'asleep' : `looking ${m.pic.mood}`}) by text message` : m.stk ? `${who.user} sent ${who.char} a chat sticker of ${petName} looking ${MOOD_EN[m.stk.mood] || 'cute'}` : '')).filter(Boolean) };
 }
 /** คืนสถานะยังไม่ได้ส่ง เมื่อส่งเข้าแชทหลักไม่สำเร็จ */
 export const untell = (home, n) => { const l = (Array.isArray(home?.phone) ? home.phone : []).filter(m => m.by === 'u' && m.via === 'chat').slice(-n); for (const m of l) delete m.via; };
@@ -186,9 +187,9 @@ export function recentLines(home, who, now = Date.now(), n = 6, hours = 12) {
     return l.map(m => `${m.by === 'u' ? who.user : who.char}: ${m.stk ? '(sticker)' : m.pic ? '(photo of the pet)' : m.text.length > 90 ? `${m.text.slice(0, 90)}…` : m.text}`);
 }
 /** ข้อความล่าสุดเป็นของเรา และเขายังไม่ได้ตอบ */
-export const owed = (home) => (Array.isArray(home?.phone) ? home.phone : []).findLast(m => !m.stk)?.by === 'u';
-/** ข้อความล่าสุดของเราที่ไม่ใช่สติกเกอร์ */
-export const lastMine = (home) => (Array.isArray(home?.phone) ? home.phone : []).findLast(m => m.by === 'u' && !m.stk) || null;
+export const owed = (home) => (Array.isArray(home?.phone) ? home.phone : []).at(-1)?.by === 'u';
+/** ข้อความล่าสุดของเรา (นับสติกเกอร์และรูปด้วย) */
+export const lastMine = (home) => (Array.isArray(home?.phone) ? home.phone : []).findLast(m => m.by === 'u') || null;
 /** บทสนทนาช่วงท้ายเป็นข้อความธรรมดา ไว้ส่งให้โมเดล */
 export const tail = (home, who, n = 12) => (Array.isArray(home?.phone) ? home.phone : []).slice(-n).map(m => `${m.by === 'u' ? who.user : who.char}: ${m.stk ? `(sticker of the pet looking ${m.stk.mood === 'sleep' ? 'sleepy' : m.stk.mood})` : m.pic ? `(sent a photo of the pet, looking ${m.pic.mood === 'sleep' ? 'asleep' : m.pic.mood})` : m.text}`).join('\n');
 
@@ -228,11 +229,12 @@ export function pickUp(home, now = Date.now()) { const s = canPick(home, now) ? 
 const msgOf = (home, id) => (Array.isArray(home?.phone) ? home.phone : []).find(m => m.id === id) || null;
 /** กดใจหรือเลิกกดใจข้อความ */
 export function love(home, id) { const m = msgOf(home, id); if (!m) return null; if (m.love) delete m.love; else m.love = 1; return m; }
-/** ส่งสติกเกอร์หน้าน้อง ไม่เรียกโมเดล บางครั้งเขากดใจให้ */
-export function sticker(home, pet, mood, stage, uid, now = Date.now()) {
+const STK_RE = { happy: ['อารมณ์ดีอะไรขนาดนั้น', 'เห็นแล้วยิ้มตามเลย', 'ดีใจด้วยคน'], normal: ['มองแบบนี้จะเอาอะไร', 'ว่าไง', 'น่ารักดี ส่งมาอีก'], sad: ['งอนอะไรอีก มานี่มา', 'ใครทำให้งอน บอกมา', 'โอ๋ ๆ เดี๋ยวไปง้อ'], sleep: ['ง่วงก็ไปนอน', 'ง่วงแล้วเหรอ พักได้แล้ว', 'หาวตามเลย'] };
+/** ส่งสติกเกอร์หน้าน้อง บางครั้งเขากดใจให้  canned = ตอบด้วยข้อความสำเร็จรูปทันที (ไม่อย่างนั้นรอให้โมเดลตอบเหมือนข้อความปกติ) */
+export function sticker(home, pet, mood, stage, uid, now = Date.now(), canned = false) {
     if (!pet || !['normal', 'happy', 'sad', 'sleep'].includes(mood)) return null;
     const m = { id: uid(), t: now, by: 'u', text: '', stk: { pack: String(pet.pack || ''), species: String(pet.species || ''), color: Number(pet.color) || 0, stage: Number(stage) || 0, mood } };
-    if (hash(`stk:${m.id}`) % 3) m.liked = 1; post(home, m); return m;
+    if (hash(`stk:${m.id}`) % 3) m.liked = 1; post(home, m); if (canned) post(home, { id: uid(), t: now + 1, by: 'c', text: pick(STK_RE[mood], `stkre:${m.id}`) }); return m;
 }
 /** ทำเครื่องหมายว่าเก็บข้อความนี้เป็นความทรงจำแล้ว คืนข้อความ (คืน null ถ้าเก็บไปแล้วหรือไม่มีข้อความ) */
 export function keep(home, id) { const m = msgOf(home, id); if (!m || m.kept || !m.text) return null; m.kept = 1; return m; }
