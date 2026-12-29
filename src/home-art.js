@@ -45,13 +45,58 @@ const ART = {
     lantern: () => `<g transform="translate(-26 0)">${redLamp}</g><g transform="translate(26 8)">${redLamp}</g><circle class="glow" cy="-6" r="46" fill="#F8A85A" opacity=".14"/>`,
     candyjar: () => `${shade(20)}<rect x="-17" y="-40" width="34" height="40" rx="9" fill="#DCEBF7" opacity=".85"/><path d="M-15 -20h30v12a7 7 0 0 1 -7 7h-16a7 7 0 0 1 -7 -7Z" fill="#fff" opacity=".55"/>${[[-8, -9, '#F4A7B9'], [3, -7, '#8FC6E8'], [9, -15, '#fff'], [-3, -17, '#F2D06B'], [-10, -22, '#8FC6E8'], [5, -25, '#F4A7B9'], [-2, -29, '#fff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5.200" fill="${c}"/>`).join('')}<rect x="-14" y="-49" width="28" height="10" rx="3" fill="#F6F9FE"/><path d="M0 -44c-13 -11 -18 -1 -12 2c4 2 8 0 12 -2c4 2 8 4 12 2c6 -3 1 -13 -12 -2Z" fill="#7FA9D8"/>`,
 };
+// --- ของแต่งบ้านแบบรูปวาด (สร้างจากเครื่องมือ) ---
+// [กว้าง, สูง, กึ่งกลางแนวนอน, ขอบล่าง (ของติดผนัง = กึ่งกลางแนวตั้ง)] หน่วยเดียวกับฉาก 400x260
+const PAINT = {
+    rug: [150,54,0,22], sofa: [116.2,75.0,0,0], lamp: [56.1,103.9,0,1.5], table: [69.7,54.9,0,0.0], shelf: [82.7,100.3,0,0], beanbag: [73.3,62.8,0,-0.5],
+    plant: [114.5,132.4,0,0], tower: [99.4,108.9,0,0], fire: [109.0,108.6,0,0], basket: [54.8,49.6,0,0], mugs: [54.6,36.7,0,0], shell: [43.1,34.2,0,1],
+    starjar: [36.1,47.3,0,0], bear: [55.0,66.3,0,3], snowglobe: [45.4,57.4,0,0], balloons: [83.1,115.0,0,0], xtree: [88.0,110.8,0,0], cheers: [65.0,75.1,0,0.5],
+    roses: [67.6,82.5,0,0], bowl: [56.8,49.1,0,2], pumpkin: [55.5,54.3,0,0], krathong: [66.9,70.8,0,2], candyjar: [41.4,53.2,0,0], treatjar: [38.5,47.9,0,0],
+    frisbee: [30.9,33.8,0,1], brush: [30.4,33.8,0,-2], toybox: [50.4,49.2,0,0], tent: [69.8,63.7,0,0], books: [50.2,45.6,0,0], flowerpot: [57.1,58.2,0,0.0],
+    trophy: [47.7,51.8,0,0], fishbowl: [53.7,51.0,0,0.5], popcorn: [39.9,46.7,0,0], petbed: [65.6,50.6,0,5], basketbed: [56.7,54.4,0,0], namebowl: [50.2,34.0,0,0],
+    petcake: [51.0,56.6,0,0], armchair: [82.2,78,0,2], rocking: [80.0,88,0,2], cushions: [60.7,58,0,2], kotatsu: [77.0,60,0,2], tv: [81.6,84,0,2],
+    record: [62.1,82,0,2], piano: [85.2,100,0,2], guitar: [48.3,96,0,2], easel: [70.6,106,0,2], mirror: [73.0,118,0,2], fan: [61.8,106,0,2],
+    globe: [57.8,92,0,2], telescope: [71.4,92,0,2], bigbear: [80.7,92,0,2], whale: [77.6,58,0,2], pethouse: [92.0,92,0,2], scratcher: [70.3,98,0,2],
+    tunnel: [77.7,58,0,2], feeder: [70.1,48,0,2], fountain: [63.9,62,0,2], toybasket: [63.0,62,0,2], monstera: [95.7,110,0,2], cactus: [75.5,52,0,2],
+    sidetable: [54.5,90,0,2], waterjar: [64.5,74,0,2], bench: [84.4,56,0,2], frame: [72.3,69.6,0.0,-1.0,1], lights: [173.7,93.8,0.0,4.9,1], clock: [65.4,67.3,0.0,8.0,1],
+    moon: [64.2,78.0,1.4,-11.1,1], curtain: [140.1,119.2,0.0,0.0,1], garland: [178.8,80.5,0.0,9.9,1], heartlamp: [62.0,81.3,0.0,0.5,1], photowall: [99.2,96.0,0.2,-4.5,1], lantern: [83.6,93.5,0.0,-1.5,1],
+    wallshelf: [81.6,62,0,0,1], hanging: [63.4,96,0,0,1], neon: [65.6,64,0,0,1], roundmirror: [57.9,70,0,0,1], dream: [58.0,96,0,0,1], cuckoo: [67.8,90,0,0,1],
+    calendar: [49.6,72,0,0,1], starlamp: [84.0,84,0,0,1],
+};
+// --- จบส่วนที่สร้างจากเครื่องมือ ---
+const DROOT = new URL('../decor/', import.meta.url).href;
+/** ช่องว่างในรูปที่ใส่ของผู้เล่นลงไป เป็นสัดส่วนของรูป [x, y, กว้าง, สูง, วงรี] */
+const SLOT = { frame: [[.21, .407, .588, .428]], photowall: [[.15, .724, .311, .19], [.386, .198, .218, .309, 1], [.068, .278, .167, .241], [.667, .716, .163, .211], [.761, .329, .157, .155]], namebowl: [.468, .64] };
+const inlined = {}; // ที่อยู่ไฟล์ -> data URL ใช้ตอนวาดลงรูปถ่าย เพราะ SVG ที่ถูกแปลงเป็นรูปโหลดไฟล์ข้างนอกไม่ได้
+export const painted = (k) => Object.hasOwn(PAINT, k);
+const srcOf = (k) => `${DROOT}${k}.webp${V}`;
+/** เตรียมรูปของแต่งบ้านเป็น data URL ไว้ก่อนวาดลงรูปถ่าย (ใช้คู่กับตัวเลือก inline) */
+export async function inlineDecor(keys) {
+    await Promise.all([...new Set(keys)].filter(k => painted(k) && !inlined[srcOf(k)]).map(async (k) => {
+        try { const b = await (await fetch(srcOf(k))).blob(); inlined[srcOf(k)] = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); } catch (e) { console.warn('[Pet Together]', e); }
+    }));
+}
+/** ของหนึ่งชิ้นแบบรูปวาด จุด 0,0 คือจุดที่ของแตะพื้น (ของติดผนัง = กึ่งกลาง) เท่ากับภาพเส้นเดิม */
+function paint(k, o = {}) {
+    const [w, h, cx, by, wall] = PAINT[k], x = cx - w / 2, y = wall ? by - h / 2 : by - h, n = (v) => Math.round(v * 10) / 10, src = srcOf(k);
+    const slot = ([a, b, c, d, oval], url) => `<image href="${url}" x="${n(x + a * w)}" y="${n(y + b * h)}" width="${n(c * w)}" height="${n(d * h)}" preserveAspectRatio="xMidYMid slice"${oval ? ' clip-path="url(#pt-oval)"' : ''}/>`;
+    let extra = '';
+    if (k === 'frame' && o.photo) extra = slot(SLOT.frame[0], o.photo);
+    else if (k === 'photowall' && o.photos?.length) extra = `<clipPath id="pt-oval" clipPathUnits="objectBoundingBox"><ellipse cx=".5" cy=".5" rx=".5" ry=".5"/></clipPath>${SLOT.photowall.map((s, i) => (o.photos[i] ? slot(s, o.photos[i]) : '')).join('')}`;
+    else if (k === 'namebowl' && o.name) { const t = [...String(o.name)].slice(0, 10).join(''); extra = `<text x="${n(x + SLOT.namebowl[0] * w)}" y="${n(y + SLOT.namebowl[1] * h)}" text-anchor="middle" dominant-baseline="middle" font-size="${n(Math.max(4.5, Math.min(8.5, w * .26 / Math.max(2, [...t].length) * 1.5)))}" font-weight="700" fill="#8A5A3C" font-family="Mali, sans-serif">${t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</text>`; }
+    return `${wall || k === 'rug' ? '' : shade(n(w * .38), by)}<image href="${(o.inline && inlined[src]) || src}" x="${n(x)}" y="${n(y)}" width="${w}" height="${h}"${k === 'rug' ? ' preserveAspectRatio="none"' : ''}/>${extra}`;
+}
+/** วาดของหนึ่งชิ้น: ใช้รูปวาดถ้ามี ไม่งั้นใช้ภาพเส้นเดิม */
+const art = (k, o) => (painted(k) ? paint(k, o) : ART[k](o));
+const has = (k) => painted(k) || Object.hasOwn(ART, k);
 /** วาดของที่วางไว้ front = เฉพาะชิ้นที่อยู่หน้าตัวน้อง */
 export function decorSVG(items, o = {}) {
-    const list = items.filter(i => ART[i.k] && (o.front === undefined || (i.k !== 'rug' && !o.wall?.(i.k) && i.y > 232) === o.front)).sort((a, b) => (o.wall?.(b.k) ? 1 : 0) - (o.wall?.(a.k) ? 1 : 0) || (b.k === 'rug') - (a.k === 'rug') || a.y - b.y);
-    return `<svg class="deco" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${list.map(i => `<g data-item="${i.id}" ${o.pick === i.id ? 'class="picked"' : ''} transform="translate(${i.x} ${i.y}) scale(${i.f ? -i.s : i.s} ${i.s})">${ART[i.k](o)}</g>`).join('')}</svg>`;
+    const list = items.filter(i => has(i.k) && (o.front === undefined || (i.k !== 'rug' && !o.wall?.(i.k) && i.y > 232) === o.front)).sort((a, b) => (o.wall?.(b.k) ? 1 : 0) - (o.wall?.(a.k) ? 1 : 0) || (b.k === 'rug') - (a.k === 'rug') || a.y - b.y);
+    return `<svg class="deco" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${list.map(i => `<g data-item="${i.id}" ${o.pick === i.id ? 'class="picked"' : ''} transform="translate(${i.x} ${i.y}) scale(${i.f ? -i.s : i.s} ${i.s})">${art(i.k, o)}</g>`).join('')}</svg>`;
 }
 const BOX = { lantern: '-50 -50 100 96', candyjar: '-34 -62 68 68', xtree: '-52 -128 104 134', cheers: '-34 -80 72 86', roses: '-40 -98 80 102', pumpkin: '-36 -58 72 62', krathong: '-42 -66 84 72', rug: '-96 -26 192 46', lights: '-134 -26 268 60', garland: '-130 -24 260 66', curtain: '-78 -64 156 126', shelf: '-44 -128 88 134', fire: '-62 -108 124 116', plant: '-52 -140 104 146', lamp: '-50 -126 100 132', sofa: '-72 -74 144 82', tower: '-48 -136 100 142', balloons: '-46 -126 92 130', photowall: '-70 -44 140 80', clock: '-34 -42 68 100', moon: '-44 -54 88 98', heartlamp: '-44 -44 88 88', frame: '-34 -38 68 74' };
-export const itemIcon = (k, o = {}) => `<svg viewBox="${BOX[k] || '-46 -72 92 80'}" aria-hidden="true">${ART[k](o)}</svg>`;
+const paintBox = (k) => { const [w, h, cx, by, wall] = PAINT[k]; return `${cx - w / 2 - 4} ${(wall ? by - h / 2 : by - h) - 4} ${w + 8} ${h + 9}`; };
+export const itemIcon = (k, o = {}) => (has(k) ? `<svg viewBox="${painted(k) ? paintBox(k) : BOX[k] || '-46 -72 92 80'}" aria-hidden="true">${art(k, o)}</svg>` : '');
 
 // ---------- ฉากเดต ----------
 const SCENES = {

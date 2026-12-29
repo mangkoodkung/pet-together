@@ -84,6 +84,37 @@ export const WEAR = {
     witch: { label: 'หมวกแม่มด', slot: 'head', price: 0, from: 'ฮาโลวีน', en: 'a witch hat' },
     santa: { label: 'หมวกซานต้า', slot: 'head', price: 0, from: 'คริสต์มาส', en: 'a Santa hat' },
 };
+// ของแต่งตัวชุดรูปวาด (รุ่น 2.36.0) มีเฉพาะแบบรูปวาด ไม่มีภาพเส้น
+Object.assign(WEAR, {
+    bucket: { label: 'หมวกบักเก็ต', slot: 'head', price: 35, en: 'a pastel bucket hat' },
+    froghat: { label: 'หมวกกบ', slot: 'head', price: 55, en: 'a green frog hat with two eyes on top' },
+    bearbeanie: { label: 'หมวกหูหมี', slot: 'head', price: 50, en: 'a brown knit beanie with round bear ears' },
+    sailorcap: { label: 'หมวกกะลาสี', slot: 'head', price: 45, en: 'a white sailor cap with a navy band' },
+    detective: { label: 'หมวกนักสืบ', slot: 'head', price: 60, en: 'a brown checked detective deerstalker hat' },
+    safari: { label: 'หมวกซาฟารี', slot: 'head', price: 45, en: 'a khaki safari hat' },
+    pumpkinhat: { label: 'หมวกฟักทอง', slot: 'head', price: 55, en: 'an orange pumpkin hat with a green stem' },
+    starcrown: { label: 'มงกุฎดาว', slot: 'head', price: 70, en: 'a headband crown made of golden stars' },
+    bigbow: { label: 'ที่คาดผมโบว์ใหญ่', slot: 'head', price: 40, en: 'a headband with one very big pink bow' },
+    daisy: { label: 'กิ๊บดอกเดซี่', slot: 'head', price: 25, en: 'a daisy flower hair clip' },
+    egghat: { label: 'หมวกไข่ดาว', slot: 'head', price: 50, en: 'a fried-egg hat' },
+    mushhat: { label: 'หมวกเห็ด', slot: 'head', price: 55, en: 'a red mushroom-cap hat with white spots' },
+    antlers: { label: 'ที่คาดผมเขากวาง', slot: 'head', price: 45, en: 'a headband with small reindeer antlers' },
+    leaf: { label: 'ใบไม้บนหัว', slot: 'head', price: 20, en: 'a big leaf on its head' },
+    starglasses: { label: 'แว่นดาว', slot: 'face', price: 45, en: 'star-shaped glasses' },
+    glasses3d: { label: 'แว่นสามมิติ', slot: 'face', price: 35, en: 'red and blue paper 3D glasses' },
+    goggles: { label: 'แว่นว่ายน้ำ', slot: 'face', price: 40, en: 'swimming goggles' },
+    flowercheek: { label: 'ดอกไม้แปะแก้ม', slot: 'face', price: 25, en: 'flower stickers on its cheeks' },
+    heartcheek: { label: 'หัวใจแปะแก้ม', slot: 'face', price: 25, en: 'heart stickers on its cheeks' },
+    sleepmask: { label: 'ผ้าปิดตานอน', slot: 'face', price: 35, en: 'a satin sleep mask' },
+    bowtie: { label: 'หูกระต่าย', slot: 'neck', price: 30, en: 'a red bow tie on a thin collar band' },
+    flowercollar: { label: 'ปลอกคอดอกไม้', slot: 'neck', price: 45, en: 'a collar made of small pastel flowers' },
+    stripescarf: { label: 'ผ้าพันคอลายทาง', slot: 'neck', price: 40, en: 'a striped knitted scarf with one end hanging down' },
+    camera: { label: 'กล้องคล้องคอ', slot: 'neck', price: 60, en: 'a tiny toy camera hanging from a neck strap' },
+    ruffle: { label: 'ปกระบาย', slot: 'neck', price: 50, en: 'a white ruffled lace collar' },
+    fairy: { label: 'ปีกภูต', slot: 'back', price: 90, en: 'pastel fairy wings' },
+    turtleshell: { label: 'กระดองเต่า', slot: 'back', price: 70, en: 'a turtle-shell backpack' },
+    jetpack: { label: 'จรวดสะพายหลัง', slot: 'back', price: 100, en: 'a toy jetpack' },
+});
 
 
 /** ชิ้นผ้า: เงาหนาด้านล่าง + ตัวผ้า + รอยเย็บด้านใน */
@@ -217,7 +248,46 @@ const STAGE = [{ all: 0.74, body: 0.74 }, { all: 0.88, body: 0.88 }, { all: 1, b
  * @param {{species:string,color:number,stage:number,mood?:string,wear?:object,dirty?:boolean,image?:string,pack?:string}} o
  */
 /** ที่อยู่ตามชนิด: ปลาอยู่ในโหล นกเกาะคอน สัตว์เลื้อยคลานอยู่บนหิน วาดติดไปกับตัวน้องทุกที่ (ปิดได้ในตั้งค่า) */
-export const artOpts = { habitat: () => true };
+export const artOpts = { habitat: () => true, paintWear: () => true };
+// --- ของแต่งตัวแบบรูปวาด (สร้างจากเครื่องมือ) ---
+// [x, y, กว้าง, สูง, สีหลัก (องศา ไม่มี = ขาวเทาดำ ย้อมไม่ได้), เป็นคู่ตามระยะตา] ในพิกัดเดียวกับภาพเส้น
+const WPAINT = {
+    beret: [54.1,1.6,93.5,65.0,5,0], flowers: [45.1,10.9,109.8,68.5,45,0], crown: [64.4,13.5,71.3,49.1,35,0], rainhat: [43.6,1.7,112.9,76.9,45,0], ribbon: [115.7,51.2,41.0,30.2,345,0],
+    straw: [33.0,-1.9,133.9,78.5,25,0], cap: [64.2,-7.0,101.4,81.0,5,0], beanie: [52.9,-16.1,94.2,90.7,5,0], tophat: [44.6,-18.8,110.9,96.4,5,0], chef: [58.4,-0.5,83.2,65.1,25,0],
+    bunny: [54.6,-26.9,90.7,94.9,15,0], halo: [67.6,-8.3,64.8,49.3,45,0], sprout: [73.9,27.7,52.2,32.3,65,0], grad: [46.0,-0.4,108.0,74.4,35,0], nightcap: [51.8,-5.6,123.2,94.7,235,0],
+    phones: [18.0,20,164,112,355,0], pirate: [41.7,-40.8,116.6,107.4,15,0], cowboy: [28.7,-12.2,142.6,84.6,25,0], schoolhat: [38.3,-4.4,123.4,81.0,35,0], ngob: [34.4,-13.2,131.2,81.8,25,0],
+    chada: [57.6,-33.9,84.9,102.5,35,0], sweatband: [48.2,48.2,103.7,53.4,5,0], helmet: [52.0,17.3,96.8,57.3,15,0], horns: [60.5,4.5,78.9,56.1,5,0], wizard: [38.3,-27.8,123.4,103.4,35,0],
+    unicorn: [76.1,22.1,47.7,40.9,5,0], tiara: [67.6,17.1,64.8,45.5,35,0], cherry: [66.7,9.4,68.7,48.6,355,0], cupcake: [71.4,6.4,57.3,56.2,5,0], strawberry: [56.3,-12.2,87.4,78.8,5,0],
+    sakurapin: [115.2,60.5,43.0,31.7,355,0], eggshell: [58.8,11.3,82.4,59.3,25,0], catears: [54.6,3.4,90.7,64.6,5,0], earmuffs: [16.0,22,168,112,5,0], towel: [58.2,-14.6,86.2,81.2,355,0],
+    party: [66.3,-18.0,67.4,81.6,355,0], witch: [42.6,-15.1,114.8,90.7,315,0], santa: [49.3,-7.5,118.6,82.1,15,0], bucket: [43.6,6.7,112.9,71.9,5,0], froghat: [50.6,7.1,98.9,73.5,65,0],
+    bearbeanie: [49.1,-0.1,101.7,74.7,25,0], sailorcap: [65.3,8.8,99.2,61.2,null,0], detective: [41.4,-9.0,117.3,85.6,15,0], safari: [39.7,-4.9,120.5,81.5,35,0], pumpkinhat: [56.3,-8.1,87.4,74.7,25,0],
+    starcrown: [47.9,-0.1,104.3,79.5,35,0], bigbow: [54.6,-8.9,90.7,76.9,355,0], daisy: [115.2,64.6,43.0,27.6,35,0], egghat: [54.1,3.1,93.5,63.5,35,0], mushhat: [56.3,9.2,87.4,57.4,15,0],
+    antlers: [50.1,-11.6,99.8,79.6,15,0], leaf: [60.8,8.5,78.2,53.5,65,0], glasses: [61.7,66.3,76.7,39.4,25,1], shades: [60.0,71.2,79.9,33.7,25,1], hearts: [59.0,65.6,82.2,40.9,5,1],
+    monocle: [104.7,80.4,35.2,40.1,35,0], patch: [58.5,51.7,82.9,58.6,25,0], stache: [63.3,92.5,73.4,27.4,15,0], clown: [91.9,90.9,16.2,16.3,5,0], mask: [50.3,77.6,99.4,52.2,null,1],
+    bandaid: [85.2,84.4,29.6,13.1,25,0], starcheek: [61.7,88.4,78.2,26.2,45,1], starglasses: [59.0,66.1,82.2,39.8,45,1], glasses3d: [60.0,73.8,79.9,28.4,5,1], goggles: [58.0,64.7,83.9,46.6,195,1],
+    flowercheek: [61.7,88.9,78.2,25.2,355,1], heartcheek: [61.7,89.4,78.2,24.1,335,1], sleepmask: [56.0,61.1,87.9,53.8,5,1], bell: [65.4,124,69.1,57.5,5,0], scarf: [55.7,120,88.6,80.8,5,0],
+    bow: [67.5,121.7,65.1,53.4,5,0], tag: [65.4,124,69.1,61.6,25,0], bandana: [61.1,120,77.8,81.1,5,0], raincoat: [44.3,120,111.6,80.8,35,0], medal: [69.8,122,60.5,62.7,35,0],
+    tie: [65.4,124,69.1,71.9,null,0], pearls: [58.1,118.2,83.8,65.2,25,0], bib: [63.5,122,73.1,60.4,355,0], lei: [51.0,114.2,98.1,65.6,355,0], sailor: [46.0,120,108.0,77.0,5,0],
+    locket: [65.4,124,69.1,62.6,35,0], scout: [63.3,123,73.4,62.3,35,0], sabai: [58.7,118,88.6,82.9,25,0], whistle: [67.6,124,64.8,64.2,15,0], amulet: [65.4,124,69.1,61.1,25,0],
+    candy: [57.4,117.6,85.1,61.9,5,0], malai: [55.1,117.4,89.9,85.2,45,0], bowtie: [67.5,121.7,65.1,40.4,5,0], flowercollar: [51.0,114.2,98.1,56.3,15,0], stripescarf: [55.7,120,88.6,76.0,15,0],
+    camera: [66.7,122,66.5,60.3,15,0], ruffle: [46.0,120,108.0,64.3,15,0], angel: [0.6,76.4,198.7,115.0,25,0], butterfly: [2.7,65.5,194.6,141.2,345,0], cape: [-3.7,83.1,207.4,139.5,5,0],
+    pack: [2.9,54.5,194.3,154.6,15,0], randoseru: [6.3,46.6,187.5,170.4,5,0], dragonwings: [13.6,58.7,172.8,107.3,5,0], batwings: [-1.5,77.3,203.0,97.0,325,0], sword: [10.6,37.6,150.9,168.9,15,0],
+    balloon: [138.3,45.5,46.4,83.1,5,0], fairy: [2.7,68.1,194.6,135.9,325,0], turtleshell: [0.5,54.7,199.0,154.1,25,0], jetpack: [-3.2,57.4,206.4,148.8,15,0],
+};
+/** ชิ้นที่มีเฉพาะแบบรูปวาด ไม่มีภาพเส้น */
+const WONLY = new Set(["bucket", "froghat", "bearbeanie", "sailorcap", "detective", "safari", "pumpkinhat", "starcrown", "bigbow", "daisy", "egghat", "mushhat", "antlers", "leaf", "starglasses", "glasses3d", "goggles", "flowercheek", "heartcheek", "sleepmask", "bowtie", "flowercollar", "stripescarf", "camera", "ruffle", "fairy", "turtleshell", "jetpack"]);
+// --- จบของแต่งตัวแบบรูปวาด ---
+const WROOT = new URL('../wear/', import.meta.url).href;
+/** ชิ้นนี้มีรูปวาดและผู้เล่นเปิดใช้แบบรูปวาดอยู่ */
+export const wearPainted = (id) => Object.hasOwn(WPAINT, id) && (artOpts.paintWear() || WONLY.has(id));
+/** ชิ้นนี้ย้อมสีได้ไหม (รูปวาดที่ตัวหลักเป็นขาว เทา ดำ ย้อมไม่ได้) */
+export const canTint = (id) => !wearPainted(id) || WPAINT[id][4] !== null;
+/** ของแต่งตัวหนึ่งชิ้นแบบรูปวาด วางในพิกัดเดียวกับภาพเส้น  dx = ครึ่งระยะห่างของตา (ของที่หน้า)  ย้อมสีด้วยการหมุนเฉดทั้งชิ้น */
+function wearImg(id, key, dx = 21) {
+    const [x0, y0, w0, h0, hue, pair] = WPAINT[id], k = dx / 21, w = pair ? w0 * k : w0, h = pair ? h0 * k : h0, cx = WEAR[id].slot === 'face' ? 100 + (x0 + w0 / 2 - 100) * k : x0 + w0 / 2, n = (v) => Math.round(v * 10) / 10;
+    const rot = hue !== null && typeof key === 'string' && Object.hasOwn(TINTS, key) ? Math.round((TINTS[key][1] - hue + 360) % 360) : 0;
+    return `${rot ? `<filter id="wh${rot}" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="${rot}"/></filter>` : ''}<image href="${WROOT}${id}.webp${V}" x="${n(cx - w / 2)}" y="${n(y0 + h0 / 2 - h / 2)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="none"${rot ? ` filter="url(#wh${rot})"` : ''}/>`;
+}
 const HABITAT = { goldfish: 'bowl', betta: 'bowl', crayfish: 'bowl', axolotl: 'bowl', hermitcrab: 'sand', cockatiel: 'perch', budgie: 'perch', lovebird: 'perch', conure: 'perch', cockatoo: 'perch', owl: 'perch', phoenix: 'perch', hong: 'perch', chameleon: 'perch', beardie: 'rock', gecko: 'rock', tortoise: 'rock', python: 'rock', frog: 'pad', macaw: 'perch', javasparrow: 'perch', iguana: 'rock', slider: 'rock', clownfish: 'bowl', octopus: 'bowl' };
 export const habitatOf = (pack) => (Object.hasOwn(HABITAT, pack) ? HABITAT[pack] : '');
 const BOWL = 'M38 76C20 100 18 150 44 176C58 188 142 188 156 176C182 150 180 100 162 76Z';
@@ -232,7 +302,8 @@ const HAB = {
     sand: [`<path d="M26 189C26 178 54 172 100 172C146 172 174 178 174 189C174 197 26 197 26 189Z" fill="#EFD9AE" stroke="#CFAF78" stroke-width="2"/><g fill="#D9BB85"><circle cx="50" cy="184" r="1.800"/><circle cx="70" cy="190" r="1.500"/><circle cx="132" cy="189" r="1.800"/><circle cx="152" cy="183" r="1.500"/></g><path d="M160 180l2.500 5l5.500 .8l-4 3.900l.9 5.500l-4.900 -2.600l-4.900 2.600l.9 -5.500l-4 -3.900l5.500 -.8Z" fill="#F4A9A0" stroke="#D97B73" stroke-width="1"/>`, '', 'translate(0 -6)'],
 };
 export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = {}, dirty = false, tint = null, pack = '', bare = false }) {
-    const tn = (id, art) => (tint && typeof tint === 'object' && id ? tintArt(art, id, tint[id]) : art), wHead = (id, y) => tn(id, wearHead(id, y)), wFace = (id, y) => tn(id, wearFace(id, y)), wNeck = (id, y) => tn(id, wearNeck(id, y)), wBack = (id) => tn(id, wearBack(id));
+    const tk = (id) => (tint && typeof tint === 'object' ? tint[id] : ''), tn = (id, art) => (tint && typeof tint === 'object' && id ? tintArt(art, id, tint[id]) : art), pt = (id) => id && wearPainted(id);
+    const wHead = (id, y) => (pt(id) ? wearImg(id, tk(id)) : tn(id, wearHead(id, y))), wNeck = (id, y) => (pt(id) ? wearImg(id, tk(id)) : tn(id, wearNeck(id, y))), wBack = (id) => (pt(id) ? wearImg(id, tk(id)) : tn(id, wearBack(id)));
     const st = STAGE[stage] || STAGE[2];
     if (!isPack({ pack })) pack = packFor(species, color); // น้องแบบวาดรุ่นเก่า: ใช้ชุดสติกเกอร์ที่ใกล้ที่สุดแทน
     let inner;
@@ -243,7 +314,7 @@ export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = 
         const a = packPose(pack, stage, mood), k = a.unit, hid = a.hide || [], on = (slot) => (wear[slot] && !hid.includes(slot) ? wear[slot] : '');
         const at = ([x, y], sc, r, ox, oy, art) => (art ? `<g transform="translate(${x} ${y}) rotate(${r}) scale(${sc}) translate(${-ox} ${-oy})">${art}</g>` : '');
         const back = at(a.body, a.sb, 0, 100, 142, wBack(on('back')));
-        const front = at(a.neck, a.s, a.r, 100, 128, wNeck(on('neck'), 128)) + at(a.e, a.s, a.r, 100, 86, on('face') ? tn(on('face'), wearFace(on('face'), 86, a.ed / a.s)) : '') + at(a.top, a.s, a.r, 100, 52, wHead(on('head'), 52));
+        const front = at(a.neck, a.s, a.r, 100, 128, wNeck(on('neck'), 128)) + at(a.e, a.s, a.r, 100, 86, on('face') ? (pt(on('face')) ? wearImg(on('face'), tk(on('face')), a.ed / a.s) : tn(on('face'), wearFace(on('face'), 86, a.ed / a.s))) : '') + at(a.top, a.s, a.r, 100, 52, wHead(on('head'), 52));
         // ขอบขาวรอบของที่ยื่นพ้นตัว ให้กลืนกับขอบสติกเกอร์ของรูป
         const halo = back || front ? `<filter id="pk-halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="9"/><feComponentTransfer><feFuncR type="linear" slope="0" intercept="1"/><feFuncG type="linear" slope="0" intercept="1"/><feFuncB type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><g filter="url(#pk-halo)">${back}${front}</g>` : '';
         inner = `<g class="squish"><g transform="translate(${(100 - a.w * k / 2).toFixed(2)} ${(186 - a.h * k).toFixed(2)}) scale(${k.toFixed(4)})">${halo}${back}<image href="${a.url}" x="0" y="0" width="${a.w}" height="${a.h}" preserveAspectRatio="none"/>${front}</g>${dirty ? dirt : ''}</g>`;
@@ -256,6 +327,7 @@ export function petSVG({ species, color = 0, stage = 0, mood = 'normal', wear = 
 /** ไอคอนของแต่งตัวในร้าน */
 export function wearIcon(id, key = '') {
     const w = WEAR[id];
+    if (wearPainted(id)) { const [x, y, pw, ph] = WPAINT[id]; return `<svg viewBox="${x - 3} ${y - 3} ${pw + 6} ${ph + 6}" aria-hidden="true">${wearImg(id, key)}</svg>`; }
     const s = w.slot === 'head' ? wearHead(id, 104) : w.slot === 'face' ? wearFace(id, 100) : w.slot === 'back' ? wearBack(id) : wearNeck(id, 96);
     const BOXES = { schoolhat: '38 64 124 66', ngob: '28 60 144 62', chada: '50 32 100 86', sweatband: '46 112 108 36', helmet: '48 62 104 60', horns: '56 64 88 50', wizard: '38 44 124 84', unicorn: '70 52 60 62', tiara: '62 84 76 34', cherry: '66 66 68 48', cupcake: '66 62 68 54', strawberry: '52 56 96 64', sakurapin: '116 104 46 40', eggshell: '54 60 92 60', catears: '54 72 92 54', earmuffs: '30 86 140 60', towel: '52 50 100 70', clown: '84 100 32 28', mask: '50 98 100 42', bandaid: '82 94 36 24', starcheek: '60 104 80 30', scout: '60 84 80 54', sabai: '54 82 96 76', whistle: '62 86 76 50', amulet: '62 86 76 48', randoseru: '32 86 136 92', dragonwings: '12 84 176 66', batwings: '2 98 196 52', sword: '30 60 130 136', balloon: '130 38 60 100' };
     if (BOXES[id]) return `<svg viewBox="${BOXES[id]}" aria-hidden="true">${tintArt(s, id, key)}</svg>`;

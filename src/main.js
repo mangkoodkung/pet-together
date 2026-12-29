@@ -18,6 +18,7 @@ const { convert } = await import(`./polaroid.js${V}`);
 const { autoNick, renameIn } = await import(`./names.js${V}`);
 const { away: atWork, textsFrom, fromChat: phoneFromChat } = await import(`./work.js${V}`);
 const { SPECIES, favOf, isFantasy, isPack, packFor, PACKS, artOpts } = await import(`./pet-art.js${V}`);
+const { roomOpts } = await import(`./rooms.js${V}`);
 
 const KEY = 'pet_together';
 const COINS_PER_MESSAGE = 6;
@@ -26,14 +27,14 @@ const ctx = () => SillyTavern.getContext();
 
 const DEFAULTS = {
     reply: 'chat', together: true, lang: 'auto', profile: '', maxTokens: 1000, context: 6, note: '',
-    send: 'mid', season: 'auto', invites: true, askNew: true, habitat: true, bday: '', depth: 4, helper: true, crowd: true, everyone: false, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
+    send: 'mid', season: 'auto', invites: true, askNew: true, habitat: true, paintWear: true, paintRoom: true, bday: '', depth: 4, helper: true, crowd: true, everyone: false, launch: 'input', scope: 'char', zoom: 100, gfx: 'auto', cut: true, light: true, photo_light: false, homes: {}, ai_img: false, detect: true, read_reply: true, events: true, nicks: {},
     skin: 'felt', mine: {}, form: { wide: 'float', narrow: 'sheet' }, side: 'right', dock: 0, sheet: 70, mini_size: 64, mini_look: '',
     win: null, bar: null, win_n: null, bar_n: null, mini: null, partner: {}, pets: {},
 };
 const all = ctx().extensionSettings;
 const before = all[KEY];
 const settings = all[KEY] = Object.assign(structuredClone(DEFAULTS), all[KEY]);
-artOpts.habitat = () => settings.habitat !== false; // ที่อยู่ตามชนิด เปิดปิดได้ในตั้งค่า
+artOpts.habitat = () => settings.habitat !== false; artOpts.paintWear = () => settings.paintWear !== false; roomOpts.paint = () => settings.paintRoom !== false; // ที่อยู่ตามชนิด เปิดปิดได้ในตั้งค่า
 
 settings.form = { ...DEFAULTS.form, ...settings.form };
 // ผู้ใช้เดิมเห็นปุ่มแบบที่เคยใช้ ผู้ใช้ใหม่เริ่มที่ปุ่มข้างช่องพิมพ์

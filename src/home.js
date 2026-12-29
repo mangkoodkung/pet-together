@@ -284,6 +284,21 @@ Object.assign(DECOR, {
     books: { label: 'กองหนังสือ', from: 'ร้านหนังสือวันฝนตก', en: 'a stack of books from a rainy-day bookshop date' }, flowerpot: { label: 'กระถางดอกไม้', from: 'ไร่ดอกไม้', en: 'a pot of flowers from the farm' }, trophy: { label: 'ถ้วยที่ระลึก', from: 'งานแฟร์สัตว์เลี้ยง', en: 'a little trophy from the pet fair' }, fishbowl: { label: 'โหลปลา', from: 'พิพิธภัณฑ์สัตว์น้ำ', en: 'a fishbowl' }, popcorn: { label: 'ถังป๊อปคอร์น', from: 'เดตอยู่บ้าน', en: 'a popcorn bucket from a movie night at home' },
     petbed: { label: 'เบาะนอนของน้อง', price: 35, en: "the pet's own cushion bed" }, basketbed: { label: 'ตะกร้านอน', price: 45, en: "the pet's wicker basket bed" }, namebowl: { label: 'ชามสลักชื่อ', price: 30, en: "a food bowl engraved with the pet's name" }, petcake: { label: 'เค้กวันเกิดน้อง', from: 'วันเกิดน้อง', en: "the pet's birthday cake" },
 });
+// ของแต่งบ้านชุดรูปวาด (รุ่น 2.35.0) มีเฉพาะแบบรูปวาด ไม่มีภาพเส้น
+Object.assign(DECOR, {
+    armchair: { label: 'เก้าอี้นวม', price: 60, en: 'a plump cozy armchair' }, rocking: { label: 'เก้าอี้โยก', price: 60, en: 'a wooden rocking chair with a cushion' }, cushions: { label: 'กองเบาะรองนั่ง', price: 30, en: 'a small stack of floor cushions' },
+    kotatsu: { label: 'โต๊ะโคทัตสึ', price: 80, en: 'a low kotatsu table with a quilt' }, tv: { label: 'ทีวีเครื่องเล็ก', price: 90, en: 'a small retro television on a low stand' }, record: { label: 'เครื่องเล่นแผ่นเสียง', price: 70, en: 'a record player on a small side table' },
+    piano: { label: 'เปียโนตั้ง', price: 150, en: 'a small upright piano' }, guitar: { label: 'กีตาร์บนขาตั้ง', price: 60, en: 'an acoustic guitar on a stand' }, easel: { label: 'ขาตั้งวาดรูป', price: 55, en: 'a painting easel with a half-finished landscape painting' },
+    mirror: { label: 'กระจกตั้งพื้น', price: 50, en: 'a standing full-length mirror with a wooden frame' }, fan: { label: 'พัดลมตั้งพื้น', price: 35, en: 'a pastel standing electric fan' }, globe: { label: 'ลูกโลกตั้งพื้น', price: 45, en: 'a globe on a floor stand' },
+    telescope: { label: 'กล้องดูดาว', price: 80, en: 'a small telescope on a tripod' }, bigbear: { label: 'ตุ๊กตาหมีตัวใหญ่', price: 70, en: 'a giant sitting teddy bear plush' }, whale: { label: 'หมอนวาฬ', price: 45, en: 'a big whale-shaped plush cushion' },
+    pethouse: { label: 'บ้านหลังเล็กของน้อง', price: 85, en: 'a little wooden pet house with a round door' }, scratcher: { label: 'เสาลับเล็บ', price: 40, en: 'a rope scratching post with a dangling toy' }, tunnel: { label: 'อุโมงค์ผ้า', price: 40, en: 'a fabric pet play tunnel' },
+    feeder: { label: 'มุมชามอาหาร', price: 35, en: 'a raised pet feeding station with two bowls' }, fountain: { label: 'น้ำพุน้อง', price: 60, en: 'a small pet water fountain' }, toybasket: { label: 'ตะกร้าของเล่น', price: 35, en: 'a woven basket full of pet toys' },
+    monstera: { label: 'ต้นมอนสเตอร่า', price: 40, en: 'a potted monstera plant' }, cactus: { label: 'กระบองเพชรสามกระถาง', price: 25, en: 'three small potted cacti in a row' }, sidetable: { label: 'โต๊ะข้างกับแจกัน', price: 40, en: 'a small round side table with a vase of flowers' },
+    waterjar: { label: 'โอ่งมังกร', price: 45, en: 'a traditional Thai glazed water jar with a wooden lid' }, bench: { label: 'ตั่งไม้', price: 55, en: 'a low traditional Thai wooden bench with a triangle pillow' }, wallshelf: { label: 'ชั้นติดผนัง', price: 40, wall: true, en: 'a wall shelf with small plants and books' },
+    hanging: { label: 'ต้นไม้แขวน', price: 30, wall: true, en: 'a hanging plant in a macrame holder' }, neon: { label: 'ป้ายไฟหัวใจ', price: 50, wall: true, en: 'a glowing neon heart sign' }, roundmirror: { label: 'กระจกกลม', price: 40, wall: true, en: 'a round wall mirror with a rattan frame' },
+    dream: { label: 'ตาข่ายดักฝัน', price: 30, wall: true, en: 'a dreamcatcher with feathers' }, cuckoo: { label: 'นาฬิกานกกาเหว่า', price: 55, wall: true, en: 'a cuckoo clock' }, calendar: { label: 'ปฏิทินแขวน', price: 20, wall: true, en: 'a wall calendar with a paw-print picture' },
+    starlamp: { label: 'โคมกระดาษรูปดาว', price: 35, wall: true, en: 'two paper star lanterns hanging on strings' },
+});
 export const MAX_ITEMS = 24;
 export const roomKey = (pet) => (pet.bg ? 'photo' : pet.room || 'living');
 export const itemsIn = (home, pet) => home.decor[roomKey(pet)] || [];

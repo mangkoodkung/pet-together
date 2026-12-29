@@ -51,13 +51,14 @@ export const fireworksSVG = () => `<svg class="deco fw" viewBox="0 0 400 260" pr
 // ---------- อากาศ ----------
 /** เห็นได้แค่ตรงที่มองเห็นฟ้า: กลางแจ้งทั้งฉาก ในบ้านเฉพาะช่องหน้าต่าง */
 const VIEW = { garden: '<rect width="400" height="260"/>', beach: '<rect width="400" height="260"/>', living: '<path d="M258 34H287.500V71.500H252ZM292.500 34H322L328 71.500H292.500ZM251 76.500H287.500V114H242ZM292.500 76.500H329L338 114H292.500Z"/>', attic: '<circle cx="200" cy="98" r="46"/>' };
-export function weatherSVG(kind, room) {
-    if (!kind || !VIEW[room]) return '';
-    const out = room === 'garden' || room === 'beach', [x0, y0, w, h] = room === 'living' ? [240, 30, 100, 90] : room === 'attic' ? [152, 50, 96, 96] : [0, -10, 400, 270], n = kind === 'rain' ? (out ? 44 : 20) : out ? 15 : 7;
+/** pv = ช่องเห็นฟ้าของห้องรูปวาด (roomView) ไม่ส่งมาใช้ของห้องลายเส้น */
+export function weatherSVG(kind, room, pv = null) {
+    if (!kind || (!pv && !VIEW[room])) return '';
+    const out = pv ? pv.out : room === 'garden' || room === 'beach', [x0, y0, w, h] = pv ? pv.box : room === 'living' ? [240, 30, 100, 90] : room === 'attic' ? [152, 50, 96, 96] : [0, -10, 400, 270], n = kind === 'rain' ? (out ? 44 : 20) : out ? 15 : 7;
     const bits = Array.from({ length: n }, (_, i) => {
         const x = x0 + (i * 61.8 % 100) / 100 * w, d = kind === 'rain' ? .75 + (i % 4) * .13 : 7 + (i % 5) * 1.6, k = out ? 1 : .55, style = `animation-duration:${d.toFixed(2)}s;animation-delay:${(-(i * 37 % 100) / 100 * d).toFixed(2)}s;--h:${h}px;--x:${kind === 'rain' ? -14 * k : (i % 2 ? 34 : -26) * k}px`;
         const art = kind === 'rain' ? `<path d="M0 0l${-2.4 * k} ${13 * k}" stroke="#D6EAF5" stroke-width="${1.700 * (out ? 1 : .8)}" stroke-linecap="round" opacity=".75"/>` : kind === 'petals' ? `<path transform="scale(${k}) rotate(${i * 47})" d="M0 -6q7 4 0 12q-7 -8 0 -12Z" fill="${i % 3 ? '#F8D040' : '#FBE58A'}"/>` : `<path transform="scale(${k}) rotate(${i * 53})" d="M0 -8q8 6 0 16q-8 -10 0 -16ZM0 -5v13" fill="${['#D98A3D', '#C7643A', '#B99A3E'][i % 3]}" stroke="rgba(0,0,0,.22)" stroke-width="1"/>`;
         return `<g transform="translate(${x.toFixed(1)} ${y0})"><g class="fall ${kind}" style="${style}">${art}</g></g>`;
     }).join('');
-    return `<svg class="deco sky" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><clipPath id="sky-${room}">${VIEW[room]}</clipPath><g clip-path="url(#sky-${room})">${kind === 'rain' ? `<rect width="400" height="260" fill="#33465E" opacity=".2"/>` : ''}${bits}</g></svg>`;
+    return `<svg class="deco sky" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><clipPath id="sky-${room}">${pv ? pv.clip : VIEW[room]}</clipPath><g clip-path="url(#sky-${room})">${kind === 'rain' ? `<rect width="400" height="260" fill="#33465E" opacity=".2"/>` : ''}${bits}</g></svg>`;
 }

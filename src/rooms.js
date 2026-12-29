@@ -1,10 +1,16 @@
 // ฉากหลัง: ท้องฟ้าเปลี่ยนตามเวลาจริงของเครื่อง
 
+const V = new URL(import.meta.url).search;
+
 export const ROOMS = {
     living: { label: 'ห้องนั่งเล่น', price: 0, en: 'the cozy living room' },
     garden: { label: 'สวนหลังบ้าน', price: 60, en: 'the back garden' },
     beach: { label: 'ริมทะเล', price: 90, en: 'the seaside' },
     attic: { label: 'ห้องใต้หลังคา', price: 90, en: 'the attic room under the stars' },
+    bedroom: { label: 'ห้องนอนสีชมพู', price: 110, en: 'the soft pink bedroom with fairy lights' },
+    kitchen: { label: 'ห้องครัว', price: 110, en: 'the cozy kitchen with a checkered floor' },
+    sakura: { label: 'สวนซากุระ', price: 140, en: 'the park under blooming cherry trees' },
+    snow: { label: 'กระท่อมหิมะ', price: 140, en: 'the snowy yard in front of a wooden cabin' },
 };
 
 export function daypart(d = new Date()) {
@@ -83,7 +89,45 @@ function attic(p) {
 }
 export const kit = { SKY, st, stars, orb, cloud, garden, beach, living };
 const DRAW = { living, garden, beach, attic };
-export const roomSVG = (id, part = daypart(), o = {}) => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${(DRAW[id] || living)(part, o || {})}</svg>`;
+
+// ---------- ฉากห้องแบบรูปวาด ----------
+const RROOT = new URL('../rooms/', import.meta.url).href, n1 = (v) => Math.round(v * 10) / 10;
+/** f = แนวพื้นอยู่ที่สัดส่วนเท่าไรของความสูงรูป (จัดให้ตรงแนวพื้นของฉาก y=176)  win = ช่องที่เห็นฟ้า [x, y, กว้าง, สูง, 1 ถ้าเป็นวงกลม] ไม่มี = กลางแจ้ง
+ *  glow = แสงไฟตอนเย็นและกลางคืน [x, y, รัศมี]  sky = ดาวตอนกลางคืน [x, y, r]  moon = [x, y, r]  พิกัดทั้งหมดเป็นของฉาก 400x260 */
+const RPAINT = {
+    living: { f: .645, win: [46, 22, 58, 70], glow: [[354, 63, 24]] },
+    attic: { f: .683, win: [201, 43, 36, 0, 1], glow: [[28, 110, 28]] },
+    garden: { f: .617, sky: [[140, 20, 1.6], [176, 44, 1.3], [232, 14, 1.7], [276, 36, 1.4], [306, 16, 1.2]], moon: [204, 22, 10] },
+    beach: { f: .627, sky: [[150, 24, 1.7], [190, 58, 1.3], [226, 30, 1.5], [282, 22, 1.4], [306, 76, 1.3], [130, 84, 1.2], [352, 20, 1.5]], moon: [250, 52, 13] },
+    bedroom: { f: .662, win: [28, 28, 62, 70], glow: [[142, 17, 8], [159, 13, 8], [177, 15, 8], [196, 17, 8], [213, 13, 8], [231, 16, 8], [251, 14, 8], [271, 17, 8], [291, 14, 8], [311, 16, 8], [329, 13, 8], [347, 15, 8], [378, 82, 20]] },
+    kitchen: { f: .667, win: [50, 27, 47, 46] },
+    sakura: { f: .623, sky: [[166, 22, 1.6], [200, 52, 1.3], [244, 16, 1.6], [262, 50, 1.2], [184, 74, 1.2]], moon: [216, 26, 10] },
+    snow: { f: .65, glow: [[87, 80, 44]] },
+};
+/** ห้องที่มีแต่แบบรูปวาด ไม่มีภาพเส้นให้สลับ */
+const RONLY = new Set(['bedroom', 'kitchen', 'sakura', 'snow']);
+/** ตัวเลือกจากหน้าตั้งค่า: ใช้ฉากห้องแบบรูปวาดหรือไม่ */
+export const roomOpts = { paint: () => true };
+const ownKey = (t, k) => typeof k === 'string' && Object.hasOwn(t, k);
+/** ห้องนั่งเล่น: เลือกสีผนังกับพื้นเองอยู่หรือไม่ (own 1 = เลือกเอง, 0 = ใช้รูปวาด, ไม่มีค่า = ดูว่าเคยเลือกสีไว้ไหม) */
+export const wallOwn = (o) => !!o && typeof o === 'object' && (o.own === 1 || (o.own !== 0 && (ownKey(WALLS, o.c) || ownKey(PAPERS, o.p) || ownKey(FLOORS, o.f))));
+export const roomPainted = (id, o) => Object.hasOwn(RPAINT, id) && (RONLY.has(id) || (roomOpts.paint() && !(id === 'living' && wallOwn(o))));
+/** ช่องที่เห็นฟ้าของห้องรูปวาด ไว้ให้ฝนและใบไม้ร่วง  ห้องที่ไม่ได้ใช้รูปวาดคืน null */
+export function roomView(id, o) {
+    if (!roomPainted(id, o)) return null;
+    const w = RPAINT[id].win;
+    if (!w) return { out: true, box: [0, -10, 400, 270], clip: '<rect width="400" height="260"/>' };
+    return w[4] ? { out: false, box: [w[0] - w[2], w[1] - w[2], w[2] * 2, w[2] * 2], clip: `<circle cx="${w[0]}" cy="${w[1]}" r="${w[2]}"/>` } : { out: false, box: w.slice(0, 4), clip: `<rect x="${w[0]}" y="${w[1]}" width="${w[2]}" height="${w[3]}"/>` };
+}
+/** เย็นกับกลางคืนย้อมสีรูปเดียวกัน ไม่ต้องมีรูปแยก */
+const TINT = { dusk: '1 0 0 0 .02  0 .85 0 0 0  0 0 .76 0 .02  0 0 0 1 0', night: '.36 0 0 0 .02  0 .43 0 0 .03  0 0 .68 0 .08  0 0 0 1 0' };
+function painted(id, p) {
+    const r = RPAINT[id], base = 400 / 1536, k = Math.min(Math.max(base, 176 / (r.f * 1024)), base * 1.07), w = 1536 * k, h = 1024 * k, y = Math.min(0, 176 - r.f * h), t = Object.hasOwn(TINT, p) ? p : '';
+    const glow = t ? (r.glow || []).map(([x, gy, gr]) => `<circle cx="${x}" cy="${gy}" r="${gr}" fill="url(#rp-glow)" opacity="${t === 'night' ? .9 : .5}"/>`).join('') : '';
+    const sky = t === 'night' ? stars(r.sky || []) + (r.moon ? orb('night', ...r.moon) : '') : '';
+    return `${t ? `<filter id="rp-${t}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${TINT[t]}"/></filter>` : ''}${glow ? '<radialGradient id="rp-glow"><stop offset="0" stop-color="#FFE3A0" stop-opacity=".85"/><stop offset=".45" stop-color="#FFD27A" stop-opacity=".35"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient>' : ''}<image href="${RROOT}${id}.webp${V}" x="${n1((400 - w) / 2)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" preserveAspectRatio="none"${t ? ` filter="url(#rp-${t})"` : ''}/>${sky}${glow}`;
+}
+export const roomSVG = (id, part = daypart(), o = {}) => `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${roomPainted(id, o) ? painted(id, part) : (DRAW[id] || living)(part, o || {})}</svg>`;
 
 // ---------- ฉากของแต่ละที่มา ----------
 const wayTone = (p) => (p === 'night' ? 0 : p === 'dusk' ? 1 : 2);
